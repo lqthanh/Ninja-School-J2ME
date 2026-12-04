@@ -1,0 +1,17 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set QuestState.current Quest.ESCORT_AYUMI_SISTER
+set Girl.following false
+set Player.x 36
+set Player.y 150
+set Player.checkpointX 36
+set Player.checkpointY 150
+set Player.motorbike -1
+call MapLoader.change 3
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==3 2000
+trace on
+monkey 41 2500
+dump end.txt
+exit

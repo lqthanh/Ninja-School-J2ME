@@ -1,0 +1,14 @@
+# Load a save written by the original game when entering map 95 on the motorbike (it froze on every load)
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/final_bike.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==95 2000
+check Player.motorbike!=-1 save restored riding
+waitfor Dialogue.visible==true 500
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false cutscene finished after load
+shot load500
+exit

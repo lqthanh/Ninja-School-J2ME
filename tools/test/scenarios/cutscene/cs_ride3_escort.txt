@@ -1,0 +1,20 @@
+# cutscene with dialogue started while player action=20 motorbike=0 on map 3
+include ../to_map.txt
+set QuestState.current Quest.ESCORT_AYUMI_SISTER
+set Girl.following false
+set Player.x 36
+set Player.y 150
+set Player.motorbike 0
+call MapLoader.change 3
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==3 2000
+set Player.action 20
+set Player.x 36
+set Player.y 150
+when GameState.current==GameState.MESSAGE -6
+waitfor Cutscene.playing==true 300
+waitfor Dialogue.visible==true 400
+shot dialog
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false cutscene finished
+shot end
+exit

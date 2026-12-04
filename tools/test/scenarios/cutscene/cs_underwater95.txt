@@ -1,0 +1,18 @@
+# cutscene with dialogue started while player action=17 motorbike=-1 on map 95
+include ../to_map.txt
+set Player.x 24
+set Player.y 192
+set Player.motorbike -1
+call MapLoader.change 95
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==95 2000
+set Player.action 17
+set Player.x 24
+set Player.y 192
+when GameState.current==GameState.MESSAGE -6
+waitfor Cutscene.playing==true 300
+waitfor Dialogue.visible==true 400
+shot dialog
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false cutscene finished
+shot end
+exit

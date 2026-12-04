@@ -1,0 +1,28 @@
+import java.lang.reflect.Method;
+
+/** Delivers key events to the canvas the same way the platform does (through keyPressed / keyReleased). */
+final class GameCanvasAccess {
+    private static Object canvas;
+    private static Method pressed, released;
+
+    static void press(int code) { invoke(true, code); }
+    static void release(int code) { invoke(false, code); }
+
+    private static void invoke(boolean down, int code) {
+        try {
+            if (canvas == null) {
+                Class k = Class.forName("GameCanvas", true, GameCanvasAccess.class.getClassLoader());
+                java.lang.reflect.Field f = k.getDeclaredField("instance");
+                f.setAccessible(true);
+                canvas = f.get(null);
+                pressed = k.getDeclaredMethod("keyPressed", new Class[]{int.class});
+                released = k.getDeclaredMethod("keyReleased", new Class[]{int.class});
+                pressed.setAccessible(true);
+                released.setAccessible(true);
+            }
+            (down ? pressed : released).invoke(canvas, new Object[]{Integer.valueOf(code)});
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

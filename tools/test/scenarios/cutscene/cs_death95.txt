@@ -1,0 +1,17 @@
+# player killed while the final boss intro cutscene is running
+include ../to_map.txt
+set Player.x 24
+set Player.y 192
+set Player.checkpointX 24
+set Player.checkpointY 192
+call MapLoader.change 95
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==95 2000
+waitfor Cutscene.playing==true 300
+call Combat.damagePlayer 9999 1
+waitfor GameState.current==GameState.MESSAGE 300
+shot deathmsg
+pressuntil GameState.current==GameState.PLAYING -6 200
+waitfor Dialogue.visible==true 600
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false cutscene finished
+exit

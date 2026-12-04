@@ -1,0 +1,29 @@
+# Bug report: ride a motorbike from map 18 into the final boss map 95.
+# Before the fix the intro cutscene froze (letterbox, no dialogue, no "Tiếp tục").
+include ../to_map.txt
+set Player.x 24
+set Player.y 288
+set Player.motorbike 0
+set Player.action 20
+call MapLoader.change 18
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==18 2000
+wait 2
+when GameState.current==GameState.MESSAGE -6
+waitfor GameState.current==GameState.PLAYING 100
+wait 20
+check Player.action==PlayerAction.MOTORBIKE_STAND riding on map 18
+set Player.x GameMap.pixelWidth-80
+set Player.y 192
+set Player.action 20
+wait 30
+down -4
+waitfor GameMap.id==95&&GameState.current==GameState.PLAYING 600
+up -4
+check Player.motorbike!=-1 still riding on map 95
+rmsget ninjasave final_bike.sav
+waitfor Dialogue.visible==true 300
+shot dialogue
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false intro cutscene finished
+check FinalBoss.state!=0 final boss started
+exit

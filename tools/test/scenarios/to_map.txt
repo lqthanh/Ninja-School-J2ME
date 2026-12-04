@@ -1,0 +1,16 @@
+# new game, leave the prologue state and set the story/skills used by the later maps
+include menu.txt
+set MainMenu.selected 0
+key -5
+waitfor GameState.current==GameState.PLAYING 2000
+set Story.prologueActive false
+set Classmates.stayPut false
+call PlayerStats.resetForNewGame
+set Skills.motorbikeLicense true
+set Skills.hide true
+set Skills.lightness true
+set Skills.doubleJump true
+set Skills.darts true
+set Story.riverMonsterDefeated true
+set Story.tonikuDefeated true
+set Player.action 4
