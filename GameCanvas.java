@@ -124,14 +124,22 @@ public final class GameCanvas extends Canvas implements Runnable {
         }
 
         keyCode = Input.normalizeKeyCode(keyCode);
-        if (!Cutscene.playing || keyCode == Input.CODE_FIRE) {
+        if (acceptsKey(keyCode)) {
             Input.keyDown(keyCode);
         }
     }
 
+    /**
+     * Trong cutscene chỉ nhận phím bắn (để đọc lời thoại). Bản gốc chặn cả khi hộp thông báo
+     * (vd. "bị trọng thương", đóng bằng phím mềm) đang mở, nên chết trong cutscene là kẹt game.
+     */
+    private static boolean acceptsKey(int keyCode) {
+        return !Cutscene.playing || GameState.current == GameState.MESSAGE || keyCode == Input.CODE_FIRE;
+    }
+
     protected final void keyReleased(int keyCode) {
         keyCode = Input.normalizeKeyCode(keyCode);
-        if (!Cutscene.playing || keyCode == Input.CODE_FIRE) {
+        if (acceptsKey(keyCode)) {
             Input.keyUp(keyCode);
         }
     }

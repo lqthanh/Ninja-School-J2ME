@@ -212,7 +212,10 @@ public final class Cutscene {
                             ++step;
                             break;
                         case CMD_SAY:
-                            if (Player.action == PlayerAction.STAND) {
+                            // Chờ nhân vật đứng yên, kể cả đứng yên trên xe máy. Bản gốc chỉ chờ
+                            // STAND: đang cưỡi xe thì nhân vật ở MOTORBIKE_STAND mãi (trong cutscene
+                            // không bấm được phím xuống xe) nên lời thoại không bao giờ hiện, game kẹt.
+                            if (Player.action == PlayerAction.STAND || Player.action == PlayerAction.MOTORBIKE_STAND) {
                                 Letterbox.captionVisible = false;
                                 speakerX = 0;
                                 int speakerY = 0;
