@@ -24,7 +24,8 @@ public final class Houses {
         if (map == MapId.KENSHIN_VILLAGE) {
             try {
                 images = Tile.ensureHouses(images);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
             }
 
             count = 5;
@@ -39,7 +40,8 @@ public final class Houses {
         if (map == MapId.SANZU_HAMLET) {
             try {
                 images = Tile.ensureHouses(images);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
             }
 
             count = 5;

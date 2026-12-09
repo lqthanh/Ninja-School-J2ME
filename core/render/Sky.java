@@ -58,7 +58,8 @@ public final class Sky {
                 cloud = Background.ensureCloud(cloud, backgroundIndex);
                 sun = Background.ensureSun(sun, backgroundIndex);
             }
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì giữ các ảnh còn lại như cũ (giữ như bản gốc).
         }
 
         parallaxVisible = false;

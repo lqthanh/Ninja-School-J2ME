@@ -58,7 +58,8 @@ public final class Effect {
             for (int dir = 0; dir < PROJECTILE_DIR_COUNT; dir++) {
                 try {
                     result[type][dir] = Image.createImage(Enum.PATH_EFFECT + "projectile" + type + "_" + dir + Enum.EXTENSION_PNG);
-                } catch (Exception ex) {
+                } catch (Exception ignored) {
+                    // Không nạp được ảnh thì để null (giữ như bản gốc).
                 }
             }
         }
@@ -79,7 +80,8 @@ public final class Effect {
         for (int i = 0; i < DART_FRAME_COUNT; i++) {
             try {
                 frames[i] = Image.createImage(Enum.PATH_EFFECT + "dart" + level + "_" + i + Enum.EXTENSION_PNG);
-            } catch (Exception ex) {
+            } catch (Exception ignored) {
+                // Không nạp được thì giữ ảnh cũ của frame này.
             }
         }
     }

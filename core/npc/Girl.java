@@ -86,7 +86,8 @@ public final class Girl {
                     for (int i = 0; i < Character.GIRL_LEGS_COUNT; ++i) {
                         legs[i] = Character.loadGirlLegs(i);
                     }
-                } catch (Exception e) {
+                } catch (Exception ignored) {
+                    // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
                 }
             }
 

@@ -113,7 +113,8 @@ public final class Motorbikes {
     private static void alloc() {
         try {
             sprites = Effect.ensureMotorbike(sprites);
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
 
         x = new int[count];

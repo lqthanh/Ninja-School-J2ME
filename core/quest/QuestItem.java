@@ -25,7 +25,8 @@ public final class QuestItem {
     public static void loadIcon() {
         try {
             icon = Item.loadScroll();
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
     }
 

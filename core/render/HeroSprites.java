@@ -40,7 +40,8 @@ public final class HeroSprites {
         try {
             transformHeads[0] = Character.loadHeroTransformHead(0);
             transformHeads[1] = Character.loadHeroTransformHead(1);
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
         }
 
         transformHeads[2] = transformHeads[1];
@@ -78,7 +79,8 @@ public final class HeroSprites {
                 for (int i = 0; i < Character.HERO_LEGS_COUNT; ++i) {
                     legs[i] = Character.loadHeroLegs(i);
                 }
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
             }
         }
 

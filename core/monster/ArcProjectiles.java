@@ -45,7 +45,8 @@ public final class ArcProjectiles {
 
         try {
             sprite = Effect.loadHeal();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
     }
 

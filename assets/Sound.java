@@ -73,12 +73,14 @@ public final class Sound {
 
         try {
             player.stop();
-        } catch (MediaException ex) {
+        } catch (MediaException ignored) {
+            // Player đã dừng hoặc lỗi: bỏ qua, vẫn giải phóng ở dưới.
         }
 
         try {
             player.deallocate();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Giải phóng lỗi: bỏ qua, player bị bỏ ngay sau đó.
         }
 
         player = null;

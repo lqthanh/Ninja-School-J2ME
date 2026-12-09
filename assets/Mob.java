@@ -45,7 +45,8 @@ public final class Mob {
             for (int frame = 0; frame < MONSTER_FRAME_COUNT; frame++) {
                 try {
                     frames[dir][frame] = Image.createImage(Enum.PATH_MOB + "monster" + type + "_" + dir + "_" + frame + Enum.EXTENSION_PNG);
-                } catch (Exception ex) {
+                } catch (Exception ignored) {
+                    // Không nạp được ảnh thì để null; hướng trái lấy ảnh hướng phải ngay dưới đây.
                 }
 
                 if (frames[dir][frame] == null && dir == MONSTER_DIR_LEFT) {
@@ -100,7 +101,8 @@ public final class Mob {
         for (int i = 0; i < BOSS0_PART_COUNT; i++) {
             try {
                 result[i] = loadBossPart(0, i);
-            } catch (Exception ex) {
+            } catch (Exception ignored) {
+                // Không nạp được ảnh thì để null (giữ như bản gốc).
             }
         }
 
@@ -113,7 +115,8 @@ public final class Mob {
         for (int i = 0; i < BOSS1_PART_COUNT; i++) {
             try {
                 result[i] = loadBossPart(1, i);
-            } catch (Exception ex) {
+            } catch (Exception ignored) {
+                // Không nạp được ảnh thì để null (giữ như bản gốc).
             }
         }
 

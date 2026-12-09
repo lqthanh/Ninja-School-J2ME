@@ -58,7 +58,8 @@ public final class Npcs {
                 Npc.loadSprite(sprites, TYPE_JUTSU_TEACHER);
                 Npc.loadSprite(sprites, TYPE_SHURIKEN_TEACHER);
                 Npc.loadSprite(sprites, TYPE_GUARD);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Lỗi nạp thì NPC này và các NPC sau thiếu ảnh (giữ như bản gốc).
             }
 
             count = 7;
@@ -99,7 +100,8 @@ public final class Npcs {
                 Npc.loadSprite(sprites, TYPE_PRINCIPAL);
                 Npc.loadSprite(sprites, TYPE_SHURIKEN_TEACHER);
                 Npc.loadSprite(sprites, TYPE_TAKANASHI);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Lỗi nạp thì NPC này và các NPC sau thiếu ảnh (giữ như bản gốc).
             }
 
             count = 3;
@@ -116,7 +118,8 @@ public final class Npcs {
 
         try {
             Npc.loadSprite(sprites, type);
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Không nạp được ảnh thì để null (giữ như bản gốc).
         }
 
         count = 1;

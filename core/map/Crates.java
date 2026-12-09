@@ -76,7 +76,8 @@ public final class Crates {
     private static void alloc() {
         try {
             sprite = Item.ensureCrate(sprite);
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
 
         x = new int[count];

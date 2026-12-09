@@ -58,7 +58,8 @@ public final class MainMenu {
 
         try {
             titleImage = Ui.loadTitle();
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
 
         textTargetY = Viewport.screenHeight - 30;
@@ -214,7 +215,8 @@ public final class MainMenu {
         } else if (selected == 3) {
             try {
                 App.midlet.platformRequest("http://wap.teamobi.com/");
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Máy không mở được trình duyệt: bỏ qua.
             }
         } else if (selected == 4) {
             App.midlet.notifyDestroyed();

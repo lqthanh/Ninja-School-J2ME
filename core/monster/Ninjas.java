@@ -197,7 +197,8 @@ public final class Ninjas {
             try {
                 legSprites = Mob.loadNinjaLegs();
                 bodySprites = Mob.loadNinjaBodies(typesUsed);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Lỗi nạp thì giữ phần ảnh chưa nạp như cũ (giữ như bản gốc).
             }
         }
 

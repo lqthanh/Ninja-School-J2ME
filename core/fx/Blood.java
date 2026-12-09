@@ -33,7 +33,8 @@ public final class Blood {
             for (int i = 0; i < FRAME_COUNT; ++i) {
                 try {
                     sprites[i] = Effect.loadBlood(i);
-                } catch (IOException ex) {
+                } catch (IOException ignored) {
+                    // Không nạp được ảnh thì để null (giữ như bản gốc).
                 }
             }
         }

@@ -28,7 +28,8 @@ public final class SetupPrompt {
     public static void open() {
         try {
             image = Ui.loadSoundIcon();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
     }
 
@@ -58,7 +59,8 @@ public final class SetupPrompt {
             if (step == STEP_SOUND) {
                 try {
                     image = Ui.loadSmileys();
-                } catch (Exception ex) {
+                } catch (Exception ignored) {
+                    // Không nạp được ảnh thì giữ ảnh cũ (giữ như bản gốc).
                 }
 
                 step = STEP_GRAPHICS;

@@ -115,7 +115,8 @@ public final class WorldMap {
         try {
             image = Ui.loadWorldMap();
             crossIcon = Ui.loadCross();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
         }
 
         current = areaOfMap(mapId);

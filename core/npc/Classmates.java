@@ -193,7 +193,8 @@ public final class Classmates {
                 for (int f = 0; f < Character.CLASSMATE_HEAD_FRAME_COUNT; ++f) {
                     try {
                         heads[s][f] = Character.loadClassmateHead(s, f);
-                    } catch (Exception e) {
+                    } catch (Exception ignored) {
+                        // Không nạp được ảnh thì để null (giữ như bản gốc).
                     }
                 }
             }

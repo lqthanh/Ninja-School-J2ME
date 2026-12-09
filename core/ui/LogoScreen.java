@@ -26,7 +26,8 @@ public final class LogoScreen {
     public static void load() {
         try {
             image = Ui.loadLogo();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
     }
 

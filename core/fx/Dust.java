@@ -36,7 +36,8 @@ public final class Dust {
                     for (int f = 0; f < FRAME_COUNT; ++f) {
                         try {
                             sprites[slot][f] = Effect.loadDust(slot, f);
-                        } catch (IOException ex) {
+                        } catch (IOException ignored) {
+                            // Không nạp được ảnh thì để null (giữ như bản gốc).
                         }
                     }
                 }

@@ -76,7 +76,8 @@ public final class Hud {
             for (int i = 0; i < Ui.ARROW_COUNT; ++i) {
                 try {
                     arrowIcons[i] = Ui.loadArrow(i);
-                } catch (Exception e) {
+                } catch (Exception ignored) {
+                    // Không nạp được ảnh thì để null (giữ như bản gốc).
                 }
             }
         }
@@ -103,7 +104,8 @@ public final class Hud {
                 barMaxWidth = Viewport.viewWidth - 134;
                 expBarMaxWidth = Viewport.viewWidth - 84;
                 mpBarHeight = 5;
-            } catch (IOException e) {
+            } catch (IOException ignored) {
+                // Lỗi nạp khung thì bỏ qua cả phần tính bố cục bên trên (giữ như bản gốc).
             }
         }
     }
@@ -118,7 +120,8 @@ public final class Hud {
             weaponIcons = new Image[2];
             weaponIcons[Player.WEAPON_DART] = Ui.loadDartIcon();
             weaponIcons[Player.WEAPON_SWORD] = Ui.loadSwordIcon(Inventory.swordLevel);
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
         }
     }
 

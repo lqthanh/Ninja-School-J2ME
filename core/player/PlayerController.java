@@ -1127,7 +1127,8 @@ public final class PlayerController {
                 Player.motorbike = -1;
                 Player.action = PlayerAction.SINK;
             }
-        } catch (Exception e) {
+        } catch (Exception ignored) {
+            // Vượt mảng (xe/ô ngoài map): bỏ qua phần còn lại của frame (giữ như bản gốc).
         }
 
         if (Player.hurtRecovery < 0) {

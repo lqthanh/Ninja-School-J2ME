@@ -25,7 +25,8 @@ public final class Aura {
             for (int i = 0; i < Effect.AURA_FRAME_COUNT; ++i) {
                 try {
                     sprites[i] = Effect.loadAura(i);
-                } catch (IOException ex) {
+                } catch (IOException ignored) {
+                    // Không nạp được ảnh thì để null (giữ như bản gốc).
                 }
             }
         }

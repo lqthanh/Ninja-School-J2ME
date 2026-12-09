@@ -55,7 +55,8 @@ public final class ShopScreen {
             for (int i = 0; i < Ui.SWORD_LEVEL_COUNT; ++i) {
                 swordIcons[i] = Ui.loadSwordIcon(i);
             }
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì cấp kiếm này và các cấp sau để null (giữ như bản gốc).
         }
 
         UiFrame.loadCorners();

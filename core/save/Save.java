@@ -32,7 +32,8 @@ public final class Save {
             }
 
             store.closeRecordStore();
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không ghi được (hết bộ nhớ, ...): bỏ qua, lần lưu này mất (giữ như bản gốc).
         }
     }
 

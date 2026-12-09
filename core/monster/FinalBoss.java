@@ -88,7 +88,8 @@ public final class FinalBoss {
                 sprites[3] = sprites[1];
                 sprites[4] = Mob.loadBossPart(2, 3);
                 sprites[5] = Character.loadClassmateHead(2, 0);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Lỗi nạp thì ảnh này và các ảnh sau không được nạp (giữ như bản gốc).
             }
 
             x = 192;

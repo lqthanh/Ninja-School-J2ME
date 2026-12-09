@@ -51,17 +51,20 @@ public final class FontGraph {
             for (int i = 0; i < SMALL_COLOR_COUNT; i++) {
                 smallFonts[i] = Image.createImage(Enum.PATH_FONT + "fs" + i + Enum.EXTENSION_PNG);
             }
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì màu này và các màu sau để null (giữ như bản gốc).
         }
 
         try {
             regularFont = Image.createImage(Enum.PATH_FONT + "fr" + Enum.EXTENSION_PNG);
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
 
         try {
             boldFont = Image.createImage(Enum.PATH_FONT + "fb" + Enum.EXTENSION_PNG);
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
     }
 

@@ -61,6 +61,7 @@ mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 
 | `monsters` | `saves/transform_edit.sav` (map 1, đang biến hình, HP 3000) | nạp save đang biến hình, phím 7 tắt / bật biến hình, camera chạm mép trái / phải; đổi sang map 4, 5, 6, 8, 11, 12 (NPC một người, quái chiếm ô trống), đứng cạnh cóc xanh / quỷ một chân / nhện / ma / chuột / thổ dân để bị đánh. Trước mỗi lần đổi map đặt lại toạ độ nhân vật, nếu không nhân vật giữ toạ độ cũ, rơi vào lối ra và bị chuyển sang map khác |
 | `talk` | `training_edit.sav`, chuyển sang map 0 | nói chuyện với cả 6 NPC ở trường, với 2 bộ kỹ năng (ít kỹ năng / đủ kỹ năng, cấp 16) để đi qua các nhánh nhiệm vụ khác nhau; menu trong game: đóng, bản đồ, nhạc, vật phẩm, lưu và thoát khi không đứng yên (bị từ chối) |
 | `skills` | `saves/skills_edit.sav` (map 1, đủ mọi kỹ năng, cấp 16, HP / MP 3000), chuyển sang map 0 | chơi ngẫu nhiên (monkey có seed) ở trường, sông Watamaro (map 7), làng (map 2), bãi tập (map 1): chạy trên nước, chìm, đi dưới nước, độn thổ, nhảy 2 / 3 lần, chuỗi đòn chém, xe máy; lưu lại và so bản ghi `skills_resaved.sav` |
+| `bike` | `saves/final_bike.sav` (map 95, đang cưỡi xe) | nạp từ menu chính lúc mới mở game và nạp lại trong game (bỏ qua phần dữ liệu xe đã ghi); chạy xe, nhảy và rơi trên xe; lưu lại và so bản ghi `bike_resaved.sav` |
 | `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
 
 Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):

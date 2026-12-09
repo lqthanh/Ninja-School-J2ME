@@ -372,17 +372,15 @@ public final class SaveGame {
         RiverMonster.hp = data[index++];
         FinalBoss.state = data[index++];
         // Xe máy được ghi nhưng không đọc lại (giữ như bản gốc): chỉ bỏ qua phần dữ liệu này.
+        // Các mảng xe được cấp phát cùng lúc; chưa cấp phát thì không bỏ qua gì (giữ như bản gốc).
         int savedMotorbikeCount = data[index++];
-        if (savedMotorbikeCount > 0) {
-            try {
-                index += Motorbikes.falling.length;
-                index += Motorbikes.facing.length;
-                index += Motorbikes.frame.length;
-                index += Motorbikes.vy.length;
-                index += Motorbikes.x.length;
-                index += Motorbikes.y.length;
-            } catch (Exception e) {
-            }
+        if (savedMotorbikeCount > 0 && Motorbikes.falling != null) {
+            index += Motorbikes.falling.length;
+            index += Motorbikes.facing.length;
+            index += Motorbikes.frame.length;
+            index += Motorbikes.vy.length;
+            index += Motorbikes.x.length;
+            index += Motorbikes.y.length;
         }
 
         Crates.count = data[index++];
@@ -397,7 +395,8 @@ public final class SaveGame {
                 index = getInts(data, index, Crates.vy);
                 index = getInts(data, index, Crates.x);
                 index = getInts(data, index, Crates.y);
-            } catch (Exception e) {
+            } catch (Exception ignored) {
+                // Dữ liệu không khớp mảng crate của map: bỏ qua phần còn lại (giữ như bản gốc).
             }
         }
 

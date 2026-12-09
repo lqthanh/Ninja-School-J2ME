@@ -29,7 +29,8 @@ public final class WaterSplash {
             for (int i = 0; i < FRAME_COUNT; ++i) {
                 try {
                     sprites[i] = Effect.loadWaterSplash(i);
-                } catch (IOException ex) {
+                } catch (IOException ignored) {
+                    // Không nạp được ảnh thì để null (giữ như bản gốc).
                 }
             }
 

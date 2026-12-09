@@ -42,7 +42,8 @@ public final class MoneyDrops {
 
         try {
             sprites = Item.ensureMoney(sprites);
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (giữ như bản gốc).
         }
 
         x = new int[count];
