@@ -45,6 +45,8 @@ public final class Coop {
 
     /** Đang chơi nhiều người. */
     public static boolean active;
+    /** Đồng đội do {@link CoopBot} điều khiển (giai đoạn 1, chưa có mạng); tắt thì chỉ có phím của test. */
+    public static boolean bots;
     /** Đồng đội camera đang theo dõi khi nhân vật của máy chờ hồi sinh. */
     public static int spectated;
     /** Người khởi xướng lần đổi map gần nhất: save tự động khi vào map ghi nhân vật này. */
@@ -71,6 +73,7 @@ public final class Coop {
     public static void stop() {
         PlayerSlots.clear();
         active = false;
+        bots = false;
     }
 
     /** Thay {@link PlayerInput#update()}: xử lý phím của từng nhân vật. */
@@ -78,6 +81,10 @@ public final class Coop {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             if (slot != LOCAL) {
                 PlayerSlots.select(slot);
+                if (bots) {
+                    CoopBot.think(slot);
+                }
+
                 PlayerInput.update();
             }
         }

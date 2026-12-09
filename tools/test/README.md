@@ -62,6 +62,7 @@ mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 
 | `talk` | `training_edit.sav`, chuyển sang map 0 | nói chuyện với cả 6 NPC ở trường, với 2 bộ kỹ năng (ít kỹ năng / đủ kỹ năng, cấp 16) để đi qua các nhánh nhiệm vụ khác nhau; menu trong game: đóng, bản đồ, nhạc, vật phẩm, lưu và thoát khi không đứng yên (bị từ chối) |
 | `skills` | `saves/skills_edit.sav` (map 1, đủ mọi kỹ năng, cấp 16, HP / MP 3000), chuyển sang map 0 | chơi ngẫu nhiên (monkey có seed) ở trường, sông Watamaro (map 7), làng (map 2), bãi tập (map 1): chạy trên nước, chìm, đi dưới nước, độn thổ, nhảy 2 / 3 lần, chuỗi đòn chém, xe máy; lưu lại và so bản ghi `skills_resaved.sav` |
 | `bike` | `saves/final_bike.sav` (map 95, đang cưỡi xe) | nạp từ menu chính lúc mới mở game và nạp lại trong game (bỏ qua phần dữ liệu xe đã ghi); chạy xe, nhảy và rơi trên xe; lưu lại và so bản ghi `bike_resaved.sav` |
+| `bots` | `transform_edit.sav`: đồng đội do bot điều khiển (`set Coop.bots true`): nhân vật của máy không đánh, bot tự chém quái ở bãi tập (EXP tăng) và đi theo nhân vật của máy sang trái rồi sang phải |
 | `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
 
 Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):
@@ -82,7 +83,7 @@ sẽ lỗi (NullPointerException ở `Crates.update`). Muốn test ở map khác
 
 `scenarios/coop/` — chơi nhiều người (`core/coop`). Chỉ chạy trên bản build mới (bản cũ chưa có co-op),
 kết quả đọc từ các dòng `check` (mọi dòng phải PASS). Bật co-op bằng `call Coop.start 4`; nhân vật slot 0 là
-nhân vật của máy (lệnh `key`), các slot khác bấm phím bằng `pkey SLOT CODE [hold]`. Trạng thái từng nhân vật
+nhân vật của máy (lệnh `key`), các slot khác bấm phím bằng `pkey SLOT CODE [hold]` hoặc do bot điều khiển (`set Coop.bots true`). Trạng thái từng nhân vật
 đọc ở `PlayerSlots.x[i]`, `PlayerSlots.hp[i]`...; riêng nhân vật slot 0 đang được nạp nên đọc ở `Player.*`
 và `PlayerStats.*` cho chắc chắn mới nhất.
 
