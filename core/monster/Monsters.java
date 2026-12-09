@@ -127,27 +127,40 @@ public final class Monsters {
     private Monsters() {
     }
 
+    /** Ô trống đầu tiên, {@link #count} nếu đã đầy. */
+    static int firstFreeSlot() {
+        int slot = 0;
+        while (slot < count && type[slot] != FREE) {
+            ++slot;
+        }
+        return slot;
+    }
+
+    /**
+     * Gán nhóm, loại, máu / sát thương / tiền theo {@link MonsterStats} cho ô {@code i} và cho
+     * nó chờ xuất hiện ({@link #STATE_RESPAWN_WAIT}).
+     */
+    static void initSlot(int i, int spawnGroup, int monsterType) {
+        group[i] = spawnGroup;
+        type[i] = monsterType;
+        state[i] = STATE_RESPAWN_WAIT;
+        hp[i] = maxHp[i] = MonsterStats.maxHp[monsterType];
+        damage[i] = MonsterStats.damage[monsterType];
+        money[i] = MonsterStats.money[monsterType];
+    }
+
     /** Thêm {@code amount} con dơi quỷ vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnDemonBats(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_DEMON_BAT;
+                initSlot(i, spawnGroup, TYPE_DEMON_BAT);
                 attackRangeX[i] = 120;
                 attackRangeY[i] = 100;
                 height[i] = 20;
                 width[i] = 30;
                 direction[i] = 0;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i * 7 + i;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
                 vx[i] = 2;
                 vy[i] = 3;
@@ -157,25 +170,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con dơi vàng vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnGoldenBats(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_GOLDEN_BAT;
+                initSlot(i, spawnGroup, TYPE_GOLDEN_BAT);
                 attackRangeX[i] = 120;
                 attackRangeY[i] = 50;
                 height[i] = 20;
                 width[i] = 20;
                 direction[i] = -1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 1;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
                 vx[i] = -3;
                 vy[i] = 3;
@@ -185,25 +189,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con ninja gió vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnWindNinjas(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_WIND_NINJA;
+                initSlot(i, spawnGroup, TYPE_WIND_NINJA);
                 attackRangeX[i] = 36;
                 attackRangeY[i] = 20;
                 height[i] = 34;
                 width[i] = 32;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i * 6;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
             }
         }
@@ -211,26 +206,17 @@ public final class Monsters {
 
     /** Thêm {@code amount} con cá cọp vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. Bản gốc bỏ qua {@code spawnGroup}, luôn dùng nhóm 1. */
     public static void spawnTigerFish(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = 1;
-                type[i] = TYPE_TIGER_FISH;
+                initSlot(i, 1, TYPE_TIGER_FISH);
                 attackRangeX[i] = 40;
                 attackRangeY[i] = 30;
                 height[i] = 12;
                 width[i] = 16;
                 y[i] += 5;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i * 5;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 60;
             }
         }
@@ -238,25 +224,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con cá cọp đỏ vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. Bản gốc bỏ qua {@code spawnGroup}, luôn dùng nhóm 2. */
     public static void spawnRedTigerFish(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = 2;
-                type[i] = TYPE_RED_TIGER_FISH;
+                initSlot(i, 2, TYPE_RED_TIGER_FISH);
                 attackRangeX[i] = 80;
                 attackRangeY[i] = 100;
                 height[i] = 12;
                 width[i] = 16;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i * 5;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 40;
             }
         }
@@ -264,25 +241,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con ong bò vẽ vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnBees(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_BEE;
+                initSlot(i, spawnGroup, TYPE_BEE);
                 attackRangeX[i] = 60;
                 attackRangeY[i] = 60;
                 height[i] = 16;
                 width[i] = 16;
                 direction[i] = -1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 3;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
                 vx[i] = 2;
                 vy[i] = 3;
@@ -292,25 +260,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con ong đỏ vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnRedBees(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_RED_BEE;
+                initSlot(i, spawnGroup, TYPE_RED_BEE);
                 attackRangeX[i] = 60;
                 attackRangeY[i] = 60;
                 height[i] = 16;
                 width[i] = 16;
                 direction[i] = -1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i + 60;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
                 vx[i] = 2;
                 vy[i] = 3;
@@ -320,25 +279,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con bù nhìn rơm vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnScarecrows(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_SCARECROW;
+                initSlot(i, spawnGroup, TYPE_SCARECROW);
                 attackRangeX[i] = 10;
                 attackRangeY[i] = 10;
                 height[i] = 30;
                 width[i] = 25;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 2;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 0;
             }
         }
@@ -346,25 +296,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con cóc xanh vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. Bản gốc bỏ qua {@code spawnGroup}, luôn dùng nhóm 2. */
     public static void spawnGreenToads(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = 2;
-                type[i] = TYPE_GREEN_TOAD;
+                initSlot(i, 2, TYPE_GREEN_TOAD);
                 attackRangeX[i] = 20;
                 attackRangeY[i] = 10;
                 height[i] = 18;
                 width[i] = 18;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 3;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 0;
             }
         }
@@ -372,25 +313,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con ma một mắt vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnOneEyedGhosts(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_ONE_EYED_GHOST;
+                initSlot(i, spawnGroup, TYPE_ONE_EYED_GHOST);
                 attackRangeX[i] = 25;
                 attackRangeY[i] = 10;
                 height[i] = 27;
                 width[i] = 15;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i * 7;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 0;
             }
         }
@@ -398,25 +330,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con thổ dân vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnNatives(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_NATIVE;
+                initSlot(i, spawnGroup, TYPE_NATIVE);
                 attackRangeX[i] = 36;
                 attackRangeY[i] = 10;
                 height[i] = 27;
                 width[i] = 15;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 1;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 0;
             }
         }
@@ -424,25 +347,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con ốc sên vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnSnails(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_SNAIL;
+                initSlot(i, spawnGroup, TYPE_SNAIL);
                 attackRangeX[i] = 7;
                 attackRangeY[i] = 10;
                 height[i] = 16;
                 width[i] = 15;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = i << 3;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
             }
         }
@@ -450,25 +364,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con quỷ hoa vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnFlowerDemons(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_FLOWER_DEMON;
+                initSlot(i, spawnGroup, TYPE_FLOWER_DEMON);
                 attackRangeX[i] = 120;
                 attackRangeY[i] = 10;
                 height[i] = 24;
                 width[i] = 20;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = 60;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 100;
             }
         }
@@ -476,25 +381,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con quỷ tử hoa vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. Bản gốc bỏ qua {@code spawnGroup}, luôn dùng nhóm 0. */
     public static void spawnPurpleFlowerDemons(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = 0;
-                type[i] = TYPE_PURPLE_FLOWER_DEMON;
+                initSlot(i, 0, TYPE_PURPLE_FLOWER_DEMON);
                 attackRangeX[i] = 60;
                 attackRangeY[i] = 30;
                 height[i] = 24;
                 width[i] = 20;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = 62;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 70;
             }
         }
@@ -502,25 +398,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con bò cạp vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. */
     public static void spawnScorpions(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = spawnGroup;
-                type[i] = TYPE_SCORPION;
+                initSlot(i, spawnGroup, TYPE_SCORPION);
                 attackRangeX[i] = 60;
                 attackRangeY[i] = 10;
                 height[i] = 22;
                 width[i] = 22;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = 50 + (i << 1);
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 500;
             }
         }
@@ -528,25 +415,16 @@ public final class Monsters {
 
     /** Thêm {@code amount} con rết sa mạc vào các ô trống liên tiếp, thuộc nhóm {@code spawnGroup}. Bản gốc bỏ qua {@code spawnGroup}, luôn dùng nhóm 0. */
     public static void spawnDesertCentipedes(int spawnGroup, int amount) {
-        int start = 0;
-        while (start < count && type[start] != FREE) {
-            ++start;
-        }
-
+        int start = firstFreeSlot();
         if (start != count) {
             for (int i = start; i < start + amount; ++i) {
-                group[i] = 0;
-                type[i] = TYPE_DESERT_CENTIPEDE;
+                initSlot(i, 0, TYPE_DESERT_CENTIPEDE);
                 attackRangeX[i] = 24;
                 attackRangeY[i] = 10;
                 height[i] = 16;
                 width[i] = 22;
                 direction[i] = 1;
-                state[i] = STATE_RESPAWN_WAIT;
                 timer[i] = 70;
-                hp[i] = maxHp[i] = MonsterStats.maxHp[type[i]];
-                damage[i] = MonsterStats.damage[type[i]];
-                money[i] = MonsterStats.money[type[i]];
                 attackCooldown[i] = 500;
             }
         }

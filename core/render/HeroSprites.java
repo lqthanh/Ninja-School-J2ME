@@ -14,6 +14,9 @@ import javax.microedition.lcdui.game.Sprite;
 
 /** Ảnh nhân vật chính (đầu, thân, chân, hiệu ứng chém) và cách vẽ nhân vật / bạn học. */
 public final class HeroSprites {
+    /** Số ảnh đầu được thay khi biến hình (ảnh 0..3 của {@link #heads}). */
+    public static final int TRANSFORM_HEAD_SLOTS = 4;
+
     /** Ảnh thân, đầu (thường / biến hình) và chân của nhân vật; bạn học dùng chung ảnh thân và chân. */
     public static Image[] bodies;
     public static Image[] heads;
@@ -24,6 +27,33 @@ public final class HeroSprites {
     public static Image[] slashEffects;
 
     private HeroSprites() {
+    }
+
+    /** Nạp ảnh đầu biến hình (một lần): 2 ảnh, đặt vào 4 ô theo thứ tự 0, 1, 1, 0. */
+    public static void loadTransformHeads() {
+        if (transformHeads != null) {
+            return;
+        }
+
+        transformHeads = new Image[TRANSFORM_HEAD_SLOTS];
+
+        try {
+            transformHeads[0] = Character.loadHeroTransformHead(0);
+            transformHeads[1] = Character.loadHeroTransformHead(1);
+        } catch (Exception e) {
+        }
+
+        transformHeads[2] = transformHeads[1];
+        transformHeads[3] = transformHeads[0];
+    }
+
+    /** Đổi chỗ ảnh đầu thường và ảnh đầu biến hình (nhấp nháy khi biến hình, hoặc hết biến hình). */
+    public static void swapTransformHeads() {
+        for (int i = 0; i < TRANSFORM_HEAD_SLOTS; ++i) {
+            Image swap = heads[i];
+            heads[i] = transformHeads[i];
+            transformHeads[i] = swap;
+        }
     }
 
     /** Nạp ảnh nhân vật (một lần) và ảnh vệt chém. */

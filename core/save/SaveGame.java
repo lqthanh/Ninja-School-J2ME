@@ -1,6 +1,5 @@
 package core.save;
 
-import assets.Character;
 import core.app.GameState;
 import core.item.Inventory;
 import core.map.Crates;
@@ -23,7 +22,6 @@ import core.render.HeroSprites;
 import core.story.MapEvent;
 import core.ui.GuideMarker;
 import core.ui.WorldMap;
-import javax.microedition.lcdui.Image;
 
 /**
  * Ghi / đọc toàn bộ trạng thái game vào bản ghi "ninjasave": mảng 500 số int (mỗi số 4 byte,
@@ -404,24 +402,8 @@ public final class SaveGame {
         }
 
         if (Player.transformed) {
-            if (HeroSprites.transformHeads == null) {
-                HeroSprites.transformHeads = new Image[4];
-
-                try {
-                    HeroSprites.transformHeads[0] = Character.loadHeroTransformHead(0);
-                    HeroSprites.transformHeads[1] = Character.loadHeroTransformHead(1);
-                } catch (Exception e) {
-                }
-
-                HeroSprites.transformHeads[2] = HeroSprites.transformHeads[1];
-                HeroSprites.transformHeads[3] = HeroSprites.transformHeads[0];
-            }
-
-            for (int i = 0; i < 4; ++i) {
-                Image swap = HeroSprites.heads[i];
-                HeroSprites.heads[i] = HeroSprites.transformHeads[i];
-                HeroSprites.transformHeads[i] = swap;
-            }
+            HeroSprites.loadTransformHeads();
+            HeroSprites.swapTransformHeads();
         }
     }
 

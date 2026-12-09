@@ -63,21 +63,7 @@ public final class Viewport {
         Camera.maxY = (GameMap.height - 1) * GameMap.TILE_SIZE - viewHeight;
         Camera.x = Camera.targetX = Player.x - viewCenterX + Camera.leadX * Player.facing;
         Camera.y = Camera.targetY = Player.y - Camera.offsetY;
-        if (Camera.x < 0) {
-            Camera.x = 0;
-        }
-
-        if (Camera.x > Camera.maxX) {
-            Camera.x = Camera.maxX;
-        }
-
-        if (Camera.y < 0) {
-            Camera.y = 0;
-        }
-
-        if (Camera.y > Camera.maxY) {
-            Camera.y = Camera.maxY;
-        }
+        Camera.clampPosition();
 
         TileRenderer.firstVisibleCol = Camera.x / GameMap.TILE_SIZE - 1;
         if (TileRenderer.firstVisibleCol < 0) {

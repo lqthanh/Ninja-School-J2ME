@@ -30,6 +30,25 @@ public final class PlayerInput {
     private PlayerInput() {
     }
 
+    /** Lái xe máy trái / phải: bấm ngược hướng thì quay đầu xe, cùng hướng thì chạy. */
+    private static void steerMotorbike() {
+        if (Input.held[Input.KEY_LEFT]) {
+            if (Player.facing == Facing.RIGHT) {
+                Player.facing = Facing.LEFT;
+                Motorbikes.facing[Player.motorbike] = Facing.LEFT;
+            } else {
+                Player.vx = -Player.motorbikeSpeed;
+            }
+        } else if (Input.held[Input.KEY_RIGHT]) {
+            if (Player.facing == Facing.LEFT) {
+                Player.facing = Facing.RIGHT;
+                Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
+            } else {
+                Player.vx = Player.motorbikeSpeed;
+            }
+        }
+    }
+
     /** Xử lý phím khi đang chơi và không có hộp thoại. */
     public static void update() {
         int j;
@@ -710,53 +729,11 @@ public final class PlayerInput {
                 Player.action = PlayerAction.MOTORBIKE_JUMP;
                 Player.crate = -1;
                 Player.actionTimer = 10;
-            } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == Facing.RIGHT) {
-                    Player.facing = Facing.LEFT;
-                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
-                } else {
-                    Player.vx = -Player.motorbikeSpeed;
-                }
-            } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == Facing.LEFT) {
-                    Player.facing = Facing.RIGHT;
-                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
-                } else {
-                    Player.vx = Player.motorbikeSpeed;
-                }
+            } else {
+                steerMotorbike();
             }
-        } else if (Player.action == PlayerAction.MOTORBIKE_JUMP) {
-            if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == Facing.RIGHT) {
-                    Player.facing = Facing.LEFT;
-                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
-                } else {
-                    Player.vx = -Player.motorbikeSpeed;
-                }
-            } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == Facing.LEFT) {
-                    Player.facing = Facing.RIGHT;
-                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
-                } else {
-                    Player.vx = Player.motorbikeSpeed;
-                }
-            }
-        } else if (Player.action == PlayerAction.MOTORBIKE_FALL) {
-            if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == Facing.RIGHT) {
-                    Player.facing = Facing.LEFT;
-                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
-                } else {
-                    Player.vx = -Player.motorbikeSpeed;
-                }
-            } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == Facing.LEFT) {
-                    Player.facing = Facing.RIGHT;
-                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
-                } else {
-                    Player.vx = Player.motorbikeSpeed;
-                }
-            }
+        } else if (Player.action == PlayerAction.MOTORBIKE_JUMP || Player.action == PlayerAction.MOTORBIKE_FALL) {
+            steerMotorbike();
         } else if (Player.action == PlayerAction.UNDERWATER_STAND) {
             if (Input.held[Input.KEY_UP]) {
                 Player.vy = -10;

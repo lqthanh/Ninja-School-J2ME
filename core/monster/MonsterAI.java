@@ -442,12 +442,7 @@ public final class MonsterAI {
                         case Monsters.TYPE_ONE_EYED_GHOST:
                             Monsters.timer[i]++;
                             if (Monsters.timer[i] == 2) {
-                                if (Monsters.attackingGirl[i]) {
-                                    Monsters.attackingGirl[i] = false;
-                                    Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
-                                } else {
-                                    Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
-                                }
+                                strikeTarget(i);
                             }
 
                             if ((Monsters.timer[i] >> 2) % 2 == 0) {
@@ -506,56 +501,10 @@ public final class MonsterAI {
                             }
                             continue;
                         case Monsters.TYPE_ONE_LEGGED_DEMON:
-                            Monsters.timer[i]++;
-                            if (Monsters.timer[i] == 3) {
-                                if (Monsters.attackingGirl[i]) {
-                                    Monsters.attackingGirl[i] = false;
-                                    Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
-                                } else {
-                                    Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
-                                }
-                            }
-
-                            if ((Monsters.timer[i] >> 2) % 2 == 0) {
-                                Monsters.x[i] += Monsters.direction[i];
-                                Monsters.frame[i] = 0;
-                            } else {
-                                Monsters.frame[i] = 3;
-                                Monsters.x[i] -= Monsters.direction[i];
-                            }
-
-                            if (Monsters.timer[i] == 12) {
-                                Monsters.y[i] = Monsters.spawnY[Monsters.group[i]][Monsters.spawnPoint[i]];
-                                Monsters.state[i] = Monsters.STATE_RESTING;
-                                Monsters.aux1[i] = -4;
-                                Monsters.timer[i] = 0;
-                            }
+                            hopAttack(i, 3);
                             continue;
                         case Monsters.TYPE_GREEN_TOAD:
-                            Monsters.timer[i]++;
-                            if (Monsters.timer[i] == 3) {
-                                if (Monsters.attackingGirl[i]) {
-                                    Monsters.attackingGirl[i] = false;
-                                    Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
-                                } else {
-                                    Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
-                                }
-                            }
-
-                            if ((Monsters.timer[i] >> 2) % 2 == 0) {
-                                Monsters.x[i] += Monsters.direction[i];
-                                Monsters.frame[i] = 0;
-                            } else {
-                                Monsters.frame[i] = 1;
-                                Monsters.x[i] -= Monsters.direction[i];
-                            }
-
-                            if (Monsters.timer[i] == 12) {
-                                Monsters.y[i] = Monsters.spawnY[Monsters.group[i]][Monsters.spawnPoint[i]];
-                                Monsters.state[i] = Monsters.STATE_RESTING;
-                                Monsters.aux1[i] = -4;
-                                Monsters.timer[i] = 0;
-                            }
+                            hopAttack(i, 1);
                             continue;
                         case Monsters.TYPE_SPIDER:
                             Combat.damagePlayer(Monsters.damage[i], -Player.facing);
@@ -729,30 +678,7 @@ public final class MonsterAI {
                             hitPlayer(i);
                             continue;
                         case Monsters.TYPE_NATIVE:
-                            Monsters.timer[i]++;
-                            if (Monsters.timer[i] == 3) {
-                                if (Monsters.attackingGirl[i]) {
-                                    Monsters.attackingGirl[i] = false;
-                                    Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
-                                } else {
-                                    Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
-                                }
-                            }
-
-                            if ((Monsters.timer[i] >> 2) % 2 == 0) {
-                                Monsters.x[i] += Monsters.direction[i];
-                                Monsters.frame[i] = 0;
-                            } else {
-                                Monsters.frame[i] = 3;
-                                Monsters.x[i] -= Monsters.direction[i];
-                            }
-
-                            if (Monsters.timer[i] == 12) {
-                                Monsters.y[i] = Monsters.spawnY[Monsters.group[i]][Monsters.spawnPoint[i]];
-                                Monsters.state[i] = Monsters.STATE_RESTING;
-                                Monsters.aux1[i] = -4;
-                                Monsters.timer[i] = 0;
-                            }
+                            hopAttack(i, 3);
                             continue;
                         case Monsters.TYPE_RED_BEE:
                             chasePlayer(i);
@@ -1099,12 +1025,7 @@ public final class MonsterAI {
 
         if (MathUtil.abs(Monsters.x[i] - Player.x) < 10 && MathUtil.abs(Monsters.y[i] - Player.y) < 10) {
             Monsters.attackCooldown[i] = 0;
-            if (Monsters.attackingGirl[i]) {
-                Monsters.attackingGirl[i] = false;
-                Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
-            } else {
-                Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
-            }
+            strikeTarget(i);
 
             Monsters.timer[i] = 0;
             Monsters.state[i] = Monsters.STATE_ACTIVE;
@@ -1192,6 +1113,42 @@ public final class MonsterAI {
         }
 
         tryAttackPlayer(i);
+    }
+
+    /** Gây sát thương cho mục tiêu đang bị tấn công: cô bé (một lần) hoặc nhân vật. */
+    private static void strikeTarget(int i) {
+        if (Monsters.attackingGirl[i]) {
+            Monsters.attackingGirl[i] = false;
+            Combat.damageGirl(Monsters.damage[i], Monsters.direction[i]);
+        } else {
+            Combat.damagePlayer(Monsters.damage[i], Monsters.direction[i]);
+        }
+    }
+
+    /**
+     * Đòn nhảy chồm: đánh trúng ở frame 3, nhún tới/lui mỗi 4 frame (frame ảnh 0 / {@code backFrame}),
+     * hết 12 frame thì về chỗ xuất hiện và nghỉ.
+     */
+    private static void hopAttack(int i, int backFrame) {
+        Monsters.timer[i]++;
+        if (Monsters.timer[i] == 3) {
+            strikeTarget(i);
+        }
+
+        if ((Monsters.timer[i] >> 2) % 2 == 0) {
+            Monsters.x[i] += Monsters.direction[i];
+            Monsters.frame[i] = 0;
+        } else {
+            Monsters.frame[i] = backFrame;
+            Monsters.x[i] -= Monsters.direction[i];
+        }
+
+        if (Monsters.timer[i] == 12) {
+            Monsters.y[i] = Monsters.spawnY[Monsters.group[i]][Monsters.spawnPoint[i]];
+            Monsters.state[i] = Monsters.STATE_RESTING;
+            Monsters.aux1[i] = -4;
+            Monsters.timer[i] = 0;
+        }
     }
 
     /** Gây sát thương cho nhân vật theo hướng của quái. */

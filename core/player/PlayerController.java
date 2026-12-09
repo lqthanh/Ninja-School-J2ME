@@ -1,6 +1,5 @@
 package core.player;
 
-import assets.Character;
 import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
@@ -33,7 +32,6 @@ import core.ui.MessageType;
 import core.ui.Notice;
 import core.util.Facing;
 import core.util.MathUtil;
-import javax.microedition.lcdui.Image;
 
 /** Cập nhật nhân vật theo hành động hiện tại: di chuyển, va chạm, nhảy, chém, biến hình... */
 public final class PlayerController {
@@ -101,6 +99,19 @@ public final class PlayerController {
         }
     }
 
+    /** Chặn nhân vật ở tường phía trước mặt: dừng lại và căn sát mép tile. */
+    private static void stopAtWall() {
+        if (Player.facing == Facing.RIGHT) {
+            if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
+                Player.vx = 0;
+                Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
+            }
+        } else if (GameMap.hasFlag(Player.x - Player.halfWidth - 1, Player.y - Player.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
+            Player.vx = 0;
+            Player.x = GameMap.alignToTileX(Player.x - Player.halfWidth - 1) + GameMap.TILE_SIZE + Player.halfWidth;
+        }
+    }
+
     /** Cập nhật nhân vật theo hành động hiện tại (Player.action). */
     public static void update() {
         if (Camera.followsPlayer) {
@@ -157,15 +168,7 @@ public final class PlayerController {
                 }
 
                 Player.pose = (Player.actionTimer >> 1) + 2;
-                if (Player.facing == Facing.RIGHT) {
-                    if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
-                        Player.vx = 0;
-                        Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
-                    }
-                } else if (GameMap.hasFlag(Player.x - Player.halfWidth - 1, Player.y - Player.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
-                    Player.vx = 0;
-                    Player.x = GameMap.alignToTileX(Player.x - Player.halfWidth - 1) + GameMap.TILE_SIZE + Player.halfWidth;
-                }
+                stopAtWall();
 
                 if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
                     Player.x += Player.vx >> 1;
@@ -828,15 +831,7 @@ public final class PlayerController {
                     Player.slashEffect = 8;
                 }
 
-                if (Player.facing == Facing.RIGHT) {
-                    if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
-                        Player.vx = 0;
-                        Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
-                    }
-                } else if (GameMap.hasFlag(Player.x - Player.halfWidth - 1, Player.y - Player.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
-                    Player.vx = 0;
-                    Player.x = GameMap.alignToTileX(Player.x - Player.halfWidth - 1) + GameMap.TILE_SIZE + Player.halfWidth;
-                }
+                stopAtWall();
 
                 Player.x += Player.vx;
                 if (Player.vx > 0) {
@@ -889,15 +884,7 @@ public final class PlayerController {
                     Player.pose = 45;
                 }
 
-                if (Player.facing == Facing.RIGHT) {
-                    if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
-                        Player.vx = 0;
-                        Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
-                    }
-                } else if (GameMap.hasFlag(Player.x - Player.halfWidth - 1, Player.y - Player.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
-                    Player.vx = 0;
-                    Player.x = GameMap.alignToTileX(Player.x - Player.halfWidth - 1) + GameMap.TILE_SIZE + Player.halfWidth;
-                }
+                stopAtWall();
 
                 if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
                     Player.x += Player.vx >> 1;
@@ -1061,12 +1048,7 @@ public final class PlayerController {
             if (Player.transformed) {
                 if (PlayerStats.drainMp(1)) {
                     Player.transformed = false;
-
-                    for (int k = 0; k < 4; ++k) {
-                        Image swap = HeroSprites.heads[k];
-                        HeroSprites.heads[k] = HeroSprites.transformHeads[k];
-                        HeroSprites.transformHeads[k] = swap;
-                    }
+                    HeroSprites.swapTransformHeads();
                 }
 
                 Hud.dirty = true;
@@ -1099,20 +1081,8 @@ public final class PlayerController {
         if (++Player.actionTimer == 1) {
             Aura.show(Player.x, Player.y - 40);
             Camera.shakeStep = 0;
-            if (HeroSprites.transformHeads == null) {
-                HeroSprites.transformHeads = new Image[4];
-
-                try {
-                    HeroSprites.transformHeads[0] = Character.loadHeroTransformHead(0);
-                    HeroSprites.transformHeads[1] = Character.loadHeroTransformHead(1);
-                } catch (Exception e) {
-                }
-
-                HeroSprites.transformHeads[2] = HeroSprites.transformHeads[1];
-                HeroSprites.transformHeads[3] = HeroSprites.transformHeads[0];
-            }
+            HeroSprites.loadTransformHeads();
         } else {
-            Image swap;
             if (Player.actionTimer >= 30) {
                 Player.action = PlayerAction.STAND;
                 Player.actionTimer = 0;
@@ -1120,35 +1090,18 @@ public final class PlayerController {
                     return;
                 }
 
-                for (int i = 0; i < 4; ++i) {
-                    swap = HeroSprites.heads[i];
-                    HeroSprites.heads[i] = HeroSprites.transformHeads[i];
-                    HeroSprites.transformHeads[i] = swap;
-                }
-
+                HeroSprites.swapTransformHeads();
                 Player.transformed = !Player.transformed;
             } else if (Player.actionTimer <= 10) {
                 if (Player.actionTimer % 5 == 0) {
-                    for (int i = 0; i < 4; ++i) {
-                        swap = HeroSprites.heads[i];
-                        HeroSprites.heads[i] = HeroSprites.transformHeads[i];
-                        HeroSprites.transformHeads[i] = swap;
-                    }
+                    HeroSprites.swapTransformHeads();
                 }
             } else if (Player.actionTimer < 20) {
                 if (Player.actionTimer % 3 == 0) {
-                    for (int i = 0; i < 4; ++i) {
-                        swap = HeroSprites.heads[i];
-                        HeroSprites.heads[i] = HeroSprites.transformHeads[i];
-                        HeroSprites.transformHeads[i] = swap;
-                    }
+                    HeroSprites.swapTransformHeads();
                 }
             } else if (Player.actionTimer < 30 && Player.actionTimer % 2 == 0) {
-                for (int i = 0; i < 4; ++i) {
-                    swap = HeroSprites.heads[i];
-                    HeroSprites.heads[i] = HeroSprites.transformHeads[i];
-                    HeroSprites.transformHeads[i] = swap;
-                }
+                HeroSprites.swapTransformHeads();
             }
         }
 

@@ -58,6 +58,7 @@ mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 
 | `training` | `saves/training_edit.sav` (map 1) | đánh quái: số sát thương, tiền, bình thuốc rơi ra |
 | `saveload` | `village_edit.sav`, rồi map 1 | lưu / nạp lại: map có xe máy đỗ (dữ liệu xe được ghi nhưng bỏ qua khi nạp), map có thùng gỗ đã bị đẩy; giữ lại bản ghi `*_resaved.sav` để so từng byte giữa hai bản build (trừ 4 byte đầu là thời gian chơi theo đồng hồ thật) |
 | `ui` | `village_edit.sav` | bản đồ thế giới (đẩy con trỏ ra cả 4 mép), hộp thoại của hiệu trưởng ở map 0 |
+| `monsters` | `saves/transform_edit.sav` (map 1, đang biến hình, HP 3000) | nạp save đang biến hình, phím 7 tắt / bật biến hình, camera chạm mép trái / phải; đổi sang map 4, 5, 6, 8, 11, 12 (NPC một người, quái chiếm ô trống), đứng cạnh cóc xanh / quỷ một chân / nhện / ma / chuột / thổ dân để bị đánh. Trước mỗi lần đổi map đặt lại toạ độ nhân vật, nếu không nhân vật giữ toạ độ cũ, rơi vào lối ra và bị chuyển sang map khác |
 | `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
 
 Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):

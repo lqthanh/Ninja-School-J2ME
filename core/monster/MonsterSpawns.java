@@ -101,25 +101,16 @@ public final class MonsterSpawns {
                 Monsters.init(20);
                 Monsters.spawnOneEyedGhosts(0, 7);
 
-                start = 0;
-                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
-                    ++start;
-                }
-
+                start = Monsters.firstFreeSlot();
                 if (start != Monsters.count) {
                     for (int i = start; i < start + 7; ++i) {
-                        Monsters.group[i] = 1;
-                        Monsters.type[i] = Monsters.TYPE_ONE_LEGGED_DEMON;
+                        Monsters.initSlot(i, 1, Monsters.TYPE_ONE_LEGGED_DEMON);
                         Monsters.attackRangeX[i] = 30;
                         Monsters.attackRangeY[i] = 10;
                         Monsters.height[i] = 27;
                         Monsters.width[i] = 15;
                         Monsters.direction[i] = 1;
-                        Monsters.state[i] = Monsters.STATE_RESPAWN_WAIT;
                         Monsters.timer[i] = i << 3;
-                        Monsters.hp[i] = Monsters.maxHp[i] = MonsterStats.maxHp[Monsters.type[i]];
-                        Monsters.damage[i] = MonsterStats.damage[Monsters.type[i]];
-                        Monsters.money[i] = MonsterStats.money[Monsters.type[i]];
                         Monsters.attackCooldown[i] = 0;
                     }
                 }
@@ -140,25 +131,16 @@ public final class MonsterSpawns {
                 Monsters.spawnWindNinjas(0, 5);
                 Monsters.spawnDemonBats(1, 18);
 
-                start = 0;
-                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
-                    ++start;
-                }
-
+                start = Monsters.firstFreeSlot();
                 if (start != Monsters.count) {
                     for (int i = start; i < start + 3; ++i) {
-                        Monsters.group[i] = 2;
-                        Monsters.type[i] = Monsters.TYPE_SPIDER;
+                        Monsters.initSlot(i, 2, Monsters.TYPE_SPIDER);
                         Monsters.attackRangeX[i] = 7;
                         Monsters.attackRangeY[i] = 10;
                         Monsters.height[i] = 16;
                         Monsters.width[i] = 15;
                         Monsters.direction[i] = 0;
-                        Monsters.state[i] = Monsters.STATE_RESPAWN_WAIT;
                         Monsters.timer[i] = i << 3;
-                        Monsters.hp[i] = Monsters.maxHp[i] = MonsterStats.maxHp[Monsters.type[i]];
-                        Monsters.damage[i] = MonsterStats.damage[Monsters.type[i]];
-                        Monsters.money[i] = MonsterStats.money[Monsters.type[i]];
                         Monsters.attackCooldown[i] = 100;
                     }
                 }
@@ -192,25 +174,16 @@ public final class MonsterSpawns {
                 Monsters.finishGroups();
                 Monsters.init(22);
 
-                start = 0;
-                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
-                    ++start;
-                }
-
+                start = Monsters.firstFreeSlot();
                 if (start != Monsters.count) {
                     for (int i = start; i < start + 10; ++i) {
-                        Monsters.group[i] = 0;
-                        Monsters.type[i] = Monsters.TYPE_ONE_EYED_GHOST_2;
+                        Monsters.initSlot(i, 0, Monsters.TYPE_ONE_EYED_GHOST_2);
                         Monsters.attackRangeX[i] = 32;
                         Monsters.attackRangeY[i] = 10;
                         Monsters.height[i] = 27;
                         Monsters.width[i] = 15;
                         Monsters.direction[i] = 1;
-                        Monsters.state[i] = Monsters.STATE_RESPAWN_WAIT;
                         Monsters.timer[i] = Monsters.respawnDelay - i;
-                        Monsters.hp[i] = Monsters.maxHp[i] = MonsterStats.maxHp[Monsters.type[i]];
-                        Monsters.damage[i] = MonsterStats.damage[Monsters.type[i]];
-                        Monsters.money[i] = MonsterStats.money[Monsters.type[i]];
                         Monsters.attackCooldown[i] = 0;
                     }
                 }
@@ -247,25 +220,16 @@ public final class MonsterSpawns {
                 Monsters.finishGroups();
                 Monsters.init(10);
 
-                start = 0;
-                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
-                    ++start;
-                }
-
+                start = Monsters.firstFreeSlot();
                 if (start != Monsters.count) {
                     for (int i = start; i < start + 7; ++i) {
-                        Monsters.group[i] = 0;
-                        Monsters.type[i] = Monsters.TYPE_RAT;
+                        Monsters.initSlot(i, 0, Monsters.TYPE_RAT);
                         Monsters.attackRangeX[i] = 7;
                         Monsters.attackRangeY[i] = 10;
                         Monsters.height[i] = 16;
                         Monsters.width[i] = 15;
                         Monsters.direction[i] = 1;
-                        Monsters.state[i] = Monsters.STATE_RESPAWN_WAIT;
                         Monsters.timer[i] = i << 3;
-                        Monsters.hp[i] = Monsters.maxHp[i] = MonsterStats.maxHp[Monsters.type[i]];
-                        Monsters.damage[i] = MonsterStats.damage[Monsters.type[i]];
-                        Monsters.money[i] = MonsterStats.money[Monsters.type[i]];
                         Monsters.attackCooldown[i] = 500;
                     }
                 }

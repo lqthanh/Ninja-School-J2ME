@@ -1,0 +1,103 @@
+# Edited save: training ground (map 1), already transformed, transform skill, hp 3000.
+# Tests: transform heads restored by load and swapped back by key 7, single-NPC maps,
+# monster slots on map change, hop attacks (green toad, one-legged demon, native),
+# camera clamped at the map edges.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+trace on
+wait 10
+check Player.transformed==true loaded transformed
+shot transformed
+key 55
+waitfor Player.transformed==false 100
+wait 10
+shot untransformed
+key 55
+waitfor Player.transformed==true 100
+wait 10
+shot retransformed
+call SaveGame.save
+rmsget ninjasave transformed.sav
+set Player.x 20
+set Player.y 100
+wait 60
+shot left_edge
+set Player.x 1600
+wait 60
+shot right_edge
+# map 4: bees, ghosts, green toads (slots 12..15)
+set Player.x 400
+set Player.y 60
+call MapLoader.change 4
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==4 2000
+wait 80
+set Player.x Monsters.x[12]
+set Player.y Monsters.y[12]
+wait 300
+shot toads
+dump toads.txt
+# map 5: single NPC, one-legged demons and green toads
+set Player.x 400
+set Player.y 60
+call MapLoader.change 5
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==5 2000
+wait 80
+shot map5
+set Player.x Monsters.x[8]
+set Player.y Monsters.y[8]
+wait 300
+shot demons
+dump demons.txt
+# map 6: single NPC, spiders (slots 23..25)
+set Player.x 400
+set Player.y 60
+call MapLoader.change 6
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==6 2000
+wait 40
+shot map6
+set Player.x Monsters.x[23]
+set Player.y Monsters.y[23]
+wait 300
+shot spiders
+dump spiders.txt
+# map 8: ghosts (slots 0..9); map 11: rats (slots 0..6)
+set Player.x 400
+set Player.y 60
+call MapLoader.change 8
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==8 2000
+wait 80
+set Player.x Monsters.x[3]
+set Player.y Monsters.y[3]
+wait 300
+shot ghosts
+dump ghosts.txt
+set Player.x 400
+set Player.y 60
+call MapLoader.change 11
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==11 2000
+wait 80
+set Player.x Monsters.x[2]
+set Player.y Monsters.y[2]
+wait 300
+shot rats
+dump rats.txt
+# map 12: natives (slots 0..6)
+set Player.x 400
+set Player.y 60
+call MapLoader.change 12
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==12 2000
+wait 80
+set Player.x Monsters.x[2]
+set Player.y Monsters.y[2]
+wait 300
+shot natives
+dump natives.txt
+monkey 3 400
+shot end
+dump end.txt
+exit

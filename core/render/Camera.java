@@ -52,6 +52,44 @@ public final class Camera {
         }
     }
 
+    /** Giữ vị trí camera trong giới hạn map. */
+    public static void clampPosition() {
+        if (x < 0) {
+            x = 0;
+        }
+
+        if (x > maxX) {
+            x = maxX;
+        }
+
+        if (y < 0) {
+            y = 0;
+        }
+
+        if (y > maxY) {
+            y = maxY;
+        }
+    }
+
+    /** Giữ đích camera trong giới hạn map. */
+    public static void clampTarget() {
+        if (targetX < 0) {
+            targetX = 0;
+        }
+
+        if (targetX > maxX) {
+            targetX = maxX;
+        }
+
+        if (targetY < 0) {
+            targetY = 0;
+        }
+
+        if (targetY > maxY) {
+            targetY = maxY;
+        }
+    }
+
     /** Camera trượt dần tới đích rồi rung (nếu đang rung), giữ trong giới hạn map. */
     public static void update() {
         if (x != targetX || y != targetY) {
@@ -63,21 +101,7 @@ public final class Camera {
             subpixelY += vy;
             y += subpixelY >> 4;
             subpixelY &= 15;
-            if (x < 0) {
-                x = 0;
-            }
-
-            if (x > maxX) {
-                x = maxX;
-            }
-
-            if (y < 0) {
-                y = 0;
-            }
-
-            if (y > maxY) {
-                y = maxY;
-            }
+            clampPosition();
         }
 
         if (shakeStep >= 0) {
@@ -87,21 +111,7 @@ public final class Camera {
                 shakeStep = -1;
             }
 
-            if (x < 0) {
-                x = 0;
-            }
-
-            if (x > maxX) {
-                x = maxX;
-            }
-
-            if (y < 0) {
-                y = 0;
-            }
-
-            if (y > maxY) {
-                y = maxY;
-            }
+            clampPosition();
         }
     }
 }

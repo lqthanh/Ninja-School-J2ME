@@ -266,21 +266,7 @@ public final class Cutscene {
                     case CMD_CAMERA_JUMP:
                         Camera.x = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
                         Camera.y = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                        if (Camera.x < 0) {
-                            Camera.x = 0;
-                        }
-
-                        if (Camera.x > Camera.maxX) {
-                            Camera.x = Camera.maxX;
-                        }
-
-                        if (Camera.y < 0) {
-                            Camera.y = 0;
-                        }
-
-                        if (Camera.y > Camera.maxY) {
-                            Camera.y = Camera.maxY;
-                        }
+                        Camera.clampPosition();
 
                         Camera.targetX = Camera.x;
                         Camera.targetY = Camera.y;
@@ -289,42 +275,14 @@ public final class Cutscene {
                     case CMD_CAMERA_PAN:
                         Camera.targetX = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
                         Camera.targetY = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                        if (Camera.targetX < 0) {
-                            Camera.targetX = 0;
-                        }
-
-                        if (Camera.targetX > Camera.maxX) {
-                            Camera.targetX = Camera.maxX;
-                        }
-
-                        if (Camera.targetY < 0) {
-                            Camera.targetY = 0;
-                        }
-
-                        if (Camera.targetY > Camera.maxY) {
-                            Camera.targetY = Camera.maxY;
-                        }
+                        Camera.clampTarget();
 
                         ++step;
                         break;
                     case CMD_CAMERA_PAN_TO_BOAR_BOSS:
                         Camera.targetX = BoarBoss.x - Viewport.viewCenterX;
                         Camera.targetY = BoarBoss.y - Viewport.viewCenterY;
-                        if (Camera.targetX < 0) {
-                            Camera.targetX = 0;
-                        }
-
-                        if (Camera.targetX > Camera.maxX) {
-                            Camera.targetX = Camera.maxX;
-                        }
-
-                        if (Camera.targetY < 0) {
-                            Camera.targetY = 0;
-                        }
-
-                        if (Camera.targetY > Camera.maxY) {
-                            Camera.targetY = Camera.maxY;
-                        }
+                        Camera.clampTarget();
 
                         ++step;
                         break;
@@ -400,21 +358,7 @@ public final class Cutscene {
                         Camera.followsPlayer = false;
                         Camera.targetX = Classmates.x[args[current][step]] - Viewport.viewCenterX;
                         Camera.targetY = Classmates.y[args[current][step]] - Viewport.viewCenterY;
-                        if (Camera.targetX < 0) {
-                            Camera.targetX = 0;
-                        }
-
-                        if (Camera.targetX > Camera.maxX) {
-                            Camera.targetX = Camera.maxX;
-                        }
-
-                        if (Camera.targetY < 0) {
-                            Camera.targetY = 0;
-                        }
-
-                        if (Camera.targetY > Camera.maxY) {
-                            Camera.targetY = Camera.maxY;
-                        }
+                        Camera.clampTarget();
 
                         ++step;
                         break;
@@ -439,21 +383,7 @@ public final class Cutscene {
                         Camera.followsPlayer = false;
                         Camera.targetX = FinalBoss.x - Viewport.viewCenterX;
                         Camera.targetY = FinalBoss.y - Viewport.viewCenterY;
-                        if (Camera.targetX < 0) {
-                            Camera.targetX = 0;
-                        }
-
-                        if (Camera.targetX > Camera.maxX) {
-                            Camera.targetX = Camera.maxX;
-                        }
-
-                        if (Camera.targetY < 0) {
-                            Camera.targetY = 0;
-                        }
-
-                        if (Camera.targetY > Camera.maxY) {
-                            Camera.targetY = Camera.maxY;
-                        }
+                        Camera.clampTarget();
 
                         ++step;
                         break;
@@ -517,21 +447,7 @@ public final class Cutscene {
                         Camera.followsPlayer = false;
                         Camera.targetX = Girl.x - Viewport.viewCenterX;
                         Camera.targetY = Girl.y - Viewport.viewCenterY;
-                        if (Camera.targetX < 0) {
-                            Camera.targetX = 0;
-                        }
-
-                        if (Camera.targetX > Camera.maxX) {
-                            Camera.targetX = Camera.maxX;
-                        }
-
-                        if (Camera.targetY < 0) {
-                            Camera.targetY = 0;
-                        }
-
-                        if (Camera.targetY > Camera.maxY) {
-                            Camera.targetY = Camera.maxY;
-                        }
+                        Camera.clampTarget();
 
                         ++step;
                         break;

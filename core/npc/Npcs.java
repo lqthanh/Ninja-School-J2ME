@@ -73,68 +73,23 @@ public final class Npcs {
         }
 
         if (map == MapId.TRAINING_GROUND) {
-            sprites = Npc.createSpriteTable();
-
-            try {
-                Npc.loadSprite(sprites, TYPE_GUARD);
-            } catch (Exception e) {
-            }
-
-            count = 1;
-            alloc();
-            place(0, TYPE_GUARD, 54, 9);
+            setupSingle(TYPE_GUARD, 54, 9);
         }
 
         if (map == MapId.KENSHIN_VILLAGE) {
-            sprites = Npc.createSpriteTable();
-
-            try {
-                Npc.loadSprite(sprites, TYPE_GUARD);
-            } catch (Exception e) {
-            }
-
-            count = 1;
-            alloc();
-            place(0, TYPE_GUARD, 23, 12);
+            setupSingle(TYPE_GUARD, 23, 12);
         }
 
         if (map == MapId.KITAJIMA_FALLS) {
-            sprites = Npc.createSpriteTable();
-
-            try {
-                Npc.loadSprite(sprites, TYPE_GUARD);
-            } catch (Exception e) {
-            }
-
-            count = 1;
-            alloc();
-            place(0, TYPE_GUARD, 12, 5);
+            setupSingle(TYPE_GUARD, 12, 5);
         }
 
         if (map == MapId.MISHIMA_FIELD) {
-            sprites = Npc.createSpriteTable();
-
-            try {
-                Npc.loadSprite(sprites, TYPE_GUARD);
-            } catch (Exception e) {
-            }
-
-            count = 1;
-            alloc();
-            place(0, TYPE_GUARD, 14, 9);
+            setupSingle(TYPE_GUARD, 14, 9);
         }
 
         if (map == MapId.PROLOGUE || map == MapId.TUTORIAL) {
-            sprites = Npc.createSpriteTable();
-
-            try {
-                Npc.loadSprite(sprites, TYPE_SHURIKEN_TEACHER);
-            } catch (Exception e) {
-            }
-
-            count = 1;
-            alloc();
-            place(0, TYPE_SHURIKEN_TEACHER, 3, 12);
+            setupSingle(TYPE_SHURIKEN_TEACHER, 3, 12);
         }
 
         if (map == MapId.GRADUATION) {
@@ -153,6 +108,20 @@ public final class Npcs {
             place(1, TYPE_PRINCIPAL, 3, 10);
             place(2, TYPE_TAKANASHI, 4, 10);
         }
+    }
+
+    /** Map chỉ có một NPC loại {@code type}, đứng ở ô (tileX, tileY). */
+    private static void setupSingle(int type, int tileX, int tileY) {
+        sprites = Npc.createSpriteTable();
+
+        try {
+            Npc.loadSprite(sprites, type);
+        } catch (Exception e) {
+        }
+
+        count = 1;
+        alloc();
+        place(0, type, tileX, tileY);
     }
 
     private static void place(int i, int type, int tileX, int tileY) {
