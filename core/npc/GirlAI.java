@@ -139,116 +139,9 @@ public final class GirlAI {
                 if (MathUtil.abs(Player.x + (Player.facing << 5) - Girl.x) <= (Player.action == PlayerAction.ATTACK ? 10 : 60)) {
                     Girl.action = PlayerAction.STAND;
                 } else if (Player.y >= Girl.y) {
-                    if (Player.y > Girl.y) {
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * Girl.width, Girl.y, TileFlags.SOLID)) {
-                            Girl.facing = Player.x > Girl.x ? 1 : -1;
-                            Girl.action = PlayerAction.RUN;
-                            Girl.vx = Girl.facing * Player.moveSpeed;
-                            return;
-                        }
-
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + 24, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 7;
-                            Girl.vy = -5;
-                            return;
-                        }
-
-                        for (int step = 1; step <= 5 && Girl.y + step * 24 < GameMap.pixelHeight && !GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER); ++step) {
-                            if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.SOLID)) {
-                                Girl.action = PlayerAction.JUMP;
-                                Girl.vx = Girl.facing << 2;
-                                Girl.vy = -4;
-                                return;
-                            }
-
-                            if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + step * 24, TileFlags.SOLID)) {
-                                Girl.action = PlayerAction.JUMP;
-                                Girl.vx = Girl.facing * 6;
-                                Girl.vy = -4;
-                                return;
-                            }
-                        }
-
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - 24, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 5;
-                            Girl.vy = -7;
-                            return;
-                        }
-
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 24, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 6;
-                            Girl.vy = -8;
-                            return;
-                        }
-
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - 48, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 5;
-                            Girl.vy = -11;
-                            return;
-                        }
-                    } else if (GameMap.hasFlag(Girl.x + Girl.facing * Girl.width, Girl.y, TileFlags.SOLID)) {
-                        Girl.facing = Player.x + (Player.facing << 5) > Girl.x ? 1 : -1;
-                        Girl.action = PlayerAction.RUN;
-                        Girl.vx = Girl.facing * Player.moveSpeed;
-                        return;
-                    }
+                    followOnSameOrLowerGround();
                 } else {
-                    if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 24, TileFlags.SOLID)) {
-                        Girl.action = PlayerAction.JUMP;
-                        Girl.vx = Girl.facing * 5;
-                        Girl.vy = -8;
-                        return;
-                    }
-
-                    for (int step = 1; step <= 3; ++step) {
-                        if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - step * 24, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 6;
-                            Girl.vy = -5 - step * 3;
-                            return;
-                        }
-                    }
-
-                    if (!GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 2, TileFlags.WATER)) {
-                        if (Girl.y + 24 >= GameMap.pixelHeight || GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + 24, TileFlags.SOLID)) {
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vx = Girl.facing * 7;
-                            Girl.vy = -4;
-                            return;
-                        }
-
-                        int step = 1;
-
-                        while (true) {
-                            if (step > 5) {
-                                return;
-                            }
-
-                            if (Girl.y + step * 24 >= GameMap.pixelHeight || GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER)) {
-                                break;
-                            }
-
-                            if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + step * 24, TileFlags.SOLID)) {
-                                Girl.action = PlayerAction.JUMP;
-                                Girl.vx = Girl.facing * 6;
-                                Girl.vy = -4;
-                                return;
-                            }
-
-                            if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.SOLID)) {
-                                Girl.action = PlayerAction.JUMP;
-                                Girl.vx = Girl.facing << 2;
-                                Girl.vy = -4;
-                                return;
-                            }
-
-                            ++step;
-                        }
-                    }
+                    followToHigherGround();
                 }
             } else {
                 Girl.facing = Player.x + (Player.facing << 5) > Girl.x ? 1 : -1;
@@ -273,268 +166,148 @@ public final class GirlAI {
         }
     }
 
+    /** Nhân vật ở ngang hoặc thấp hơn cô bé: chạy theo, nhảy qua chướng ngại hoặc nhảy xuống bậc thấp hơn. */
+    private static void followOnSameOrLowerGround() {
+        if (Player.y > Girl.y) {
+            if (GameMap.hasFlag(Girl.x + Girl.facing * Girl.width, Girl.y, TileFlags.SOLID)) {
+                Girl.facing = Player.x > Girl.x ? 1 : -1;
+                Girl.action = PlayerAction.RUN;
+                Girl.vx = Girl.facing * Player.moveSpeed;
+                return;
+            }
+
+            if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + 24, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 7;
+                Girl.vy = -5;
+                return;
+            }
+
+            for (int step = 1; step <= 5 && Girl.y + step * 24 < GameMap.pixelHeight && !GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER); ++step) {
+                if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.SOLID)) {
+                    Girl.action = PlayerAction.JUMP;
+                    Girl.vx = Girl.facing << 2;
+                    Girl.vy = -4;
+                    return;
+                }
+
+                if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + step * 24, TileFlags.SOLID)) {
+                    Girl.action = PlayerAction.JUMP;
+                    Girl.vx = Girl.facing * 6;
+                    Girl.vy = -4;
+                    return;
+                }
+            }
+
+            if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - 24, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 5;
+                Girl.vy = -7;
+                return;
+            }
+
+            if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 24, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 6;
+                Girl.vy = -8;
+                return;
+            }
+
+            if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - 48, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 5;
+                Girl.vy = -11;
+                return;
+            }
+        } else if (GameMap.hasFlag(Girl.x + Girl.facing * Girl.width, Girl.y, TileFlags.SOLID)) {
+            Girl.facing = Player.x + (Player.facing << 5) > Girl.x ? 1 : -1;
+            Girl.action = PlayerAction.RUN;
+            Girl.vx = Girl.facing * Player.moveSpeed;
+            return;
+        }
+    }
+
+    /** Nhân vật ở cao hơn cô bé: nhảy lên bậc phía trước, hoặc nhảy qua chỗ trống tới chỗ có nền. */
+    private static void followToHigherGround() {
+        if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 24, TileFlags.SOLID)) {
+            Girl.action = PlayerAction.JUMP;
+            Girl.vx = Girl.facing * 5;
+            Girl.vy = -8;
+            return;
+        }
+
+        for (int step = 1; step <= 3; ++step) {
+            if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - step * 24, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 6;
+                Girl.vy = -5 - step * 3;
+                return;
+            }
+        }
+
+        if (!GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y - 2, TileFlags.WATER)) {
+            if (Girl.y + 24 >= GameMap.pixelHeight || GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + 24, TileFlags.SOLID)) {
+                Girl.action = PlayerAction.JUMP;
+                Girl.vx = Girl.facing * 7;
+                Girl.vy = -4;
+                return;
+            }
+
+            int step = 1;
+
+            while (true) {
+                if (step > 5) {
+                    return;
+                }
+
+                if (Girl.y + step * 24 >= GameMap.pixelHeight || GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER)) {
+                    break;
+                }
+
+                if (GameMap.hasFlag(Girl.x + Girl.facing * 48, Girl.y + step * 24, TileFlags.SOLID)) {
+                    Girl.action = PlayerAction.JUMP;
+                    Girl.vx = Girl.facing * 6;
+                    Girl.vy = -4;
+                    return;
+                }
+
+                if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.SOLID)) {
+                    Girl.action = PlayerAction.JUMP;
+                    Girl.vx = Girl.facing << 2;
+                    Girl.vy = -4;
+                    return;
+                }
+
+                ++step;
+            }
+        }
+    }
+
     /** Cô bé: đi theo / đánh quái / đứng chờ. */
     public static void update() {
         if (Girl.mapId == GameMap.id) {
             try {
                 switch (Girl.action) {
                     case PlayerAction.STAND:
-                        if (++Girl.actionTimer > 30) {
-                            Girl.actionTimer = 0;
-                        }
-
-                        if (Girl.actionTimer % 15 < 5) {
-                            Girl.pose = 0;
-                        } else {
-                            Girl.pose = 1;
-                        }
-
-                        if (Girl.following && GameState.tick % 6 == 0) {
-                            findTarget();
-                        }
-
-                        if (GameState.tick % 15 == 0) {
-                            followPlayer();
-                        }
+                        updateStand();
                         break;
                     case PlayerAction.RUN:
-                        if (++Girl.actionTimer >= 10) {
-                            Girl.actionTimer = 0;
-                        }
-
-                        Girl.pose = (Girl.actionTimer >> 1) + 2;
-                        if (Girl.facing == Facing.RIGHT) {
-                            if (GameMap.hasFlag(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
-                                Girl.vx = 0;
-                                Girl.x = GameMap.alignToTileX(Girl.x + Girl.halfWidth) - Girl.halfWidth;
-                            }
-                        } else if (GameMap.hasFlag(Girl.x - Girl.halfWidth - 1, Girl.y - Girl.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
-                            Girl.vx = 0;
-                            Girl.x = GameMap.alignToTileX(Girl.x - Girl.halfWidth - 1) + GameMap.TILE_SIZE + Girl.halfWidth;
-                        }
-
-                        Girl.x += Girl.vx;
-                        if (Girl.x < 0) {
-                            Girl.x = 0;
-                        }
-
-                        if (Girl.x >= GameMap.pixelWidth) {
-                            Girl.x = GameMap.pixelWidth - 1;
-                        }
-
-                        if (Player.crate != -1) {
-                            if (MathUtil.abs(Girl.x - Crates.x[Player.crate]) >= 20) {
-                                Player.crate = -1;
-                                if (GameMap.hasFlag(Girl.x, Girl.y, TileFlags.SOLID)) {
-                                    Girl.action = PlayerAction.STAND;
-                                } else {
-                                    Girl.action = PlayerAction.FALL;
-                                    Girl.vy = 2;
-                                    Girl.vx = 3 * Girl.facing;
-                                    Girl.actionTimer2 = 0;
-                                }
-                            }
-                        } else if ((GameMap.flagsAtPixel(Girl.x + Girl.facing * Girl.width, Girl.y) & TileFlags.SOLID) != TileFlags.SOLID) {
-                            Girl.action = PlayerAction.STAND;
-                            Girl.pose = 0;
-                            Girl.vx = 0;
-                            Girl.actionTimer = 0;
-                            Girl.actionTimer2 = 0;
-                        }
-
-                        Dust.spawn(Girl.facing, Girl.x - (Girl.facing << 3), Girl.y);
-                        if (Girl.runTimer > 0) {
-                            --Girl.runTimer;
-                        } else {
-                            followPlayer();
-                        }
+                        updateRun();
                         break;
                     case PlayerAction.JUMP:
-                        if (Girl.vx == 0) {
-                            Girl.vx = Girl.facing << 2;
-                        }
-
-                        if (Girl.facing == Facing.RIGHT) {
-                            if ((GameMap.flagsAtPixel(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                                Girl.vx = 0;
-                            }
-                        } else if ((GameMap.flagsAtPixel(Girl.x - Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                            Girl.vx = 0;
-                        }
-
-                        if (Player.y < 0) {
-                            Player.y = 0;
-                            Player.vy = -1;
-                        }
-
-                        Girl.x += Girl.vx;
-                        if (Girl.x < 0) {
-                            Girl.x = 0;
-                        }
-
-                        if (Girl.x >= GameMap.pixelWidth) {
-                            Girl.x = GameMap.pixelWidth - 1;
-                        }
-
-                        Girl.y += Girl.vy;
-                        if (Girl.actionTimer == 0) {
-                            Girl.pose = 7;
-                        } else {
-                            Girl.pose = 8;
-                        }
-
-                        if (Girl.vx > 1) {
-                            --Girl.vx;
-                        }
-
-                        if (++Girl.vy == 0) {
-                            Girl.action = PlayerAction.FALL;
-                            Girl.actionTimer = 0;
-                            Girl.actionTimer2 = 0;
-                            Girl.vy = 1;
-                        }
-
-                        if (Girl.airTimer < 0) {
-                            ++Girl.airTimer;
-                        }
+                        updateJump();
                         break;
                     case PlayerAction.FALL:
-                        if (Girl.facing == Facing.RIGHT) {
-                            if ((GameMap.flagsAtPixel(Girl.x + Girl.width, Girl.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                                Girl.vx = 0;
-                            }
-                        } else if ((GameMap.flagsAtPixel(Girl.x - Girl.width, Girl.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                            Girl.vx = 0;
-                        }
-
-                        Girl.slashEffect = -1;
-                        Girl.x += Girl.vx;
-                        if (Girl.x < 0) {
-                            Girl.x = 0;
-                        }
-
-                        if (Girl.x >= GameMap.pixelWidth) {
-                            Girl.x = GameMap.pixelWidth - 1;
-                        }
-
-                        Girl.y += Girl.vy;
-                        if (Girl.vy < 18) {
-                            ++Girl.vy;
-                        }
-
-                        if (Girl.vy > 5) {
-                            Girl.vx = 0;
-                        }
-
-                        if (Girl.vx > 1) {
-                            --Girl.vx;
-                        }
-
-                        Girl.pose = 8;
-                        if (Girl.y >= GameMap.pixelHeight) {
-                            Girl.y = GameMap.pixelHeight - 1;
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.vy = -20;
-                        }
-
-                        if (Girl.vy > 4 && (GameMap.flagsAtPixel(Girl.x, Girl.y) & TileFlags.SOLID) == TileFlags.SOLID) {
-                            Girl.action = PlayerAction.STAND;
-                            Girl.vy = 0;
-                            Girl.vx = 0;
-                            Girl.actionTimer2 = 0;
-                            Girl.actionTimer = 0;
-                            Girl.y = GameMap.alignToTileX(Girl.y);
-                            Dust.spawn(-1, Girl.x - -8, Girl.y);
-                            Dust.spawn(1, Girl.x - 8, Girl.y);
-                        }
-
-                        if (GameMap.hasFlag(Girl.x, Girl.y, TileFlags.WATER) && GameMap.hasFlag(Girl.x, Girl.y + 24, TileFlags.DEEP_WATER) && Girl.y % GameMap.TILE_SIZE > 8) {
-                            WaterSplash.spawn(Girl.x, GameMap.alignToTileY(Girl.y) + 8);
-                            Girl.action = PlayerAction.JUMP;
-                            Girl.facing = Player.x > Girl.x ? 1 : -1;
-                            Girl.vx = Girl.facing << 2;
-                            Girl.vy = -11;
-                        }
-
-                        if (Girl.vy > 6) {
-                            Girl.pose = 6;
-                        }
-
-                        if (Girl.airTimer < 0) {
-                            ++Girl.airTimer;
-                        }
+                        updateFall();
                         break;
                     case PlayerAction.ATTACK:
-                        switch (++Girl.actionTimer) {
-                            case 1:
-                            case 2:
-                            case 3:
-                                Girl.slashEffect = -1;
-                                Girl.pose = 9;
-                                break;
-                            case 4:
-                            case 5:
-                                Girl.slashEffect = 0;
-                                Girl.pose = 10;
-                                break;
-                            case 6:
-                                Girl.slashEffect = 1;
-                                Girl.pose = 11;
-                                attackHit();
-                                break;
-                            case 7:
-                                Girl.slashEffect = 2;
-                                Girl.pose = 11;
-                                break;
-                            case 8:
-                                Girl.slashEffect = -1;
-                                Girl.pose = 12;
-                                break;
-                            case 9:
-                                Girl.slashEffect = -1;
-                                Girl.pose = 9;
-                                Girl.action = PlayerAction.STAND;
-                                Girl.actionTimer = 0;
-                                Girl.actionTimer2 = 0;
-                        }
-
-                        if (Girl.weapon == Player.WEAPON_DART) {
-                            Girl.slashEffect = -1;
-                        }
+                        updateAttack();
+                        break;
                     case PlayerAction.DEAD:
                     default:
                         break;
                     case PlayerAction.HURT:
-                        if ((GameMap.flagsAtPixel(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                            Girl.vx = -Girl.vx;
-                        }
-
-                        if ((GameMap.flagsAtPixel(Girl.x - Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                            Girl.vx = -Girl.vx;
-                        }
-
-                        Girl.x += Girl.vx;
-                        Girl.y += Girl.vy;
-                        Girl.pose = 7;
-                        if (Girl.vx > 1) {
-                            --Girl.vx;
-                        }
-
-                        if (Girl.vx < -1) {
-                            ++Girl.vx;
-                        }
-
-                        if (++Girl.vy > 0) {
-                            Girl.vy = 0;
-                        }
-
-                        if (++Girl.actionTimer >= 7) {
-                            Girl.action = PlayerAction.FALL;
-                            Girl.airTimer = -20;
-                            Girl.actionTimer2 = 0;
-                            Girl.actionTimer = 0;
-                            Girl.vy = 1;
-                        }
+                        updateHurt();
                 }
             } catch (Exception e) {
                 Girl.x = Player.x;
@@ -543,6 +316,274 @@ public final class GirlAI {
                 Girl.vy = 0;
                 Girl.action = PlayerAction.FALL;
             }
+        }
+    }
+
+    /** Đứng: hoạt ảnh đứng; đang theo nhân vật thì tìm quái để đánh, thỉnh thoảng chạy theo nhân vật. */
+    private static void updateStand() {
+        if (++Girl.actionTimer > 30) {
+            Girl.actionTimer = 0;
+        }
+
+        if (Girl.actionTimer % 15 < 5) {
+            Girl.pose = 0;
+        } else {
+            Girl.pose = 1;
+        }
+
+        if (Girl.following && GameState.tick % 6 == 0) {
+            findTarget();
+        }
+
+        if (GameState.tick % 15 == 0) {
+            followPlayer();
+        }
+    }
+
+    /** Chạy: chặn tường và mép map, hết nền hoặc tới vực thì dừng; hết thời gian chạy thì chạy theo nhân vật. */
+    private static void updateRun() {
+        if (++Girl.actionTimer >= 10) {
+            Girl.actionTimer = 0;
+        }
+
+        Girl.pose = (Girl.actionTimer >> 1) + 2;
+        if (Girl.facing == Facing.RIGHT) {
+            if (GameMap.hasFlag(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
+                Girl.vx = 0;
+                Girl.x = GameMap.alignToTileX(Girl.x + Girl.halfWidth) - Girl.halfWidth;
+            }
+        } else if (GameMap.hasFlag(Girl.x - Girl.halfWidth - 1, Girl.y - Girl.halfHeight, TileFlags.WALL_RIGHT_SIDE)) {
+            Girl.vx = 0;
+            Girl.x = GameMap.alignToTileX(Girl.x - Girl.halfWidth - 1) + GameMap.TILE_SIZE + Girl.halfWidth;
+        }
+
+        Girl.x += Girl.vx;
+        if (Girl.x < 0) {
+            Girl.x = 0;
+        }
+
+        if (Girl.x >= GameMap.pixelWidth) {
+            Girl.x = GameMap.pixelWidth - 1;
+        }
+
+        if (Player.crate != -1) {
+            if (MathUtil.abs(Girl.x - Crates.x[Player.crate]) >= 20) {
+                Player.crate = -1;
+                if (GameMap.hasFlag(Girl.x, Girl.y, TileFlags.SOLID)) {
+                    Girl.action = PlayerAction.STAND;
+                } else {
+                    Girl.action = PlayerAction.FALL;
+                    Girl.vy = 2;
+                    Girl.vx = 3 * Girl.facing;
+                    Girl.actionTimer2 = 0;
+                }
+            }
+        } else if ((GameMap.flagsAtPixel(Girl.x + Girl.facing * Girl.width, Girl.y) & TileFlags.SOLID) != TileFlags.SOLID) {
+            Girl.action = PlayerAction.STAND;
+            Girl.pose = 0;
+            Girl.vx = 0;
+            Girl.actionTimer = 0;
+            Girl.actionTimer2 = 0;
+        }
+
+        Dust.spawn(Girl.facing, Girl.x - (Girl.facing << 3), Girl.y);
+        if (Girl.runTimer > 0) {
+            --Girl.runTimer;
+        } else {
+            followPlayer();
+        }
+    }
+
+    /** Nhảy: bay theo vận tốc (chặn tường, mép map), vận tốc dọc về 0 thì rơi. */
+    private static void updateJump() {
+        if (Girl.vx == 0) {
+            Girl.vx = Girl.facing << 2;
+        }
+
+        if (Girl.facing == Facing.RIGHT) {
+            if ((GameMap.flagsAtPixel(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                Girl.vx = 0;
+            }
+        } else if ((GameMap.flagsAtPixel(Girl.x - Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Girl.vx = 0;
+        }
+
+        if (Player.y < 0) {
+            Player.y = 0;
+            Player.vy = -1;
+        }
+
+        Girl.x += Girl.vx;
+        if (Girl.x < 0) {
+            Girl.x = 0;
+        }
+
+        if (Girl.x >= GameMap.pixelWidth) {
+            Girl.x = GameMap.pixelWidth - 1;
+        }
+
+        Girl.y += Girl.vy;
+        if (Girl.actionTimer == 0) {
+            Girl.pose = 7;
+        } else {
+            Girl.pose = 8;
+        }
+
+        if (Girl.vx > 1) {
+            --Girl.vx;
+        }
+
+        if (++Girl.vy == 0) {
+            Girl.action = PlayerAction.FALL;
+            Girl.actionTimer = 0;
+            Girl.actionTimer2 = 0;
+            Girl.vy = 1;
+        }
+
+        if (Girl.airTimer < 0) {
+            ++Girl.airTimer;
+        }
+    }
+
+    /** Rơi: chạm nền thì đứng; rơi khỏi map hoặc xuống nước sâu thì nhảy bật lên lại. */
+    private static void updateFall() {
+        if (Girl.facing == Facing.RIGHT) {
+            if ((GameMap.flagsAtPixel(Girl.x + Girl.width, Girl.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                Girl.vx = 0;
+            }
+        } else if ((GameMap.flagsAtPixel(Girl.x - Girl.width, Girl.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Girl.vx = 0;
+        }
+
+        Girl.slashEffect = -1;
+        Girl.x += Girl.vx;
+        if (Girl.x < 0) {
+            Girl.x = 0;
+        }
+
+        if (Girl.x >= GameMap.pixelWidth) {
+            Girl.x = GameMap.pixelWidth - 1;
+        }
+
+        Girl.y += Girl.vy;
+        if (Girl.vy < 18) {
+            ++Girl.vy;
+        }
+
+        if (Girl.vy > 5) {
+            Girl.vx = 0;
+        }
+
+        if (Girl.vx > 1) {
+            --Girl.vx;
+        }
+
+        Girl.pose = 8;
+        if (Girl.y >= GameMap.pixelHeight) {
+            Girl.y = GameMap.pixelHeight - 1;
+            Girl.action = PlayerAction.JUMP;
+            Girl.vy = -20;
+        }
+
+        if (Girl.vy > 4 && (GameMap.flagsAtPixel(Girl.x, Girl.y) & TileFlags.SOLID) == TileFlags.SOLID) {
+            Girl.action = PlayerAction.STAND;
+            Girl.vy = 0;
+            Girl.vx = 0;
+            Girl.actionTimer2 = 0;
+            Girl.actionTimer = 0;
+            Girl.y = GameMap.alignToTileX(Girl.y);
+            Dust.spawn(-1, Girl.x - -8, Girl.y);
+            Dust.spawn(1, Girl.x - 8, Girl.y);
+        }
+
+        if (GameMap.hasFlag(Girl.x, Girl.y, TileFlags.WATER) && GameMap.hasFlag(Girl.x, Girl.y + 24, TileFlags.DEEP_WATER) && Girl.y % GameMap.TILE_SIZE > 8) {
+            WaterSplash.spawn(Girl.x, GameMap.alignToTileY(Girl.y) + 8);
+            Girl.action = PlayerAction.JUMP;
+            Girl.facing = Player.x > Girl.x ? 1 : -1;
+            Girl.vx = Girl.facing << 2;
+            Girl.vy = -11;
+        }
+
+        if (Girl.vy > 6) {
+            Girl.pose = 6;
+        }
+
+        if (Girl.airTimer < 0) {
+            ++Girl.airTimer;
+        }
+    }
+
+    /** Chém: hoạt ảnh chém, gây sát thương ở frame 6, hết đòn thì đứng. */
+    private static void updateAttack() {
+        switch (++Girl.actionTimer) {
+            case 1:
+            case 2:
+            case 3:
+                Girl.slashEffect = -1;
+                Girl.pose = 9;
+                break;
+            case 4:
+            case 5:
+                Girl.slashEffect = 0;
+                Girl.pose = 10;
+                break;
+            case 6:
+                Girl.slashEffect = 1;
+                Girl.pose = 11;
+                attackHit();
+                break;
+            case 7:
+                Girl.slashEffect = 2;
+                Girl.pose = 11;
+                break;
+            case 8:
+                Girl.slashEffect = -1;
+                Girl.pose = 12;
+                break;
+            case 9:
+                Girl.slashEffect = -1;
+                Girl.pose = 9;
+                Girl.action = PlayerAction.STAND;
+                Girl.actionTimer = 0;
+                Girl.actionTimer2 = 0;
+        }
+
+        if (Girl.weapon == Player.WEAPON_DART) {
+            Girl.slashEffect = -1;
+        }
+    }
+
+    /** Bị đánh: bật lùi (nảy khỏi tường) 7 frame rồi rơi xuống. */
+    private static void updateHurt() {
+        if ((GameMap.flagsAtPixel(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+            Girl.vx = -Girl.vx;
+        }
+
+        if ((GameMap.flagsAtPixel(Girl.x - Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Girl.vx = -Girl.vx;
+        }
+
+        Girl.x += Girl.vx;
+        Girl.y += Girl.vy;
+        Girl.pose = 7;
+        if (Girl.vx > 1) {
+            --Girl.vx;
+        }
+
+        if (Girl.vx < -1) {
+            ++Girl.vx;
+        }
+
+        if (++Girl.vy > 0) {
+            Girl.vy = 0;
+        }
+
+        if (++Girl.actionTimer >= 7) {
+            Girl.action = PlayerAction.FALL;
+            Girl.airTimer = -20;
+            Girl.actionTimer2 = 0;
+            Girl.actionTimer = 0;
+            Girl.vy = 1;
         }
     }
 }

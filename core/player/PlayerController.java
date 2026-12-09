@@ -119,637 +119,31 @@ public final class PlayerController {
             Camera.targetY = Player.y - Camera.offsetY;
         }
 
-        int i;
         switch (Player.action) {
             case PlayerAction.STAND:
-                if (++Player.actionTimer > 30) {
-                    Player.actionTimer = 0;
-                }
-
-                if (Player.actionTimer % 15 < 5) {
-                    Player.pose = 0;
-                } else {
-                    Player.pose = 1;
-                }
-
-                updateBridges();
-
-                for (i = 0; i < Classmates.count; ++i) {
-                    if (Classmates.state[i] == Classmates.STATE_IDLE && Player.y == Classmates.y[i] && MathUtil.abs(Player.x - Classmates.x[i]) < 30 && Player.nearClassmate == -1) {
-                        Hud.rightSoftKeyLabel = "Trò chuyện";
-                        Hud.dirty = true;
-                        Player.nearClassmate = i;
-                        break;
-                    }
-                }
-
-                if (Girl.mapId == GameMap.id && Girl.action == PlayerAction.STAND && Player.y == Girl.y && MathUtil.abs(Player.x - Girl.x) < 30) {
-                    Hud.rightSoftKeyLabel = "Nói chuyện";
-                    Hud.dirty = true;
-                    Player.nearGirl = true;
-                }
-
-                for (i = 0; i < Npcs.count; ++i) {
-                    if (Player.y == Npcs.y[i] && MathUtil.abs(Player.x - Npcs.x[i]) < 30 && Player.nearNpc == -1) {
-                        Hud.rightSoftKeyLabel = "Giao tiếp";
-                        Hud.dirty = true;
-                        Player.nearNpc = i;
-                        break;
-                    }
-                }
+                updateStand();
                 break;
             case PlayerAction.RUN:
-                if (++Player.actionTimer >= 10) {
-                    Player.actionTimer = 0;
-                    Player.sprintBonus = 0;
-                    if (Skills.sprint) {
-                        Player.sprintBonus = Player.facing << 1;
-                    }
-                }
-
-                Player.pose = (Player.actionTimer >> 1) + 2;
-                stopAtWall();
-
-                if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
-                    Player.x += Player.vx >> 1;
-                } else {
-                    Player.x += Player.vx;
-                }
-
-                if (Player.vx > 0) {
-                    --Player.vx;
-                } else if (Player.vx < 0) {
-                    ++Player.vx;
-                } else {
-                    Player.action = PlayerAction.STAND;
-                    Player.sprintBonus = 0;
-                }
-
-                if (Player.crate != -1) {
-                    if (MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
-                        Player.crate = -1;
-                        if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
-                            Player.action = PlayerAction.STAND;
-                        } else {
-                            Player.action = PlayerAction.FALL;
-                            Player.vy = 2;
-                            Player.vx = 3 * Player.facing;
-                            Player.actionTimer2 = 0;
-                        }
-                    }
-                } else if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
-                    Player.action = PlayerAction.FALL;
-                    Player.vx = 3 * Player.facing;
-                    Player.actionTimer2 = 0;
-                }
-
-                pushCrates();
-                Dust.spawn(Player.facing, Player.x - (Player.facing << 3), Player.y);
-                updateBridges();
+                updateRun();
                 break;
             case PlayerAction.JUMP:
-                Player.x += Player.vx;
-                Player.y += Player.vy;
-                if (Player.y < 0) {
-                    Player.y = 0;
-                    Player.vy = -1;
-                }
-
-                if (Player.actionTimer == 0) {
-                    Player.pose = 7;
-                } else {
-                    Player.pose = 23;
-                }
-
-                ++Player.vy;
-                if (Skills.lightness && !Player.transformed) {
-                    if (Player.vy == -3) {
-                        Player.pose = 8;
-                    } else if (Player.vy == -2) {
-                        Player.pose = 9;
-                    } else if (Player.vy == -1) {
-                        Player.pose = 10;
-                    } else if (Player.vy == 0) {
-                        Player.pose = 11;
-                    }
-                }
-
-                if (Player.vy == 0) {
-                    Player.action = PlayerAction.FALL;
-                    Player.actionTimer = 0;
-                    Player.actionTimer2 = Skills.lightness ? 1 : 0;
-                    Player.vy = 1;
-                    Hud.dirty = true;
-                }
-
-                if (Player.hurtRecovery < 0) {
-                    ++Player.hurtRecovery;
-                }
-
-                if (Player.facing == Facing.RIGHT) {
-                    if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                        Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
-                        Player.vx = 0;
-                    }
-                } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                    Player.x = GameMap.alignToTileX(Player.x + 24 - Player.halfWidth) + Player.halfWidth;
-                    Player.vx = 0;
-                }
+                updateJump();
                 break;
             case PlayerAction.FALL:
-                Player.slashEffect = -1;
-                Player.x += Player.vx;
-                Player.y += Player.vy;
-                if (Player.vy < 18) {
-                    ++Player.vy;
-                }
-
-                if (Player.vx > 0) {
-                    --Player.vx;
-                }
-
-                Player.pose = 7;
-                if (Player.y >= GameMap.pixelHeight) {
-                    Player.action = PlayerAction.DEAD;
-                    PlayerStats.kill();
-                } else if (Player.y + 4 >= GameMap.pixelHeight) {
-                    Player.action = PlayerAction.DEAD;
-                    PlayerStats.kill();
-                } else if (Player.vy > 4 && (GameMap.flagsAtPixel(Player.x, Player.y + 3) & TileFlags.SOLID) == TileFlags.SOLID) {
-                    if (Player.vy > 12) {
-                        Player.action = PlayerAction.CROUCH;
-                    } else {
-                        Player.action = PlayerAction.STAND;
-                    }
-
-                    Player.vy = 0;
-                    Player.vx = 0;
-                    Player.actionTimer2 = 0;
-                    Player.actionTimer = 0;
-                    Player.y = GameMap.alignToTileX(Player.y + 3);
-                    Dust.spawn(-1, Player.x - -8, Player.y);
-                    Dust.spawn(1, Player.x - 8, Player.y);
-                    if (Skills.motorbikeLicense) {
-                        for (i = 0; i < Motorbikes.count; ++i) {
-                            if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 16) {
-                                Player.x = Motorbikes.x[i];
-                                Player.action = PlayerAction.MOTORBIKE_STAND;
-                                Player.motorbike = i;
-                                Motorbikes.facing[i] = Player.facing;
-                                Motorbikes.frame[i] = 0;
-                            }
-                        }
-                    }
-
-                    if (QuestState.current == Quest.AIR_HITS && QuestState.progress < Quest.TARGET_COUNT[Quest.AIR_HITS]) {
-                        QuestState.progress = 0;
-                        Notice.show("Hit: " + QuestState.progress);
-                    }
-                } else {
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
-                        WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
-                        Player.y = GameMap.alignToTileY(Player.y) + 8;
-                        Player.action = PlayerAction.RUN_ON_WATER;
-                        Player.vx = Player.facing << 1;
-                        Player.vy >>= 2;
-                        Player.y = GameMap.alignToTileY(Player.y) + 12;
-                        if (!PlayerStats.hasMp() || !Skills.runOnWater) {
-                            Player.action = PlayerAction.SINK;
-                        }
-                    }
-
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
-                        Player.action = PlayerAction.SINK;
-                    }
-
-                    if (Player.actionTimer2 == 1 && !Player.transformed) {
-                        if (Player.vy == 3) {
-                            Player.pose = 11;
-                        } else if (Player.vy == 2) {
-                            Player.pose = 8;
-                        } else if (Player.vy == 1) {
-                            Player.pose = 9;
-                        } else if (Player.vy == 0) {
-                            Player.pose = 10;
-                        }
-                    } else {
-                        Player.pose = 23;
-                    }
-
-                    if (Player.vy > 6) {
-                        Player.pose = 12;
-                    }
-
-                    if (Player.hurtRecovery < 0) {
-                        ++Player.hurtRecovery;
-                    }
-
-                    if (Player.facing == Facing.RIGHT) {
-                        if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                            Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
-                            Player.vx = 0;
-                        }
-                    } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                        Player.x = GameMap.alignToTileX(Player.x + 24 - Player.halfWidth) + Player.halfWidth;
-                        Player.vx = 0;
-                    }
-
-                    landOnCrates();
-                    if (BoarBoss.active && Player.vy >= 4 && MathUtil.abs(Player.x - BoarBoss.x) < 30 && MathUtil.abs(Player.y - (BoarBoss.y - 25)) < 5) {
-                        Player.vy = -(Player.vy >> 1);
-                        Player.vx = Player.facing << 3;
-                        Player.actionTimer = 0;
-                    }
-                }
+                updateFall();
                 break;
             case PlayerAction.ATTACK:
-                ++Player.actionTimer;
-                if (Player.facing == Facing.RIGHT) {
-                    if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                        Player.vx = 0;
-                    }
-                } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                    Player.vx = 0;
-                }
-
-                Player.x += Player.vx;
-                Player.y += Player.vy;
-                if (Player.y < 0) {
-                    Player.vy = 0;
-                    Player.y = 0;
-                }
-
-                if (Player.vy == 0) {
-                    if (Player.crate == -1 && (GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
-                        Player.action = PlayerAction.FALL;
-                        Player.slashEffect = -1;
-                        Player.vx = (Player.moveSpeed >> 1) * Player.facing;
-                        Player.actionTimer2 = 0;
-                        Player.actionTimer = 0;
-                    }
-
-                    if (Player.crate != -1 && MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
-                        Player.crate = -1;
-                        if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
-                            Player.action = PlayerAction.STAND;
-                        } else {
-                            Player.action = PlayerAction.FALL;
-                            Player.vy = 2;
-                            Player.vx = 3 * Player.facing;
-                            Player.slashEffect = -1;
-                            Player.actionTimer2 = 0;
-                        }
-                    }
-                } else if (Player.vy < 0) {
-                    if (++Player.vy == 0) {
-                        Player.vy = 1;
-                    }
-                } else {
-                    if (Player.vy < 20 && Player.actionTimer % 5 == 0) {
-                        ++Player.vy;
-                    }
-
-                    if (Player.vy > 3) {
-                        Player.vy = 3;
-                    }
-
-                    if (Player.vy > 2 && (GameMap.flagsAtPixel(Player.x, Player.y + 3) & TileFlags.SOLID) == TileFlags.SOLID) {
-                        Player.vy = 0;
-                        Player.vx = 0;
-                        Player.y = GameMap.alignToTileX(Player.y + 3);
-                        if (QuestState.current == Quest.AIR_HITS && QuestState.progress < Quest.TARGET_COUNT[Quest.AIR_HITS]) {
-                            QuestState.progress = 0;
-                            Notice.show("Hit: " + QuestState.progress);
-                        }
-                    }
-
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
-                        WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
-                        Player.action = PlayerAction.RUN_ON_WATER;
-                        Player.vx = Player.facing << 1;
-                        Player.vy >>= 2;
-                        Player.y = GameMap.alignToTileY(Player.y) + 12;
-                        Player.slashEffect = -1;
-                        if (!PlayerStats.hasMp() || !Skills.runOnWater) {
-                            Player.action = PlayerAction.SINK;
-                        }
-                        break;
-                    }
-
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
-                        Player.action = PlayerAction.SINK;
-                        Player.slashEffect = -1;
-                        break;
-                    }
-
-                    landOnCrates();
-                }
-
-                if (Player.vx > 0) {
-                    --Player.vx;
-                } else if (Player.vx < 0) {
-                    ++Player.vx;
-                }
-
-                if (Player.vx != 0) {
-                    pushCrates();
-                }
-
-                switch (Player.comboStep) {
-                    case Player.COMBO_FIRST_SLASH:
-                        switch (Player.actionTimer) {
-                            case 1:
-                            case 2:
-                            case 3:
-                                Player.slashEffect = -1;
-                                Player.pose = 13;
-                                break;
-                            case 4:
-                                Player.slashEffect = 0;
-                                Player.pose = 14;
-                                break;
-                            case 5:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                break;
-                            case 6:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                Combat.playerSwordHit();
-                                break;
-                            case 7:
-                                Player.slashEffect = 2;
-                                Player.pose = 16;
-                                break;
-                            case 8:
-                                Player.slashEffect = 2;
-                                Player.pose = 16;
-                                if (Player.comboQueued) {
-                                    Player.comboQueued = false;
-                                    Player.comboStep = Player.COMBO_SECOND_SLASH;
-                                } else {
-                                    Player.comboStep = Player.COMBO_FIRST_SLASH_END;
-                                }
-
-                                Player.actionTimer = 1;
-                            default:
-                                break;
-                        }
-                        break;
-                    case Player.COMBO_FIRST_SLASH_END:
-                        switch (Player.actionTimer) {
-                            case 1:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                break;
-                            case 2:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                Player.comboStep = Player.COMBO_RECOVER;
-                            default:
-                                break;
-                        }
-                        break;
-                    case Player.COMBO_SECOND_SLASH:
-                        switch (Player.actionTimer) {
-                            case 1:
-                            case 2:
-                            case 3:
-                                Player.slashEffect = 3;
-                                Player.pose = 17;
-                                break;
-                            case 4:
-                                Player.slashEffect = 4;
-                                Player.pose = 18;
-                                break;
-                            case 5:
-                                Player.slashEffect = 5;
-                                Player.pose = 19;
-                                break;
-                            case 6:
-                                Player.slashEffect = 6;
-                                Player.pose = 20;
-                                Combat.playerSwordHit();
-                                break;
-                            case 7:
-                                Player.slashEffect = 6;
-                                Player.pose = 20;
-                                if (Player.comboQueued && Player.comboCount < 2) {
-                                    if (Player.vy == 0 && Player.launchHit) {
-                                        Player.actionTimer = 0;
-                                        Player.comboQueued = false;
-                                        Player.comboStep = Player.COMBO_LAUNCH_SLASH;
-                                    } else {
-                                        Player.comboQueued = false;
-                                        Player.comboStep = Player.COMBO_THIRD_SLASH;
-                                        ++Player.comboCount;
-                                    }
-                                } else {
-                                    Player.comboStep = Player.COMBO_RECOVER;
-                                }
-
-                                Player.actionTimer = 1;
-                            default:
-                                break;
-                        }
-                        break;
-                    case Player.COMBO_THIRD_SLASH:
-                        switch (Player.actionTimer) {
-                            case 1:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                break;
-                            case 2:
-                                Player.slashEffect = 1;
-                                Player.pose = 15;
-                                break;
-                            case 3:
-                                Player.slashEffect = 2;
-                                Player.pose = 16;
-                                break;
-                            case 4:
-                                Player.slashEffect = 2;
-                                Player.pose = 16;
-                                if (Player.comboQueued) {
-                                    Player.comboQueued = false;
-                                    Player.comboStep = Player.COMBO_SECOND_SLASH;
-                                } else {
-                                    Player.comboStep = Player.COMBO_FIRST_SLASH_END;
-                                }
-
-                                Player.actionTimer = 1;
-                        }
-                        break;
-                    case Player.COMBO_LAUNCH_SLASH:
-                        switch (Player.actionTimer) {
-                            case 1:
-                            case 2:
-                            case 3:
-                                Player.slashEffect = -1;
-                                Player.pose = 13;
-                                break;
-                            case 4:
-                                Player.slashEffect = 0;
-                                Player.pose = 14;
-                                break;
-                            case 5:
-                            case 6:
-                                Player.slashEffect = 9;
-                                Player.pose = 15;
-                                i = Combat.findLaunchTarget();
-                                Player.launchHit = false;
-                                if (i != -1) {
-                                    Player.launchHit = true;
-                                    Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
-                                    Monsters.state[i] = Monsters.STATE_LAUNCHED;
-                                    Monsters.timer[i] = -8;
-                                    Camera.shakeIfTransformed();
-                                }
-                                break;
-                            case 7:
-                            case 8:
-                                Player.slashEffect = 10;
-                                Player.pose = 16;
-                                break;
-                            case 9:
-                                Player.slashEffect = -1;
-                                Player.pose = 16;
-                                if (Player.launchHit) {
-                                    Player.action = PlayerAction.JUMP;
-                                    Player.vx = 0;
-                                    Player.vy = -8;
-                                } else {
-                                    Player.actionTimer = 0;
-                                    Player.actionTimer2 = 0;
-                                    Player.comboStep = Player.COMBO_RECOVER;
-                                }
-                            default:
-                                break;
-                        }
-                        break;
-                    case Player.COMBO_RECOVER:
-                        switch (Player.actionTimer) {
-                            case 1:
-                                Player.slashEffect = 2;
-                                Player.pose = 16;
-                                break;
-                            case 2:
-                                Player.slashEffect = 0;
-                                Player.pose = 14;
-                                break;
-                            case 3:
-                            case 4:
-                                Player.pose = 13;
-                                Player.slashEffect = -1;
-                                break;
-                            case 5:
-                                Player.pose = 13;
-                                Player.slashEffect = -1;
-                                if (Player.vy != 0) {
-                                    Player.action = PlayerAction.FALL;
-                                } else {
-                                    Player.action = PlayerAction.STAND;
-                                }
-
-                                Player.comboCount = 0;
-                                Player.actionTimer2 = 0;
-                        }
-                        break;
-                }
-
-                if (Player.weapon == Player.WEAPON_DART) {
-                    Player.slashEffect = -1;
-                }
-
-                if (Player.action == PlayerAction.ATTACK) {
-                    if (Player.vy != 0) {
-                        Player.pose += 14;
-                    } else if (Player.vx != 0) {
-                        Player.pose += 22;
-                    }
-                }
+                updateAttack();
                 break;
             case PlayerAction.DEAD:
-                Player.x += Player.vx;
-                if (Player.vx > 1) {
-                    --Player.vx;
-                }
-
-                if (Player.vx < -1) {
-                    ++Player.vx;
-                }
-
-                ++Player.vy;
-                Player.y += Player.vy;
-                Player.pose = 21;
-                if (Player.y >= GameMap.pixelHeight || Player.y > Camera.y + Viewport.viewHeight + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
-                    Player.x = Player.checkpointX;
-                    Player.y = Player.checkpointY;
-                    Player.action = PlayerAction.FALL;
-                    PlayerStats.revive();
-                    Player.vy = 0;
-                    Player.vx = 0;
-                    Player.actionTimer2 = 0;
-                    Player.actionTimer = 0;
-                    Leveling.applyDeathPenalty();
-                    Hud.dirty = true;
-                    if (Toniku.active) {
-                        Toniku.hp = Toniku.maxHp;
-                    }
-
-                    if (FinalBoss.active) {
-                        FinalBoss.hp = FinalBoss.maxHp;
-                    }
-
-                    MessageBox.show(MessageType.GAME_NOTICE);
-                    GameState.current = GameState.MESSAGE;
-                }
+                updateDead();
                 break;
             case PlayerAction.HURT:
-                if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                    Player.vx = -Player.vx;
-                }
-
-                if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                    Player.vx = -Player.vx;
-                }
-
-                Player.x += Player.vx;
-                Player.y += Player.vy;
-                Player.pose = 21;
-                if (Player.vx > 1) {
-                    --Player.vx;
-                }
-
-                if (Player.vx < -1) {
-                    ++Player.vx;
-                }
-
-                if (++Player.vy > 0) {
-                    Player.vy = 0;
-                }
-
-                if (++Player.actionTimer >= 7) {
-                    Player.action = PlayerAction.FALL;
-                    Player.hurtRecovery = -20;
-                    Player.actionTimer2 = 0;
-                    Player.actionTimer = 0;
-                    Player.vy = 0;
-                }
-
-                pushCratesInAir();
+                updateHurt();
                 break;
             case PlayerAction.CROUCH:
-                Player.pose = 22;
-                if (Player.actionTimer < 5) {
-                    ++Player.actionTimer;
-                } else if (!Input.held[Input.KEY_DOWN]) {
-                    Player.action = PlayerAction.STAND;
-                }
-
-                if (++Player.actionTimer2 > 6 && GameMap.hasFlag(Player.x + Player.halfWidth, Player.y + 2, TileFlags.DIGGABLE) && GameMap.hasFlag(Player.x - Player.halfWidth, Player.y + 2, TileFlags.DIGGABLE) && Skills.burrow & PlayerStats.hasMp()) {
-                    Player.action = PlayerAction.BURROW_START;
-                }
+                updateCrouch();
+                break;
             case PlayerAction.UNUSED_9:
             case PlayerAction.UNUSED_10:
             case PlayerAction.UNUSED_22:
@@ -759,40 +153,7 @@ public final class PlayerController {
                 updateRunOnWater();
                 break;
             case PlayerAction.SINK:
-                Player.y += Player.vy;
-                if (Player.vy < 20 && GameState.tick % 2 == 0) {
-                    ++Player.vy;
-                }
-
-                Player.pose = 7;
-                if (Player.y >= GameMap.pixelHeight) {
-                    PlayerStats.kill();
-                    Player.action = PlayerAction.DEAD;
-                    Player.slashEffect = -1;
-                } else if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
-                    Player.y = GameMap.alignToTileY(Player.y);
-                    if (GameMap.hasFlag(Player.x, Player.y - 2, TileFlags.WATER)) {
-                        Player.action = PlayerAction.STAND;
-                        Player.vy = 0;
-                        Player.vx = 0;
-                        Player.actionTimer2 = 0;
-                        Player.actionTimer = 0;
-                    } else if (Skills.dive) {
-                        Player.action = PlayerAction.UNDERWATER_STAND;
-                        Player.vy = 0;
-                        Player.vx = 0;
-                        Player.actionTimer2 = 0;
-                        Player.actionTimer = 0;
-                    } else {
-                        Player.action = PlayerAction.DEAD;
-                    }
-
-                    Player.y = GameMap.alignToTileX(Player.y);
-                } else if (GameMap.hasFlag(Player.x, Player.y - Player.height - 5, TileFlags.DEEP_WATER)) {
-                    PlayerStats.kill();
-                    Player.action = PlayerAction.DEAD;
-                    Player.slashEffect = -1;
-                }
+                updateSink();
                 break;
             case PlayerAction.BURROW_START:
                 Player.pose = 24;
@@ -800,19 +161,7 @@ public final class PlayerController {
                 Player.action = PlayerAction.BURROWED;
                 break;
             case PlayerAction.BURROWED:
-                if (GameState.tick % 20 > 2) {
-                    Player.pose = 25;
-                } else {
-                    Player.pose = 26;
-                }
-
-                if (GameState.tick % 8 == 0) {
-                    if (PlayerStats.drainMp(1)) {
-                        Player.action = PlayerAction.BURROW_EXIT;
-                    }
-
-                    Hud.dirty = true;
-                }
+                updateBurrowed();
                 break;
             case PlayerAction.BURROW_EXIT:
                 Player.y -= 10;
@@ -820,217 +169,22 @@ public final class PlayerController {
                 Player.action = PlayerAction.JUMP;
                 break;
             case PlayerAction.UNDERWATER_WALK:
-                if (++Player.actionTimer >= 20) {
-                    Player.actionTimer = 0;
-                }
-
-                Player.pose = (Player.actionTimer >> 2) + 2;
-                if (Player.pose % 2 == 0) {
-                    Player.slashEffect = 7;
-                } else {
-                    Player.slashEffect = 8;
-                }
-
-                stopAtWall();
-
-                Player.x += Player.vx;
-                if (Player.vx > 0) {
-                    --Player.vx;
-                } else if (Player.vx < 0) {
-                    ++Player.vx;
-                } else {
-                    Player.action = PlayerAction.UNDERWATER_STAND;
-                }
-
-                if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
-                    Player.action = PlayerAction.SINK;
-                    Player.vx = Player.facing << 2;
-                    Player.actionTimer2 = 0;
-                }
+                updateUnderwaterWalk();
                 break;
             case PlayerAction.UNDERWATER_STAND:
-                if (++Player.actionTimer > 30) {
-                    Player.actionTimer = 0;
-                }
-
-                if (Player.actionTimer % 15 < 5) {
-                    Player.pose = 0;
-                    Player.slashEffect = 7;
-                } else {
-                    Player.pose = 1;
-                    Player.slashEffect = 8;
-                }
+                updateUnderwaterStand();
                 break;
             case PlayerAction.MOTORBIKE_STAND:
-                if (GameState.tick % 8 > 3) {
-                    Player.pose = 43;
-                } else {
-                    Player.pose = 44;
-                    Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
-                }
-
-                Player.actionTimer = 0;
+                updateMotorbikeStand();
                 break;
             case PlayerAction.MOTORBIKE_RIDE:
-                if (GameState.tick % 8 > 3) {
-                    Player.pose = 43;
-                } else {
-                    Player.pose = 44;
-                    Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
-                }
-
-                if (Player.actionTimer > 0) {
-                    --Player.actionTimer;
-                    Player.pose = 45;
-                }
-
-                stopAtWall();
-
-                if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
-                    Player.x += Player.vx >> 1;
-                } else {
-                    Player.x += Player.vx;
-                }
-
-                Motorbikes.x[Player.motorbike] = Player.x;
-                Motorbikes.y[Player.motorbike] = Player.y;
-                if (Player.vx > 0) {
-                    --Player.vx;
-                } else if (Player.vx < 0) {
-                    ++Player.vx;
-                } else {
-                    Player.action = PlayerAction.MOTORBIKE_STAND;
-                    Player.sprintBonus = 0;
-                }
-
-                if (Player.crate != -1) {
-                    if (MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
-                        Player.crate = -1;
-                        if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
-                            Player.action = PlayerAction.MOTORBIKE_STAND;
-                        } else {
-                            Player.action = PlayerAction.MOTORBIKE_FALL;
-                            Player.vy = 2;
-                            Player.vx = 3 * Player.facing;
-                            Player.actionTimer2 = 0;
-                        }
-                    }
-                } else if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
-                    Player.action = PlayerAction.MOTORBIKE_FALL;
-                    Player.vx = 3 * Player.facing;
-                    Player.actionTimer2 = 0;
-                }
-
-                Dust.spawn(Player.facing, Player.x - (Player.facing << 3), Player.y);
-                updateBridges();
-                i = Combat.findLaunchTarget();
-                if (i != -1 && (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING)) {
-                    Combat.damageMonster(i, 2, -Player.facing);
-                    Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
-                    FloatingText.spawn("-2", FontGraph.SMALL_RED, Monsters.x[i], Monsters.y[i] - Monsters.height[i], -2);
-                }
+                updateMotorbikeRide();
                 break;
             case PlayerAction.MOTORBIKE_FALL:
-                try {
-                    if (Player.facing == Facing.RIGHT) {
-                        if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                            Player.vx = 0;
-                        }
-                    } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                        Player.vx = 0;
-                    }
-
-                    Player.slashEffect = -1;
-                    Player.x += Player.vx;
-                    Player.y += Player.vy;
-                    if (Player.vy < 20) {
-                        ++Player.vy;
-                    }
-
-                    if (Player.vx > 0) {
-                        --Player.vx;
-                    }
-
-                    if (GameState.tick % 8 > 3) {
-                        Player.pose = 43;
-                    } else {
-                        Player.pose = 44;
-                        Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
-                    }
-
-                    if (Player.vy > 4 && (GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) == TileFlags.SOLID) {
-                        if (Player.vy < 8) {
-                            Player.action = PlayerAction.MOTORBIKE_STAND;
-                            Player.vy = 0;
-                            Player.vx = 0;
-                            Player.actionTimer2 = 0;
-                            Player.actionTimer = 0;
-                            Player.y = GameMap.alignToTileX(Player.y);
-                        } else {
-                            Player.action = PlayerAction.MOTORBIKE_JUMP;
-                            Player.vy = -(Player.vy / 3);
-                            Player.y = GameMap.alignToTileX(Player.y);
-                        }
-                    }
-
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
-                        WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
-                    }
-
-                    Motorbikes.x[Player.motorbike] = Player.x;
-                    Motorbikes.y[Player.motorbike] = Player.y;
-                    if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
-                        Motorbikes.falling[Player.motorbike] = 1;
-                        Player.motorbike = -1;
-                        Player.action = PlayerAction.SINK;
-                    }
-                } catch (Exception e) {
-                }
-
-                if (Player.hurtRecovery < 0) {
-                    ++Player.hurtRecovery;
-                }
+                updateMotorbikeFall();
                 break;
             case PlayerAction.MOTORBIKE_JUMP:
-                if (Player.facing == Facing.RIGHT) {
-                    if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
-                        Player.vx = 0;
-                    }
-                } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
-                    Player.vx = 0;
-                }
-
-                Player.x += Player.vx;
-                Player.y += Player.vy;
-                Motorbikes.x[Player.motorbike] = Player.x;
-                Motorbikes.y[Player.motorbike] = Player.y;
-                if (Player.vx > 0) {
-                    --Player.vx;
-                }
-
-                if (++Player.vy == 0) {
-                    Player.action = PlayerAction.MOTORBIKE_FALL;
-                    Player.actionTimer = 0;
-                    Player.actionTimer2 = Skills.lightness ? 1 : 0;
-                    Player.vy = 1;
-                    Hud.dirty = true;
-                }
-
-                if (Player.hurtRecovery < 0) {
-                    ++Player.hurtRecovery;
-                }
-
-                if (GameState.tick % 8 > 3) {
-                    Player.pose = 43;
-                } else {
-                    Player.pose = 44;
-                    Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
-                }
-
-                if (Player.actionTimer > 0) {
-                    --Player.actionTimer;
-                    Player.pose = 45;
-                }
+                updateMotorbikeJump();
                 break;
             case PlayerAction.TRANSFORM:
                 updateTransform();
@@ -1053,6 +207,974 @@ public final class PlayerController {
 
                 Hud.dirty = true;
             }
+        }
+    }
+
+    /** Đứng yên: hoạt ảnh đứng; tìm bạn học / cô bé / NPC ở gần để hiện phím nói chuyện. */
+    private static void updateStand() {
+        if (++Player.actionTimer > 30) {
+            Player.actionTimer = 0;
+        }
+
+        if (Player.actionTimer % 15 < 5) {
+            Player.pose = 0;
+        } else {
+            Player.pose = 1;
+        }
+
+        updateBridges();
+
+        for (int i = 0; i < Classmates.count; ++i) {
+            if (Classmates.state[i] == Classmates.STATE_IDLE && Player.y == Classmates.y[i] && MathUtil.abs(Player.x - Classmates.x[i]) < 30 && Player.nearClassmate == -1) {
+                Hud.rightSoftKeyLabel = "Trò chuyện";
+                Hud.dirty = true;
+                Player.nearClassmate = i;
+                break;
+            }
+        }
+
+        if (Girl.mapId == GameMap.id && Girl.action == PlayerAction.STAND && Player.y == Girl.y && MathUtil.abs(Player.x - Girl.x) < 30) {
+            Hud.rightSoftKeyLabel = "Nói chuyện";
+            Hud.dirty = true;
+            Player.nearGirl = true;
+        }
+
+        for (int i = 0; i < Npcs.count; ++i) {
+            if (Player.y == Npcs.y[i] && MathUtil.abs(Player.x - Npcs.x[i]) < 30 && Player.nearNpc == -1) {
+                Hud.rightSoftKeyLabel = "Giao tiếp";
+                Hud.dirty = true;
+                Player.nearNpc = i;
+                break;
+            }
+        }
+    }
+
+    /** Chạy: chặn tường, giảm tốc tới khi đứng, đẩy thùng gỗ; hết nền thì rơi. */
+    private static void updateRun() {
+        if (++Player.actionTimer >= 10) {
+            Player.actionTimer = 0;
+            Player.sprintBonus = 0;
+            if (Skills.sprint) {
+                Player.sprintBonus = Player.facing << 1;
+            }
+        }
+
+        Player.pose = (Player.actionTimer >> 1) + 2;
+        stopAtWall();
+
+        if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
+            Player.x += Player.vx >> 1;
+        } else {
+            Player.x += Player.vx;
+        }
+
+        if (Player.vx > 0) {
+            --Player.vx;
+        } else if (Player.vx < 0) {
+            ++Player.vx;
+        } else {
+            Player.action = PlayerAction.STAND;
+            Player.sprintBonus = 0;
+        }
+
+        if (Player.crate != -1) {
+            if (MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
+                Player.crate = -1;
+                if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
+                    Player.action = PlayerAction.STAND;
+                } else {
+                    Player.action = PlayerAction.FALL;
+                    Player.vy = 2;
+                    Player.vx = 3 * Player.facing;
+                    Player.actionTimer2 = 0;
+                }
+            }
+        } else if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
+            Player.action = PlayerAction.FALL;
+            Player.vx = 3 * Player.facing;
+            Player.actionTimer2 = 0;
+        }
+
+        pushCrates();
+        Dust.spawn(Player.facing, Player.x - (Player.facing << 3), Player.y);
+        updateBridges();
+    }
+
+    /** Nhảy lên: bay theo vận tốc, vận tốc dọc về 0 thì chuyển sang rơi; chặn tường. */
+    private static void updateJump() {
+        Player.x += Player.vx;
+        Player.y += Player.vy;
+        if (Player.y < 0) {
+            Player.y = 0;
+            Player.vy = -1;
+        }
+
+        if (Player.actionTimer == 0) {
+            Player.pose = 7;
+        } else {
+            Player.pose = 23;
+        }
+
+        ++Player.vy;
+        if (Skills.lightness && !Player.transformed) {
+            if (Player.vy == -3) {
+                Player.pose = 8;
+            } else if (Player.vy == -2) {
+                Player.pose = 9;
+            } else if (Player.vy == -1) {
+                Player.pose = 10;
+            } else if (Player.vy == 0) {
+                Player.pose = 11;
+            }
+        }
+
+        if (Player.vy == 0) {
+            Player.action = PlayerAction.FALL;
+            Player.actionTimer = 0;
+            Player.actionTimer2 = Skills.lightness ? 1 : 0;
+            Player.vy = 1;
+            Hud.dirty = true;
+        }
+
+        if (Player.hurtRecovery < 0) {
+            ++Player.hurtRecovery;
+        }
+
+        if (Player.facing == Facing.RIGHT) {
+            if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
+                Player.vx = 0;
+            }
+        } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Player.x = GameMap.alignToTileX(Player.x + 24 - Player.halfWidth) + Player.halfWidth;
+            Player.vx = 0;
+        }
+    }
+
+    /** Rơi: chạm nền thì đứng (rơi cao thì ngồi), đáp cạnh xe máy thì lên xe; rơi khỏi map thì chết. */
+    private static void updateFall() {
+        Player.slashEffect = -1;
+        Player.x += Player.vx;
+        Player.y += Player.vy;
+        if (Player.vy < 18) {
+            ++Player.vy;
+        }
+
+        if (Player.vx > 0) {
+            --Player.vx;
+        }
+
+        Player.pose = 7;
+        if (Player.y >= GameMap.pixelHeight) {
+            Player.action = PlayerAction.DEAD;
+            PlayerStats.kill();
+        } else if (Player.y + 4 >= GameMap.pixelHeight) {
+            Player.action = PlayerAction.DEAD;
+            PlayerStats.kill();
+        } else if (Player.vy > 4 && (GameMap.flagsAtPixel(Player.x, Player.y + 3) & TileFlags.SOLID) == TileFlags.SOLID) {
+            if (Player.vy > 12) {
+                Player.action = PlayerAction.CROUCH;
+            } else {
+                Player.action = PlayerAction.STAND;
+            }
+
+            Player.vy = 0;
+            Player.vx = 0;
+            Player.actionTimer2 = 0;
+            Player.actionTimer = 0;
+            Player.y = GameMap.alignToTileX(Player.y + 3);
+            Dust.spawn(-1, Player.x - -8, Player.y);
+            Dust.spawn(1, Player.x - 8, Player.y);
+            if (Skills.motorbikeLicense) {
+                for (int i = 0; i < Motorbikes.count; ++i) {
+                    if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 16) {
+                        Player.x = Motorbikes.x[i];
+                        Player.action = PlayerAction.MOTORBIKE_STAND;
+                        Player.motorbike = i;
+                        Motorbikes.facing[i] = Player.facing;
+                        Motorbikes.frame[i] = 0;
+                    }
+                }
+            }
+
+            if (QuestState.current == Quest.AIR_HITS && QuestState.progress < Quest.TARGET_COUNT[Quest.AIR_HITS]) {
+                QuestState.progress = 0;
+                Notice.show("Hit: " + QuestState.progress);
+            }
+        } else {
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
+                WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
+                Player.y = GameMap.alignToTileY(Player.y) + 8;
+                Player.action = PlayerAction.RUN_ON_WATER;
+                Player.vx = Player.facing << 1;
+                Player.vy >>= 2;
+                Player.y = GameMap.alignToTileY(Player.y) + 12;
+                if (!PlayerStats.hasMp() || !Skills.runOnWater) {
+                    Player.action = PlayerAction.SINK;
+                }
+            }
+
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
+                Player.action = PlayerAction.SINK;
+            }
+
+            if (Player.actionTimer2 == 1 && !Player.transformed) {
+                if (Player.vy == 3) {
+                    Player.pose = 11;
+                } else if (Player.vy == 2) {
+                    Player.pose = 8;
+                } else if (Player.vy == 1) {
+                    Player.pose = 9;
+                } else if (Player.vy == 0) {
+                    Player.pose = 10;
+                }
+            } else {
+                Player.pose = 23;
+            }
+
+            if (Player.vy > 6) {
+                Player.pose = 12;
+            }
+
+            if (Player.hurtRecovery < 0) {
+                ++Player.hurtRecovery;
+            }
+
+            if (Player.facing == Facing.RIGHT) {
+                if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                    Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
+                    Player.vx = 0;
+                }
+            } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+                Player.x = GameMap.alignToTileX(Player.x + 24 - Player.halfWidth) + Player.halfWidth;
+                Player.vx = 0;
+            }
+
+            landOnCrates();
+            if (BoarBoss.active && Player.vy >= 4 && MathUtil.abs(Player.x - BoarBoss.x) < 30 && MathUtil.abs(Player.y - (BoarBoss.y - 25)) < 5) {
+                Player.vy = -(Player.vy >> 1);
+                Player.vx = Player.facing << 3;
+                Player.actionTimer = 0;
+            }
+        }
+    }
+
+    /** Đang chém / phóng phi tiêu: di chuyển, ra đòn theo chuỗi, chọn ảnh chém khi đang bay / chạy. */
+    private static void updateAttack() {
+        if (!moveWhileAttacking()) {
+            return;
+        }
+
+        updateCombo();
+
+        if (Player.weapon == Player.WEAPON_DART) {
+            Player.slashEffect = -1;
+        }
+
+        if (Player.action == PlayerAction.ATTACK) {
+            if (Player.vy != 0) {
+                Player.pose += 14;
+            } else if (Player.vx != 0) {
+                Player.pose += 22;
+            }
+        }
+    }
+
+    /**
+     * Di chuyển trong khi chém: chặn tường, rơi / đáp xuống nền hoặc thùng gỗ, đẩy thùng gỗ.
+     * Trả về {@code false} nếu rơi xuống nước làm ngắt đòn chém.
+     */
+    private static boolean moveWhileAttacking() {
+        ++Player.actionTimer;
+        if (Player.facing == Facing.RIGHT) {
+            if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                Player.vx = 0;
+            }
+        } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Player.vx = 0;
+        }
+
+        Player.x += Player.vx;
+        Player.y += Player.vy;
+        if (Player.y < 0) {
+            Player.vy = 0;
+            Player.y = 0;
+        }
+
+        if (Player.vy == 0) {
+            if (Player.crate == -1 && (GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
+                Player.action = PlayerAction.FALL;
+                Player.slashEffect = -1;
+                Player.vx = (Player.moveSpeed >> 1) * Player.facing;
+                Player.actionTimer2 = 0;
+                Player.actionTimer = 0;
+            }
+
+            if (Player.crate != -1 && MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
+                Player.crate = -1;
+                if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
+                    Player.action = PlayerAction.STAND;
+                } else {
+                    Player.action = PlayerAction.FALL;
+                    Player.vy = 2;
+                    Player.vx = 3 * Player.facing;
+                    Player.slashEffect = -1;
+                    Player.actionTimer2 = 0;
+                }
+            }
+        } else if (Player.vy < 0) {
+            if (++Player.vy == 0) {
+                Player.vy = 1;
+            }
+        } else {
+            if (Player.vy < 20 && Player.actionTimer % 5 == 0) {
+                ++Player.vy;
+            }
+
+            if (Player.vy > 3) {
+                Player.vy = 3;
+            }
+
+            if (Player.vy > 2 && (GameMap.flagsAtPixel(Player.x, Player.y + 3) & TileFlags.SOLID) == TileFlags.SOLID) {
+                Player.vy = 0;
+                Player.vx = 0;
+                Player.y = GameMap.alignToTileX(Player.y + 3);
+                if (QuestState.current == Quest.AIR_HITS && QuestState.progress < Quest.TARGET_COUNT[Quest.AIR_HITS]) {
+                    QuestState.progress = 0;
+                    Notice.show("Hit: " + QuestState.progress);
+                }
+            }
+
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
+                WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
+                Player.action = PlayerAction.RUN_ON_WATER;
+                Player.vx = Player.facing << 1;
+                Player.vy >>= 2;
+                Player.y = GameMap.alignToTileY(Player.y) + 12;
+                Player.slashEffect = -1;
+                if (!PlayerStats.hasMp() || !Skills.runOnWater) {
+                    Player.action = PlayerAction.SINK;
+                }
+                return false;
+            }
+
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
+                Player.action = PlayerAction.SINK;
+                Player.slashEffect = -1;
+                return false;
+            }
+
+            landOnCrates();
+        }
+
+        if (Player.vx > 0) {
+            --Player.vx;
+        } else if (Player.vx < 0) {
+            ++Player.vx;
+        }
+
+        if (Player.vx != 0) {
+            pushCrates();
+        }
+
+        return true;
+    }
+
+    /** Chuỗi đòn chém theo {@link Player#comboStep}: gây sát thương, chuyển sang đòn kế tiếp hoặc kết thúc. */
+    private static void updateCombo() {
+        switch (Player.comboStep) {
+            case Player.COMBO_FIRST_SLASH:
+                firstSlash();
+                break;
+            case Player.COMBO_FIRST_SLASH_END:
+                switch (Player.actionTimer) {
+                    case 1:
+                        Player.slashEffect = 1;
+                        Player.pose = 15;
+                        break;
+                    case 2:
+                        Player.slashEffect = 1;
+                        Player.pose = 15;
+                        Player.comboStep = Player.COMBO_RECOVER;
+                    default:
+                        break;
+                }
+                break;
+            case Player.COMBO_SECOND_SLASH:
+                secondSlash();
+                break;
+            case Player.COMBO_THIRD_SLASH:
+                thirdSlash();
+                break;
+            case Player.COMBO_LAUNCH_SLASH:
+                launchSlash();
+                break;
+            case Player.COMBO_RECOVER:
+                recoverFromCombo();
+                break;
+        }
+    }
+
+    /** Đòn chém 1: trúng ở frame 6; frame 8 nối sang đòn 2 nếu đã bấm chém tiếp, không thì kết thúc. */
+    private static void firstSlash() {
+        switch (Player.actionTimer) {
+            case 1:
+            case 2:
+            case 3:
+                Player.slashEffect = -1;
+                Player.pose = 13;
+                break;
+            case 4:
+                Player.slashEffect = 0;
+                Player.pose = 14;
+                break;
+            case 5:
+                Player.slashEffect = 1;
+                Player.pose = 15;
+                break;
+            case 6:
+                Player.slashEffect = 1;
+                Player.pose = 15;
+                Combat.playerSwordHit();
+                break;
+            case 7:
+                Player.slashEffect = 2;
+                Player.pose = 16;
+                break;
+            case 8:
+                Player.slashEffect = 2;
+                Player.pose = 16;
+                if (Player.comboQueued) {
+                    Player.comboQueued = false;
+                    Player.comboStep = Player.COMBO_SECOND_SLASH;
+                } else {
+                    Player.comboStep = Player.COMBO_FIRST_SLASH_END;
+                }
+
+                Player.actionTimer = 1;
+            default:
+                break;
+        }
+    }
+
+    /** Đòn chém 2: trúng ở frame 6; frame 7 nối sang đòn hất tung (đứng trên nền, lần trước hất trúng) hoặc đòn 3, không thì hồi. */
+    private static void secondSlash() {
+        switch (Player.actionTimer) {
+            case 1:
+            case 2:
+            case 3:
+                Player.slashEffect = 3;
+                Player.pose = 17;
+                break;
+            case 4:
+                Player.slashEffect = 4;
+                Player.pose = 18;
+                break;
+            case 5:
+                Player.slashEffect = 5;
+                Player.pose = 19;
+                break;
+            case 6:
+                Player.slashEffect = 6;
+                Player.pose = 20;
+                Combat.playerSwordHit();
+                break;
+            case 7:
+                Player.slashEffect = 6;
+                Player.pose = 20;
+                if (Player.comboQueued && Player.comboCount < 2) {
+                    if (Player.vy == 0 && Player.launchHit) {
+                        Player.actionTimer = 0;
+                        Player.comboQueued = false;
+                        Player.comboStep = Player.COMBO_LAUNCH_SLASH;
+                    } else {
+                        Player.comboQueued = false;
+                        Player.comboStep = Player.COMBO_THIRD_SLASH;
+                        ++Player.comboCount;
+                    }
+                } else {
+                    Player.comboStep = Player.COMBO_RECOVER;
+                }
+
+                Player.actionTimer = 1;
+            default:
+                break;
+        }
+    }
+
+    /** Đòn chém 3: frame 4 quay lại đòn 2 nếu đã bấm chém tiếp, không thì kết thúc. */
+    private static void thirdSlash() {
+        switch (Player.actionTimer) {
+            case 1:
+                Player.slashEffect = 1;
+                Player.pose = 15;
+                break;
+            case 2:
+                Player.slashEffect = 1;
+                Player.pose = 15;
+                break;
+            case 3:
+                Player.slashEffect = 2;
+                Player.pose = 16;
+                break;
+            case 4:
+                Player.slashEffect = 2;
+                Player.pose = 16;
+                if (Player.comboQueued) {
+                    Player.comboQueued = false;
+                    Player.comboStep = Player.COMBO_SECOND_SLASH;
+                } else {
+                    Player.comboStep = Player.COMBO_FIRST_SLASH_END;
+                }
+
+                Player.actionTimer = 1;
+        }
+    }
+
+    /** Đòn hất tung: hất quái ở trước mặt lên ở frame 5–6; trúng thì nhảy theo, không thì hồi. */
+    private static void launchSlash() {
+        switch (Player.actionTimer) {
+            case 1:
+            case 2:
+            case 3:
+                Player.slashEffect = -1;
+                Player.pose = 13;
+                break;
+            case 4:
+                Player.slashEffect = 0;
+                Player.pose = 14;
+                break;
+            case 5:
+            case 6:
+                Player.slashEffect = 9;
+                Player.pose = 15;
+                int i = Combat.findLaunchTarget();
+                Player.launchHit = false;
+                if (i != -1) {
+                    Player.launchHit = true;
+                    Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
+                    Monsters.state[i] = Monsters.STATE_LAUNCHED;
+                    Monsters.timer[i] = -8;
+                    Camera.shakeIfTransformed();
+                }
+                break;
+            case 7:
+            case 8:
+                Player.slashEffect = 10;
+                Player.pose = 16;
+                break;
+            case 9:
+                Player.slashEffect = -1;
+                Player.pose = 16;
+                if (Player.launchHit) {
+                    Player.action = PlayerAction.JUMP;
+                    Player.vx = 0;
+                    Player.vy = -8;
+                } else {
+                    Player.actionTimer = 0;
+                    Player.actionTimer2 = 0;
+                    Player.comboStep = Player.COMBO_RECOVER;
+                }
+            default:
+                break;
+        }
+    }
+
+    /** Hồi sau chuỗi đòn: frame 5 về đứng (hoặc rơi nếu đang trên không). */
+    private static void recoverFromCombo() {
+        switch (Player.actionTimer) {
+            case 1:
+                Player.slashEffect = 2;
+                Player.pose = 16;
+                break;
+            case 2:
+                Player.slashEffect = 0;
+                Player.pose = 14;
+                break;
+            case 3:
+            case 4:
+                Player.pose = 13;
+                Player.slashEffect = -1;
+                break;
+            case 5:
+                Player.pose = 13;
+                Player.slashEffect = -1;
+                if (Player.vy != 0) {
+                    Player.action = PlayerAction.FALL;
+                } else {
+                    Player.action = PlayerAction.STAND;
+                }
+
+                Player.comboCount = 0;
+                Player.actionTimer2 = 0;
+        }
+    }
+
+    /** Chết: văng ra, rơi khỏi màn hình thì hồi sinh ở điểm lưu (trừ kinh nghiệm, boss hồi đầy máu). */
+    private static void updateDead() {
+        Player.x += Player.vx;
+        if (Player.vx > 1) {
+            --Player.vx;
+        }
+
+        if (Player.vx < -1) {
+            ++Player.vx;
+        }
+
+        ++Player.vy;
+        Player.y += Player.vy;
+        Player.pose = 21;
+        if (Player.y >= GameMap.pixelHeight || Player.y > Camera.y + Viewport.viewHeight + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
+            Player.x = Player.checkpointX;
+            Player.y = Player.checkpointY;
+            Player.action = PlayerAction.FALL;
+            PlayerStats.revive();
+            Player.vy = 0;
+            Player.vx = 0;
+            Player.actionTimer2 = 0;
+            Player.actionTimer = 0;
+            Leveling.applyDeathPenalty();
+            Hud.dirty = true;
+            if (Toniku.active) {
+                Toniku.hp = Toniku.maxHp;
+            }
+
+            if (FinalBoss.active) {
+                FinalBoss.hp = FinalBoss.maxHp;
+            }
+
+            MessageBox.show(MessageType.GAME_NOTICE);
+            GameState.current = GameState.MESSAGE;
+        }
+    }
+
+    /** Bị đánh: bật lùi (nảy khỏi tường) 7 frame rồi rơi xuống. */
+    private static void updateHurt() {
+        if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+            Player.vx = -Player.vx;
+        }
+
+        if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Player.vx = -Player.vx;
+        }
+
+        Player.x += Player.vx;
+        Player.y += Player.vy;
+        Player.pose = 21;
+        if (Player.vx > 1) {
+            --Player.vx;
+        }
+
+        if (Player.vx < -1) {
+            ++Player.vx;
+        }
+
+        if (++Player.vy > 0) {
+            Player.vy = 0;
+        }
+
+        if (++Player.actionTimer >= 7) {
+            Player.action = PlayerAction.FALL;
+            Player.hurtRecovery = -20;
+            Player.actionTimer2 = 0;
+            Player.actionTimer = 0;
+            Player.vy = 0;
+        }
+
+        pushCratesInAir();
+    }
+
+    /** Ngồi: thả phím xuống thì đứng dậy; đủ lâu trên nền đào được thì độn thổ. */
+    private static void updateCrouch() {
+        Player.pose = 22;
+        if (Player.actionTimer < 5) {
+            ++Player.actionTimer;
+        } else if (!Input.held[Input.KEY_DOWN]) {
+            Player.action = PlayerAction.STAND;
+        }
+
+        if (++Player.actionTimer2 > 6 && GameMap.hasFlag(Player.x + Player.halfWidth, Player.y + 2, TileFlags.DIGGABLE) && GameMap.hasFlag(Player.x - Player.halfWidth, Player.y + 2, TileFlags.DIGGABLE) && Skills.burrow & PlayerStats.hasMp()) {
+            Player.action = PlayerAction.BURROW_START;
+        }
+    }
+
+    /** Chìm trong nước: chạm đáy thì đứng (biết lặn thì đứng dưới nước), chìm quá sâu thì chết. */
+    private static void updateSink() {
+        Player.y += Player.vy;
+        if (Player.vy < 20 && GameState.tick % 2 == 0) {
+            ++Player.vy;
+        }
+
+        Player.pose = 7;
+        if (Player.y >= GameMap.pixelHeight) {
+            PlayerStats.kill();
+            Player.action = PlayerAction.DEAD;
+            Player.slashEffect = -1;
+        } else if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
+            Player.y = GameMap.alignToTileY(Player.y);
+            if (GameMap.hasFlag(Player.x, Player.y - 2, TileFlags.WATER)) {
+                Player.action = PlayerAction.STAND;
+                Player.vy = 0;
+                Player.vx = 0;
+                Player.actionTimer2 = 0;
+                Player.actionTimer = 0;
+            } else if (Skills.dive) {
+                Player.action = PlayerAction.UNDERWATER_STAND;
+                Player.vy = 0;
+                Player.vx = 0;
+                Player.actionTimer2 = 0;
+                Player.actionTimer = 0;
+            } else {
+                Player.action = PlayerAction.DEAD;
+            }
+
+            Player.y = GameMap.alignToTileX(Player.y);
+        } else if (GameMap.hasFlag(Player.x, Player.y - Player.height - 5, TileFlags.DEEP_WATER)) {
+            PlayerStats.kill();
+            Player.action = PlayerAction.DEAD;
+            Player.slashEffect = -1;
+        }
+    }
+
+    /** Đang độn thổ: hao MP, hết MP thì trồi lên. */
+    private static void updateBurrowed() {
+        if (GameState.tick % 20 > 2) {
+            Player.pose = 25;
+        } else {
+            Player.pose = 26;
+        }
+
+        if (GameState.tick % 8 == 0) {
+            if (PlayerStats.drainMp(1)) {
+                Player.action = PlayerAction.BURROW_EXIT;
+            }
+
+            Hud.dirty = true;
+        }
+    }
+
+    /** Đi dưới nước: chặn tường, giảm tốc tới khi đứng; hết nền thì chìm tiếp. */
+    private static void updateUnderwaterWalk() {
+        if (++Player.actionTimer >= 20) {
+            Player.actionTimer = 0;
+        }
+
+        Player.pose = (Player.actionTimer >> 2) + 2;
+        if (Player.pose % 2 == 0) {
+            Player.slashEffect = 7;
+        } else {
+            Player.slashEffect = 8;
+        }
+
+        stopAtWall();
+
+        Player.x += Player.vx;
+        if (Player.vx > 0) {
+            --Player.vx;
+        } else if (Player.vx < 0) {
+            ++Player.vx;
+        } else {
+            Player.action = PlayerAction.UNDERWATER_STAND;
+        }
+
+        if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
+            Player.action = PlayerAction.SINK;
+            Player.vx = Player.facing << 2;
+            Player.actionTimer2 = 0;
+        }
+    }
+
+    /** Đứng dưới nước: hoạt ảnh đứng. */
+    private static void updateUnderwaterStand() {
+        if (++Player.actionTimer > 30) {
+            Player.actionTimer = 0;
+        }
+
+        if (Player.actionTimer % 15 < 5) {
+            Player.pose = 0;
+            Player.slashEffect = 7;
+        } else {
+            Player.pose = 1;
+            Player.slashEffect = 8;
+        }
+    }
+
+    /** Đứng trên xe máy: hoạt ảnh máy nổ. */
+    private static void updateMotorbikeStand() {
+        if (GameState.tick % 8 > 3) {
+            Player.pose = 43;
+        } else {
+            Player.pose = 44;
+            Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
+        }
+
+        Player.actionTimer = 0;
+    }
+
+    /** Chạy xe máy: chặn tường, giảm tốc tới khi đứng, hết nền thì rơi; tông trúng quái thì gây 2 sát thương. */
+    private static void updateMotorbikeRide() {
+        if (GameState.tick % 8 > 3) {
+            Player.pose = 43;
+        } else {
+            Player.pose = 44;
+            Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
+        }
+
+        if (Player.actionTimer > 0) {
+            --Player.actionTimer;
+            Player.pose = 45;
+        }
+
+        stopAtWall();
+
+        if ((GameMap.flagsAtPixel(Player.x, Player.y - 1) & TileFlags.WATER) == TileFlags.WATER) {
+            Player.x += Player.vx >> 1;
+        } else {
+            Player.x += Player.vx;
+        }
+
+        Motorbikes.x[Player.motorbike] = Player.x;
+        Motorbikes.y[Player.motorbike] = Player.y;
+        if (Player.vx > 0) {
+            --Player.vx;
+        } else if (Player.vx < 0) {
+            ++Player.vx;
+        } else {
+            Player.action = PlayerAction.MOTORBIKE_STAND;
+            Player.sprintBonus = 0;
+        }
+
+        if (Player.crate != -1) {
+            if (MathUtil.abs(Player.x - Crates.x[Player.crate]) >= 20) {
+                Player.crate = -1;
+                if (GameMap.hasFlag(Player.x, Player.y, TileFlags.SOLID)) {
+                    Player.action = PlayerAction.MOTORBIKE_STAND;
+                } else {
+                    Player.action = PlayerAction.MOTORBIKE_FALL;
+                    Player.vy = 2;
+                    Player.vx = 3 * Player.facing;
+                    Player.actionTimer2 = 0;
+                }
+            }
+        } else if ((GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) != TileFlags.SOLID) {
+            Player.action = PlayerAction.MOTORBIKE_FALL;
+            Player.vx = 3 * Player.facing;
+            Player.actionTimer2 = 0;
+        }
+
+        Dust.spawn(Player.facing, Player.x - (Player.facing << 3), Player.y);
+        updateBridges();
+        int i = Combat.findLaunchTarget();
+        if (i != -1 && (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING)) {
+            Combat.damageMonster(i, 2, -Player.facing);
+            Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
+            FloatingText.spawn("-2", FontGraph.SMALL_RED, Monsters.x[i], Monsters.y[i] - Monsters.height[i], -2);
+        }
+    }
+
+    /** Xe máy rơi: chạm nền thì đứng hoặc nảy lên (rơi nhanh); rơi xuống nước sâu thì chìm, mất xe. */
+    private static void updateMotorbikeFall() {
+        try {
+            if (Player.facing == Facing.RIGHT) {
+                if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                    Player.vx = 0;
+                }
+            } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+                Player.vx = 0;
+            }
+
+            Player.slashEffect = -1;
+            Player.x += Player.vx;
+            Player.y += Player.vy;
+            if (Player.vy < 20) {
+                ++Player.vy;
+            }
+
+            if (Player.vx > 0) {
+                --Player.vx;
+            }
+
+            if (GameState.tick % 8 > 3) {
+                Player.pose = 43;
+            } else {
+                Player.pose = 44;
+                Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
+            }
+
+            if (Player.vy > 4 && (GameMap.flagsAtPixel(Player.x, Player.y) & TileFlags.SOLID) == TileFlags.SOLID) {
+                if (Player.vy < 8) {
+                    Player.action = PlayerAction.MOTORBIKE_STAND;
+                    Player.vy = 0;
+                    Player.vx = 0;
+                    Player.actionTimer2 = 0;
+                    Player.actionTimer = 0;
+                    Player.y = GameMap.alignToTileX(Player.y);
+                } else {
+                    Player.action = PlayerAction.MOTORBIKE_JUMP;
+                    Player.vy = -(Player.vy / 3);
+                    Player.y = GameMap.alignToTileX(Player.y);
+                }
+            }
+
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.WATER) && Player.y % GameMap.TILE_SIZE > 8) {
+                WaterSplash.spawn(Player.x, GameMap.alignToTileY(Player.y) + 8);
+            }
+
+            Motorbikes.x[Player.motorbike] = Player.x;
+            Motorbikes.y[Player.motorbike] = Player.y;
+            if (GameMap.hasFlag(Player.x, Player.y, TileFlags.DEEP_WATER)) {
+                Motorbikes.falling[Player.motorbike] = 1;
+                Player.motorbike = -1;
+                Player.action = PlayerAction.SINK;
+            }
+        } catch (Exception e) {
+        }
+
+        if (Player.hurtRecovery < 0) {
+            ++Player.hurtRecovery;
+        }
+    }
+
+    /** Xe máy bay lên: chặn tường, vận tốc dọc về 0 thì rơi. */
+    private static void updateMotorbikeJump() {
+        if (Player.facing == Facing.RIGHT) {
+            if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
+                Player.vx = 0;
+            }
+        } else if ((GameMap.flagsAtPixel(Player.x - Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_RIGHT_SIDE) == TileFlags.WALL_RIGHT_SIDE) {
+            Player.vx = 0;
+        }
+
+        Player.x += Player.vx;
+        Player.y += Player.vy;
+        Motorbikes.x[Player.motorbike] = Player.x;
+        Motorbikes.y[Player.motorbike] = Player.y;
+        if (Player.vx > 0) {
+            --Player.vx;
+        }
+
+        if (++Player.vy == 0) {
+            Player.action = PlayerAction.MOTORBIKE_FALL;
+            Player.actionTimer = 0;
+            Player.actionTimer2 = Skills.lightness ? 1 : 0;
+            Player.vy = 1;
+            Hud.dirty = true;
+        }
+
+        if (Player.hurtRecovery < 0) {
+            ++Player.hurtRecovery;
+        }
+
+        if (GameState.tick % 8 > 3) {
+            Player.pose = 43;
+        } else {
+            Player.pose = 44;
+            Dust.spawn(Player.facing, Player.x - (Player.facing << 4), Player.y - 5);
+        }
+
+        if (Player.actionTimer > 0) {
+            --Player.actionTimer;
+            Player.pose = 45;
         }
     }
 

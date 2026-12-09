@@ -59,6 +59,8 @@ mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 
 | `saveload` | `village_edit.sav`, rồi map 1 | lưu / nạp lại: map có xe máy đỗ (dữ liệu xe được ghi nhưng bỏ qua khi nạp), map có thùng gỗ đã bị đẩy; giữ lại bản ghi `*_resaved.sav` để so từng byte giữa hai bản build (trừ 4 byte đầu là thời gian chơi theo đồng hồ thật) |
 | `ui` | `village_edit.sav` | bản đồ thế giới (đẩy con trỏ ra cả 4 mép), hộp thoại của hiệu trưởng ở map 0 |
 | `monsters` | `saves/transform_edit.sav` (map 1, đang biến hình, HP 3000) | nạp save đang biến hình, phím 7 tắt / bật biến hình, camera chạm mép trái / phải; đổi sang map 4, 5, 6, 8, 11, 12 (NPC một người, quái chiếm ô trống), đứng cạnh cóc xanh / quỷ một chân / nhện / ma / chuột / thổ dân để bị đánh. Trước mỗi lần đổi map đặt lại toạ độ nhân vật, nếu không nhân vật giữ toạ độ cũ, rơi vào lối ra và bị chuyển sang map khác |
+| `talk` | `training_edit.sav`, chuyển sang map 0 | nói chuyện với cả 6 NPC ở trường, với 2 bộ kỹ năng (ít kỹ năng / đủ kỹ năng, cấp 16) để đi qua các nhánh nhiệm vụ khác nhau; menu trong game: đóng, bản đồ, nhạc, vật phẩm, lưu và thoát khi không đứng yên (bị từ chối) |
+| `skills` | `saves/skills_edit.sav` (map 1, đủ mọi kỹ năng, cấp 16, HP / MP 3000), chuyển sang map 0 | chơi ngẫu nhiên (monkey có seed) ở trường, sông Watamaro (map 7), làng (map 2), bãi tập (map 1): chạy trên nước, chìm, đi dưới nước, độn thổ, nhảy 2 / 3 lần, chuỗi đòn chém, xe máy; lưu lại và so bản ghi `skills_resaved.sav` |
 | `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
 
 Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):
@@ -73,6 +75,9 @@ Sửa save bằng `savetool.py` (thứ tự trường đọc từ `SaveGame.save
 python3 tools/test/savetool.py core/save/SaveGame.java tools/test/saves/village.sav --show
 python3 tools/test/savetool.py core/save/SaveGame.java tools/test/saves/village.sav /tmp/ns/my.sav PlayerStats.hp=40 'Inventory.potionCounts[1]=3'
 ```
+
+Không sửa `GameMap.id` trong save: dữ liệu thùng gỗ / quái trong bản ghi thuộc về map đã lưu, nạp sang map khác
+sẽ lỗi (NullPointerException ở `Crates.update`). Muốn test ở map khác thì nạp save rồi `call MapLoader.change N`.
 
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 

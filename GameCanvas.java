@@ -190,86 +190,7 @@ public final class GameCanvas extends Canvas implements Runnable {
             long frameStart = System.currentTimeMillis();
             switch (GameState.current) {
                 case GameState.PLAYING:
-                    if (++GameState.tick == 10000) {
-                        GameState.tick = 0;
-                    }
-
-                    if (MapExits.leaveAtEdge()) {
-                        break;
-                    }
-
-                    MapEvent.update();
-                    Dialogue.typeTick();
-                    if (Cutscene.update()) {
-                        break;
-                    }
-
-                    if (!Settings.lowGraphics) {
-                        Sky.updateClouds(GameState.tick, Viewport.viewWidth);
-                    }
-
-                    if (Dialogue.visible) {
-                        if (Input.pressed[Input.KEY_FIRE]) {
-                            Input.clearPressed();
-                            Dialogue.advance();
-                            if (Dialogue.isFinished()) {
-                                Dialogue.visible = false;
-                                QuestAction.onDialogueFinished();
-                            }
-                        }
-
-                        Hud.dirty = true;
-                    } else {
-                        PlayerInput.update();
-                    }
-
-                    Camera.update();
-                    TileRenderer.updateVisibleRange();
-                    Crates.update();
-                    Motorbikes.update();
-
-                    FloatingText.update();
-                    WaterSplash.update(GameState.tick);
-                    Dust.update();
-                    Blood.update();
-
-                    Combat.updateDarts();
-
-                    if (Projectiles.update(Player.x, Player.y, Player.halfWidth, Player.halfHeight, Camera.x, Camera.y, Player.action == PlayerAction.ATTACK && Player.weapon == 0)) {
-                        Combat.damagePlayer(Projectiles.hitDamage, Projectiles.hitDirection);
-                    }
-
-                    Aura.update();
-
-                    if (ArcProjectiles.update(Player.x, Player.y, Player.halfWidth, Player.halfHeight, Camera.y)) {
-                        Combat.damagePlayer(ArcProjectiles.hitDamage, ArcProjectiles.hitDirection);
-                    }
-
-                    GuideMarker.update();
-                    PlayerController.update();
-                    GirlAI.update();
-                    ClassmateAI.update();
-                    Dog.update();
-
-                    MonsterAI.update();
-                    NinjaAI.update();
-                    BossAI.updateBoarBoss();
-                    BossAI.updateRiverMonster();
-                    BossAI.updateFinalBoss();
-                    if (Toniku.active) {
-                        ClassmateAI.updateTonikuFight();
-                    }
-
-                    if (MoneyDrops.update(Player.x, Player.y, Player.height)) {
-                        Hud.dirty = true;
-                    }
-
-                    if (PotionDrops.update(Player.x, Player.y, Player.height)) {
-                        Hud.dirty = true;
-                    }
-
-                    QuestItem.update();
-                    Notice.update();
+                    updatePlaying();
                     break;
                 case GameState.LOADING:
                     if (LoadingScreen.progress < LoadingScreen.target) {
@@ -289,37 +210,7 @@ public final class GameCanvas extends Canvas implements Runnable {
                     Viewport.screenHeight = instance.getHeight();
                     break;
                 case GameState.GAME_MENU:
-                    switch (GameMenu.update()) {
-                        case GameMenu.RESULT_CLOSE:
-                            UiFrame.release();
-                            TileRenderer.ensureMapImages();
-                            GameState.current = GameState.PLAYING;
-                            Hud.dirty = true;
-                            break;
-                        case GameMenu.ITEM_USE_ITEM:
-                            InventoryScreen.open();
-                            GameState.current = GameState.INVENTORY;
-                            break;
-                        case GameMenu.ITEM_WORLD_MAP:
-                            WorldMap.open(GameMap.id);
-                            GameState.current = GameState.WORLD_MAP;
-                            break;
-                        case GameMenu.ITEM_MUSIC:
-                            Sound.setEnabled(Sound.disabled, GameMap.id);
-                            break;
-                        case GameMenu.ITEM_SAVE_AND_EXIT:
-                            if (Player.action != PlayerAction.STAND) {
-                                UiFrame.release();
-                                TileRenderer.ensureMapImages();
-                                MessageBox.show(MessageType.GAME_NOTICE);
-                                MessageBox.setText("Bạn chỉ có thể lưu và thoát khi nhân vật đang đứng yên.");
-                                MessageBox.y = Viewport.viewCenterY - 40;
-                                GameState.current = GameState.MESSAGE;
-                            } else {
-                                App.running = false;
-                            }
-                            break;
-                    }
+                    updateGameMenu();
                     break;
                 case GameState.WORLD_MAP:
                     if (WorldMap.update() == WorldMap.RESULT_CLOSE) {
@@ -384,5 +275,124 @@ public final class GameCanvas extends Canvas implements Runnable {
 
         SaveGame.save();
         App.midlet.notifyDestroyed();
+    }
+
+    /** Một frame khi đang chơi: rời map ở mép, sự kiện / cutscene, lời thoại hoặc phím, rồi cập nhật camera, hiệu ứng, nhân vật, bạn học, quái, boss và đồ rơi. */
+    private static void updatePlaying() {
+        if (++GameState.tick == 10000) {
+            GameState.tick = 0;
+        }
+
+        if (MapExits.leaveAtEdge()) {
+            return;
+        }
+
+        MapEvent.update();
+        Dialogue.typeTick();
+        if (Cutscene.update()) {
+            return;
+        }
+
+        if (!Settings.lowGraphics) {
+            Sky.updateClouds(GameState.tick, Viewport.viewWidth);
+        }
+
+        if (Dialogue.visible) {
+            if (Input.pressed[Input.KEY_FIRE]) {
+                Input.clearPressed();
+                Dialogue.advance();
+                if (Dialogue.isFinished()) {
+                    Dialogue.visible = false;
+                    QuestAction.onDialogueFinished();
+                }
+            }
+
+            Hud.dirty = true;
+        } else {
+            PlayerInput.update();
+        }
+
+        Camera.update();
+        TileRenderer.updateVisibleRange();
+        Crates.update();
+        Motorbikes.update();
+
+        FloatingText.update();
+        WaterSplash.update(GameState.tick);
+        Dust.update();
+        Blood.update();
+
+        Combat.updateDarts();
+
+        if (Projectiles.update(Player.x, Player.y, Player.halfWidth, Player.halfHeight, Camera.x, Camera.y, Player.action == PlayerAction.ATTACK && Player.weapon == 0)) {
+            Combat.damagePlayer(Projectiles.hitDamage, Projectiles.hitDirection);
+        }
+
+        Aura.update();
+
+        if (ArcProjectiles.update(Player.x, Player.y, Player.halfWidth, Player.halfHeight, Camera.y)) {
+            Combat.damagePlayer(ArcProjectiles.hitDamage, ArcProjectiles.hitDirection);
+        }
+
+        GuideMarker.update();
+        PlayerController.update();
+        GirlAI.update();
+        ClassmateAI.update();
+        Dog.update();
+
+        MonsterAI.update();
+        NinjaAI.update();
+        BossAI.updateBoarBoss();
+        BossAI.updateRiverMonster();
+        BossAI.updateFinalBoss();
+        if (Toniku.active) {
+            ClassmateAI.updateTonikuFight();
+        }
+
+        if (MoneyDrops.update(Player.x, Player.y, Player.height)) {
+            Hud.dirty = true;
+        }
+
+        if (PotionDrops.update(Player.x, Player.y, Player.height)) {
+            Hud.dirty = true;
+        }
+
+        QuestItem.update();
+        Notice.update();
+    }
+
+    /** Menu trong game: đóng, dùng vật phẩm, bản đồ, bật / tắt nhạc, lưu và thoát (chỉ khi đang đứng yên). */
+    private static void updateGameMenu() {
+        switch (GameMenu.update()) {
+            case GameMenu.RESULT_CLOSE:
+                UiFrame.release();
+                TileRenderer.ensureMapImages();
+                GameState.current = GameState.PLAYING;
+                Hud.dirty = true;
+                break;
+            case GameMenu.ITEM_USE_ITEM:
+                InventoryScreen.open();
+                GameState.current = GameState.INVENTORY;
+                break;
+            case GameMenu.ITEM_WORLD_MAP:
+                WorldMap.open(GameMap.id);
+                GameState.current = GameState.WORLD_MAP;
+                break;
+            case GameMenu.ITEM_MUSIC:
+                Sound.setEnabled(Sound.disabled, GameMap.id);
+                break;
+            case GameMenu.ITEM_SAVE_AND_EXIT:
+                if (Player.action != PlayerAction.STAND) {
+                    UiFrame.release();
+                    TileRenderer.ensureMapImages();
+                    MessageBox.show(MessageType.GAME_NOTICE);
+                    MessageBox.setText("Bạn chỉ có thể lưu và thoát khi nhân vật đang đứng yên.");
+                    MessageBox.y = Viewport.viewCenterY - 40;
+                    GameState.current = GameState.MESSAGE;
+                } else {
+                    App.running = false;
+                }
+                break;
+        }
     }
 }

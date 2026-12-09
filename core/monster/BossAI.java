@@ -48,47 +48,7 @@ public final class BossAI {
                     }
                     break;
                 case FinalBoss.STATE_IDLE:
-                    if (phase < 7) {
-                        FinalBoss.poseX = FinalBoss.idlePoseX[0];
-                        FinalBoss.poseY = FinalBoss.idlePoseY[0];
-                    } else {
-                        FinalBoss.poseX = FinalBoss.idlePoseX[1];
-                        FinalBoss.poseY = FinalBoss.idlePoseY[1];
-                    }
-
-                    if (dx > 90 && dx < 100 && phase < 2) {
-                        FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
-                        FinalBoss.state = FinalBoss.STATE_SHOOT;
-                        FinalBoss.timer = 0;
-                    } else if ((dx > 120 && dx < 150 || Player.y < FinalBoss.y && dx > 40) && phase < 2) {
-                        FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
-                        FinalBoss.timer = 0;
-                        FinalBoss.state = FinalBoss.STATE_THROW_DARTS;
-                    } else if (dx < 40 && phase == 1) {
-                        FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
-                        FinalBoss.timer = 0;
-                        FinalBoss.state = FinalBoss.STATE_MELEE;
-                    } else if (dx > 40 && dx < 100 && phase < 3) {
-                        FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
-                        FinalBoss.timer = 0;
-                        FinalBoss.targetX = Player.x;
-                        if (FinalBoss.targetX > FinalBoss.maxX) {
-                            FinalBoss.targetX = FinalBoss.maxX;
-                        } else if (FinalBoss.targetX < FinalBoss.minX) {
-                            FinalBoss.targetX = FinalBoss.minX;
-                        }
-
-                        FinalBoss.state = FinalBoss.STATE_DASH;
-                    } else if (dx > 80 && phase == 2) {
-                        FinalBoss.timer = 0;
-                        FinalBoss.state = FinalBoss.STATE_WALK;
-                        FinalBoss.targetX = Player.x;
-                        if (FinalBoss.targetX > FinalBoss.maxX) {
-                            FinalBoss.targetX = FinalBoss.maxX;
-                        } else if (FinalBoss.targetX < FinalBoss.minX) {
-                            FinalBoss.targetX = FinalBoss.minX;
-                        }
-                    }
+                    finalBossChooseAction(phase, dx);
                     break;
                 case FinalBoss.STATE_WALK:
                     frame = ++FinalBoss.timer % 6 >> 1;
@@ -206,6 +166,51 @@ public final class BossAI {
                 }
 
                 FinalBoss.partY[part] = FinalBoss.y + FinalBoss.partBaseY[part] + FinalBoss.poseY[part];
+            }
+        }
+    }
+
+    /** Boss cuối đứng: chọn đòn theo khoảng cách ngang tới nhân vật ({@code dx}) và nhịp {@code phase} (bắn cầu lửa, ném phi tiêu, chém, lao tới, đi tới). */
+    private static void finalBossChooseAction(int phase, int dx) {
+        if (phase < 7) {
+            FinalBoss.poseX = FinalBoss.idlePoseX[0];
+            FinalBoss.poseY = FinalBoss.idlePoseY[0];
+        } else {
+            FinalBoss.poseX = FinalBoss.idlePoseX[1];
+            FinalBoss.poseY = FinalBoss.idlePoseY[1];
+        }
+
+        if (dx > 90 && dx < 100 && phase < 2) {
+            FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
+            FinalBoss.state = FinalBoss.STATE_SHOOT;
+            FinalBoss.timer = 0;
+        } else if ((dx > 120 && dx < 150 || Player.y < FinalBoss.y && dx > 40) && phase < 2) {
+            FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
+            FinalBoss.timer = 0;
+            FinalBoss.state = FinalBoss.STATE_THROW_DARTS;
+        } else if (dx < 40 && phase == 1) {
+            FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
+            FinalBoss.timer = 0;
+            FinalBoss.state = FinalBoss.STATE_MELEE;
+        } else if (dx > 40 && dx < 100 && phase < 3) {
+            FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
+            FinalBoss.timer = 0;
+            FinalBoss.targetX = Player.x;
+            if (FinalBoss.targetX > FinalBoss.maxX) {
+                FinalBoss.targetX = FinalBoss.maxX;
+            } else if (FinalBoss.targetX < FinalBoss.minX) {
+                FinalBoss.targetX = FinalBoss.minX;
+            }
+
+            FinalBoss.state = FinalBoss.STATE_DASH;
+        } else if (dx > 80 && phase == 2) {
+            FinalBoss.timer = 0;
+            FinalBoss.state = FinalBoss.STATE_WALK;
+            FinalBoss.targetX = Player.x;
+            if (FinalBoss.targetX > FinalBoss.maxX) {
+                FinalBoss.targetX = FinalBoss.maxX;
+            } else if (FinalBoss.targetX < FinalBoss.minX) {
+                FinalBoss.targetX = FinalBoss.minX;
             }
         }
     }

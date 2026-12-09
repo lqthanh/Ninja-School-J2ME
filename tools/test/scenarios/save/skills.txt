@@ -1,0 +1,52 @@
+# Edited save saves/skills_edit.sav: training ground (map 1), moved to the school (map 0), every skill, level 16, HP / MP 3000.
+# Free play (seeded random keys) on maps with water and diggable ground, then save / reload:
+# exercises every PlayerController / PlayerInput per-action method (run on water, sink, underwater,
+# burrow, double / triple jump, combo, transform, motorbike).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/skills_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+set Player.x 811
+set Player.y 312
+call MapLoader.change 0
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==0 2000
+wait 20
+trace on
+wait 10
+shot loaded
+monkey 11 500
+shot school
+set Player.x 200
+set Player.y 100
+set Player.action 4
+call MapLoader.change 7
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==7 2000
+wait 20
+monkey 27 900
+shot map7
+dump map7.txt
+set Player.x 200
+set Player.y 100
+set Player.action 4
+call MapLoader.change 2
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==2 2000
+wait 20
+monkey 22 900
+shot map2
+dump map2.txt
+set Player.x 300
+set Player.y 100
+set Player.action 4
+call MapLoader.change 1
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==1 2000
+wait 20
+monkey 21 900
+shot map1
+dump map1.txt
+call SaveGame.save
+rmsget ninjasave skills_resaved.sav
+dump end.txt
+exit

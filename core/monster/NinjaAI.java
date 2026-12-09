@@ -101,100 +101,13 @@ public final class NinjaAI {
                     Ninjas.state[i] = Ninjas.STATE_DEAD;
                     break;
                 case Ninjas.STATE_WALK:
-                    if (GameState.tick % 12 > 7) {
-                        Ninjas.bob[i] = 1;
-                        Ninjas.legsFrame[i] = 1;
-                        if (GameState.tick % 12 < 10) {
-                            if (MathUtil.abs(Ninjas.x[i] - Ninjas.targetX[i]) < 4) {
-                                Ninjas.timer[i] = Ninjas.targetX[i] = 0;
-                                Ninjas.state[i] = Ninjas.STATE_IDLE;
-                                break;
-                            }
-
-                            Ninjas.x[i] += Ninjas.vx[i];
-                        }
-
-                        reactToPlayer(i);
-                    } else {
-                        Ninjas.legsFrame[i] = 0;
-                        Ninjas.bob[i] = 0;
-                    }
+                    updateWalk(i);
                     break;
                 case Ninjas.STATE_IDLE:
-                    if ((GameState.tick + i) % 10 > 5) {
-                        Ninjas.bob[i] = 1;
-                    } else {
-                        Ninjas.bob[i] = 0;
-                    }
-
-                    Ninjas.timer[i]++;
-                    Ninjas.legsFrame[i] = 0;
-                    Ninjas.bodyFrame[i] = 0;
-                    if (Ninjas.timer[i] > 50) {
-                        int offset = (GameState.tick - i) % (i + 80) - 40;
-                        if (offset > 0) {
-                            offset += 20;
-                        } else {
-                            offset -= 20;
-                        }
-
-                        Ninjas.targetX[i] = Ninjas.x[i] + offset;
-                        Ninjas.direction[i] = offset > 0 ? 1 : -1;
-                        if (GameState.tick % 4 > 1) {
-                            Ninjas.state[i] = Ninjas.STATE_WALK;
-                            Ninjas.vx[i] = Ninjas.direction[i] << 1;
-                        } else {
-                            Ninjas.state[i] = Ninjas.STATE_DASH;
-                            Ninjas.vx[i] = Ninjas.direction[i] << 2;
-                        }
-
-                        if (Ninjas.targetX[i] < Ninjas.minX[i]) {
-                            Ninjas.targetX[i] = Ninjas.minX[i];
-                        }
-
-                        if (Ninjas.targetX[i] > Ninjas.maxX[i]) {
-                            Ninjas.targetX[i] = Ninjas.maxX[i];
-                        }
-                    }
-
-                    if (GameState.tick % 30 == 28) {
-                        reactToPlayer(i);
-                        meleeIfPlayerClose(i);
-                    }
+                    updateIdle(i);
                     break;
                 case Ninjas.STATE_ATTACK:
-                    Ninjas.timer[i]++;
-                    if (Ninjas.timer[i] < 3) {
-                        Ninjas.bob[i] = 0;
-                        Ninjas.legsFrame[i] = 0;
-                        Ninjas.bodyFrame[i] = 0;
-                    } else if (Ninjas.timer[i] < 14) {
-                        Ninjas.bob[i] = 1;
-                        Ninjas.legsFrame[i] = 1;
-                        Ninjas.bodyFrame[i] = 1;
-                    } else {
-                        Ninjas.state[i] = Ninjas.STATE_IDLE;
-                        Ninjas.timer[i] = 1;
-                    }
-
-                    if (Ninjas.timer[i] == 3) {
-                        switch (Ninjas.type[i]) {
-                            case Ninjas.TYPE_ARCHER:
-                            case Ninjas.TYPE_RED_ARCHER:
-                                Projectiles.spawn(Ninjas.x[i] + (Ninjas.direction[i] << 3), Ninjas.y[i] - 15, Ninjas.direction[i] * 12, NinjaStats.damage[Ninjas.type[i]], Projectiles.TYPE_ARROW);
-                                break;
-                            case Ninjas.TYPE_KUNAI_THROWER:
-                            case Ninjas.TYPE_RED_KUNAI_THROWER:
-                                Projectiles.spawn(Ninjas.x[i] + (Ninjas.direction[i] << 3), Ninjas.y[i] - 15, Ninjas.direction[i] << 3, NinjaStats.damage[Ninjas.type[i]], Projectiles.TYPE_KUNAI);
-                                break;
-                            case Ninjas.TYPE_SWORDSMAN:
-                            case Ninjas.TYPE_RED_SPEARMAN:
-                            case Ninjas.TYPE_RED_SWORDSMAN:
-                                if (MathUtil.abs(Player.y - Ninjas.y[i]) < 5 && MathUtil.abs(Player.x - Ninjas.x[i]) < 30) {
-                                    Combat.damagePlayer(NinjaStats.damage[Ninjas.type[i]], Ninjas.direction[i]);
-                                }
-                        }
-                    }
+                    updateAttack(i);
                     break;
                 case Ninjas.STATE_DEAD:
                     Ninjas.timer[i]++;
@@ -207,55 +120,167 @@ public final class NinjaAI {
                     }
                     break;
                 case Ninjas.STATE_HURT:
-                    if ((GameState.tick + i) % 10 > 5) {
-                        Ninjas.bob[i] = 1;
-                    } else {
-                        Ninjas.bob[i] = 0;
-                    }
-
-                    Ninjas.legsFrame[i] = 0;
-                    Ninjas.bodyFrame[i] = 0;
-                    Ninjas.timer[i]++;
-                    if (Ninjas.timer[i] >= 5) {
-                        Ninjas.targetX[i] = Player.x;
-                        if (Ninjas.x[i] < Player.x) {
-                            Ninjas.targetX[i] -= 80;
-                        } else {
-                            Ninjas.targetX[i] += 80;
-                        }
-
-                        Ninjas.timer[i] = 0;
-                        Ninjas.direction[i] = Ninjas.targetX[i] < Player.x ? -1 : 1;
-                        Ninjas.state[i] = Ninjas.STATE_DASH;
-                        Ninjas.vx[i] = Ninjas.direction[i] << 3;
-                        if (Ninjas.targetX[i] < Ninjas.minX[i]) {
-                            Ninjas.targetX[i] = Ninjas.minX[i];
-                        }
-
-                        if (Ninjas.targetX[i] > Ninjas.maxX[i]) {
-                            Ninjas.targetX[i] = Ninjas.maxX[i];
-                        }
-                    }
+                    updateHurt(i);
                     break;
                 case Ninjas.STATE_DASH:
-                    if (MathUtil.abs(Ninjas.x[i] - Ninjas.targetX[i]) < 12) {
-                        Ninjas.timer[i] = Ninjas.targetX[i] = 0;
-                        Ninjas.state[i] = Ninjas.STATE_IDLE;
-                        meleeIfPlayerClose(i);
-                    } else {
-                        Ninjas.x[i] += Ninjas.vx[i];
-                        if (GameState.tick % 2 == 1) {
-                            Ninjas.bob[i] = 1;
-                            Ninjas.legsFrame[i] = 3;
-                        } else {
-                            Ninjas.legsFrame[i] = 2;
-                            Ninjas.bob[i] = 0;
-                        }
-                    }
+                    updateDash(i);
             }
 
             Ninjas.bodyX[i] = Ninjas.x[i];
             Ninjas.bodyY[i] = Ninjas.y[i] - 9 + Ninjas.bob[i] + NinjaStats.bodyOffsetY[Ninjas.type[i]][Ninjas.bodyFrame[i]];
+        }
+    }
+
+    /** Đi tới đích (bước mỗi 12 frame), tới nơi thì đứng; vừa đi vừa để ý nhân vật. */
+    private static void updateWalk(int i) {
+        if (GameState.tick % 12 > 7) {
+            Ninjas.bob[i] = 1;
+            Ninjas.legsFrame[i] = 1;
+            if (GameState.tick % 12 < 10) {
+                if (MathUtil.abs(Ninjas.x[i] - Ninjas.targetX[i]) < 4) {
+                    Ninjas.timer[i] = Ninjas.targetX[i] = 0;
+                    Ninjas.state[i] = Ninjas.STATE_IDLE;
+                    return;
+                }
+
+                Ninjas.x[i] += Ninjas.vx[i];
+            }
+
+            reactToPlayer(i);
+        } else {
+            Ninjas.legsFrame[i] = 0;
+            Ninjas.bob[i] = 0;
+        }
+    }
+
+    /** Đứng: sau 50 frame chọn đích ngẫu nhiên trong vùng của mình rồi đi hoặc lướt tới; nhân vật ở gần thì đánh. */
+    private static void updateIdle(int i) {
+        if ((GameState.tick + i) % 10 > 5) {
+            Ninjas.bob[i] = 1;
+        } else {
+            Ninjas.bob[i] = 0;
+        }
+
+        Ninjas.timer[i]++;
+        Ninjas.legsFrame[i] = 0;
+        Ninjas.bodyFrame[i] = 0;
+        if (Ninjas.timer[i] > 50) {
+            int offset = (GameState.tick - i) % (i + 80) - 40;
+            if (offset > 0) {
+                offset += 20;
+            } else {
+                offset -= 20;
+            }
+
+            Ninjas.targetX[i] = Ninjas.x[i] + offset;
+            Ninjas.direction[i] = offset > 0 ? 1 : -1;
+            if (GameState.tick % 4 > 1) {
+                Ninjas.state[i] = Ninjas.STATE_WALK;
+                Ninjas.vx[i] = Ninjas.direction[i] << 1;
+            } else {
+                Ninjas.state[i] = Ninjas.STATE_DASH;
+                Ninjas.vx[i] = Ninjas.direction[i] << 2;
+            }
+
+            if (Ninjas.targetX[i] < Ninjas.minX[i]) {
+                Ninjas.targetX[i] = Ninjas.minX[i];
+            }
+
+            if (Ninjas.targetX[i] > Ninjas.maxX[i]) {
+                Ninjas.targetX[i] = Ninjas.maxX[i];
+            }
+        }
+
+        if (GameState.tick % 30 == 28) {
+            reactToPlayer(i);
+            meleeIfPlayerClose(i);
+        }
+    }
+
+    /** Tấn công: ở frame 3 bắn tên / phóng kunai, hoặc chém nếu nhân vật ở sát bên; hết đòn thì đứng. */
+    private static void updateAttack(int i) {
+        Ninjas.timer[i]++;
+        if (Ninjas.timer[i] < 3) {
+            Ninjas.bob[i] = 0;
+            Ninjas.legsFrame[i] = 0;
+            Ninjas.bodyFrame[i] = 0;
+        } else if (Ninjas.timer[i] < 14) {
+            Ninjas.bob[i] = 1;
+            Ninjas.legsFrame[i] = 1;
+            Ninjas.bodyFrame[i] = 1;
+        } else {
+            Ninjas.state[i] = Ninjas.STATE_IDLE;
+            Ninjas.timer[i] = 1;
+        }
+
+        if (Ninjas.timer[i] == 3) {
+            switch (Ninjas.type[i]) {
+                case Ninjas.TYPE_ARCHER:
+                case Ninjas.TYPE_RED_ARCHER:
+                    Projectiles.spawn(Ninjas.x[i] + (Ninjas.direction[i] << 3), Ninjas.y[i] - 15, Ninjas.direction[i] * 12, NinjaStats.damage[Ninjas.type[i]], Projectiles.TYPE_ARROW);
+                    break;
+                case Ninjas.TYPE_KUNAI_THROWER:
+                case Ninjas.TYPE_RED_KUNAI_THROWER:
+                    Projectiles.spawn(Ninjas.x[i] + (Ninjas.direction[i] << 3), Ninjas.y[i] - 15, Ninjas.direction[i] << 3, NinjaStats.damage[Ninjas.type[i]], Projectiles.TYPE_KUNAI);
+                    break;
+                case Ninjas.TYPE_SWORDSMAN:
+                case Ninjas.TYPE_RED_SPEARMAN:
+                case Ninjas.TYPE_RED_SWORDSMAN:
+                    if (MathUtil.abs(Player.y - Ninjas.y[i]) < 5 && MathUtil.abs(Player.x - Ninjas.x[i]) < 30) {
+                        Combat.damagePlayer(NinjaStats.damage[Ninjas.type[i]], Ninjas.direction[i]);
+                    }
+            }
+        }
+    }
+
+    /** Bị đánh: sau 5 frame lướt ra cách nhân vật 80 pixel. */
+    private static void updateHurt(int i) {
+        if ((GameState.tick + i) % 10 > 5) {
+            Ninjas.bob[i] = 1;
+        } else {
+            Ninjas.bob[i] = 0;
+        }
+
+        Ninjas.legsFrame[i] = 0;
+        Ninjas.bodyFrame[i] = 0;
+        Ninjas.timer[i]++;
+        if (Ninjas.timer[i] >= 5) {
+            Ninjas.targetX[i] = Player.x;
+            if (Ninjas.x[i] < Player.x) {
+                Ninjas.targetX[i] -= 80;
+            } else {
+                Ninjas.targetX[i] += 80;
+            }
+
+            Ninjas.timer[i] = 0;
+            Ninjas.direction[i] = Ninjas.targetX[i] < Player.x ? -1 : 1;
+            Ninjas.state[i] = Ninjas.STATE_DASH;
+            Ninjas.vx[i] = Ninjas.direction[i] << 3;
+            if (Ninjas.targetX[i] < Ninjas.minX[i]) {
+                Ninjas.targetX[i] = Ninjas.minX[i];
+            }
+
+            if (Ninjas.targetX[i] > Ninjas.maxX[i]) {
+                Ninjas.targetX[i] = Ninjas.maxX[i];
+            }
+        }
+    }
+
+    /** Lướt tới đích, tới nơi thì đứng và đánh nếu nhân vật ở gần. */
+    private static void updateDash(int i) {
+        if (MathUtil.abs(Ninjas.x[i] - Ninjas.targetX[i]) < 12) {
+            Ninjas.timer[i] = Ninjas.targetX[i] = 0;
+            Ninjas.state[i] = Ninjas.STATE_IDLE;
+            meleeIfPlayerClose(i);
+        } else {
+            Ninjas.x[i] += Ninjas.vx[i];
+            if (GameState.tick % 2 == 1) {
+                Ninjas.bob[i] = 1;
+                Ninjas.legsFrame[i] = 3;
+            } else {
+                Ninjas.legsFrame[i] = 2;
+                Ninjas.bob[i] = 0;
+            }
         }
     }
 }
