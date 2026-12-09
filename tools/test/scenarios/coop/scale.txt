@@ -1,0 +1,33 @@
+# Co-op step 1e: enemies need as many more hits as there are players (damage to enemies is divided by the
+# player count, rounded up: same as enemy HP x player count). The HP ratio left stays when the count changes.
+# The monster is put back to the active state before each hit (a hit monster ignores hits).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+waitfor Monsters.state[0]==2&&Monsters.hp[0]==Monsters.maxHp[0] 600
+call Coop.start 4
+set Monsters.hp[0] 1000
+set Monsters.maxHp[0] 1000
+set Monsters.state[0] 2
+call Combat.damageMonster 0 100 1
+check Monsters.hp[0]==975 4 players: a 100 hit takes 25
+set Monsters.state[0] 2
+call Combat.damageMonster 0 1 1
+check Monsters.hp[0]==974 at least 1
+set Monsters.state[0] 2
+call Combat.damageMonster 0 7 1
+check Monsters.hp[0]==972 rounded up
+call Coop.stop
+call Coop.start 2
+set Monsters.state[0] 2
+call Combat.damageMonster 0 100 1
+check Monsters.hp[0]==922 2 players: a 100 hit takes 50
+call Coop.stop
+set Monsters.state[0] 2
+call Combat.damageMonster 0 100 1
+check Monsters.hp[0]==822 playing alone: the full 100
+exit

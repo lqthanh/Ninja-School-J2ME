@@ -245,6 +245,16 @@ public final class Coop {
         return from;
     }
 
+    /**
+     * Sát thương thực lên kẻ địch: chia cho số người chơi (kể cả người đang chờ hồi sinh), làm tròn
+     * lên, nên kẻ địch cần số đòn gấp số người chơi, như có HP nhân với số người chơi. HP lưu trong
+     * save vẫn là HP gốc; số người thay đổi thì tỉ lệ HP còn lại giữ nguyên.
+     */
+    public static int scaleEnemyDamage(int amount) {
+        int players = PlayerSlots.count;
+        return amount <= 0 ? amount : (amount + players - 1) / players;
+    }
+
     /** Thay {@link GirlAI#update()}: cô gái đi theo người còn sống gần nhất. */
     public static void updateGirl() {
         PlayerSlots.selectTarget(Girl.x, Girl.y);

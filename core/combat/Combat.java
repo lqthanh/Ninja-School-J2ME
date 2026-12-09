@@ -2,6 +2,7 @@ package core.combat;
 
 import assets.FontGraph;
 import core.app.GameState;
+import core.coop.Coop;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.FloatingText;
@@ -126,7 +127,7 @@ public final class Combat {
             }
 
             if (RiverMonster.active && MathUtil.abs(Player.y - (RiverMonster.y - 40)) < 30 && MathUtil.abs(Player.x + (Player.facing << 4) - RiverMonster.x) < 40) {
-                RiverMonster.hp -= damage;
+                RiverMonster.hp -= enemyDamage(damage);
                 if (RiverMonster.hp <= 0) {
                     RiverMonster.hp = 0;
                     RiverMonster.timer = 0;
@@ -156,7 +157,7 @@ public final class Combat {
 
             if (FinalBoss.active) {
                 if (MathUtil.abs(Player.y - (FinalBoss.y - 30)) < 30 && MathUtil.abs(Player.x + (Player.facing << 4) - FinalBoss.x) < 30) {
-                    FinalBoss.hp -= damage;
+                    FinalBoss.hp -= enemyDamage(damage);
                     if (FinalBoss.hp <= 0) {
                         FinalBoss.hp = 0;
                         FinalBoss.timer = 0;
@@ -232,7 +233,7 @@ public final class Combat {
 
     /** Ninja thứ {@code i} bị trúng đòn; hạ thì rơi tiền, thuốc và cộng kinh nghiệm. */
     public static boolean damageNinja(int i, int amount, int direction) {
-        Ninjas.hp[i] -= amount;
+        Ninjas.hp[i] -= enemyDamage(amount);
         if (Ninjas.state[i] != Ninjas.STATE_KNOCKED_OUT && Ninjas.state[i] != Ninjas.STATE_DEAD) {
             if (Ninjas.hp[i] <= 0) {
                 Ninjas.hp[i] = 0;
@@ -266,7 +267,7 @@ public final class Combat {
     /** Boss lợn rừng bị trúng đòn; hạ thì rơi quyển bí kíp. */
     public static boolean damageBoarBoss(int amount, int direction) {
         if (BoarBoss.state == BoarBoss.STATE_IDLE || BoarBoss.state == BoarBoss.STATE_WALK) {
-            BoarBoss.hp -= amount;
+            BoarBoss.hp -= enemyDamage(amount);
             if (BoarBoss.hp <= 0) {
                 BoarBoss.hp = 0;
                 BoarBoss.timer = -5;
@@ -302,7 +303,7 @@ public final class Combat {
 
     /** Toniku bị trúng đòn. */
     private static void damageToniku(int amount, int direction) {
-        Toniku.hp -= amount;
+        Toniku.hp -= enemyDamage(amount);
         Classmates.slashEffect[0] = -1;
         if (Toniku.hp <= 0) {
             Toniku.hp = 0;
@@ -357,7 +358,7 @@ public final class Combat {
                                             break applyDartHit;
                                         }
 
-                                        Monsters.hp[j] -= damage;
+                                        Monsters.hp[j] -= enemyDamage(damage);
                                         if (Monsters.hp[j] <= 0) {
                                             Monsters.hp[j] = 0;
                                             Monsters.timer[j] = -5;
@@ -456,10 +457,18 @@ public final class Combat {
         }
     }
 
+    /**
+     * Phần HP kẻ địch (quái, ninja, boss, Toniku) mất đi khi trúng đòn {@code amount}. Chơi nhiều
+     * người thì chia cho số người chơi, tương đương HP kẻ địch nhân với số người chơi.
+     */
+    public static int enemyDamage(int amount) {
+        return Coop.active ? Coop.scaleEnemyDamage(amount) : amount;
+    }
+
     /** Quái thứ {@code i} bị trúng đòn; hạ thì gọi {@link #onMonsterKilled}. */
     public static boolean damageMonster(int i, int amount, int direction) {
         if (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING || Monsters.state[i] == Monsters.STATE_ATTACKING || Monsters.state[i] == Monsters.STATE_LAUNCHED) {
-            Monsters.hp[i] -= amount;
+            Monsters.hp[i] -= enemyDamage(amount);
             if (Monsters.hp[i] <= 0) {
                 Monsters.hp[i] = 0;
                 Monsters.timer[i] = -5;
