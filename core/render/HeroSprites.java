@@ -27,26 +27,25 @@ public final class HeroSprites {
     }
 
     /** Nạp ảnh nhân vật (một lần) và ảnh vệt chém. */
-    public static final void load() {
+    public static void load() {
         Player.slashEffect = -1;
         if (bodies == null) {
             try {
                 bodies = new Image[Character.HERO_BODY_COUNT];
 
-                int i;
-                for(i = 0; i < Character.HERO_BODY_COUNT; ++i) {
+                for (int i = 0; i < Character.HERO_BODY_COUNT; ++i) {
                     bodies[i] = Character.loadHeroBody(i);
                 }
 
                 heads = new Image[Character.HERO_HEAD_COUNT];
 
-                for(i = 0; i < Character.HERO_HEAD_COUNT; ++i) {
+                for (int i = 0; i < Character.HERO_HEAD_COUNT; ++i) {
                     heads[i] = Character.loadHeroHead(i);
                 }
 
                 legs = new Image[Character.HERO_LEGS_COUNT];
 
-                for(i = 0; i < Character.HERO_LEGS_COUNT; ++i) {
+                for (int i = 0; i < Character.HERO_LEGS_COUNT; ++i) {
                     legs[i] = Character.loadHeroLegs(i);
                 }
             } catch (Exception e) {
@@ -68,7 +67,6 @@ public final class HeroSprites {
         slashEffects = null;
         System.gc();
         slashEffects = Effect.loadSlashes(Inventory.swordLevel);
-
     }
 
     /** Vẽ nhân vật (đầu, chân, thân) theo tư thế hiện tại và vệt chém; đang ẩn thân thì dùng tư thế ẩn. */
@@ -97,12 +95,11 @@ public final class HeroSprites {
                 g.drawRegion(slashEffects[Player.slashEffect], 0, 0, slashEffects[Player.slashEffect].getWidth(), slashEffects[Player.slashEffect].getHeight(), Sprite.TRANS_MIRROR, Player.x + Poses.slashOffsetX[Player.slashEffect], Player.y - Poses.slashOffsetY[Player.slashEffect], Graphics.TOP | Graphics.RIGHT);
             }
         }
-
     }
 
     /** Vẽ các bạn học (thân, chân, đầu riêng) và vệt chém của họ. */
     public static void drawClassmates(Graphics g) {
-        for(int i = 0; i < Classmates.count; ++i) {
+        for (int i = 0; i < Classmates.count; ++i) {
             if (Classmates.x[i] + Player.halfWidth >= Camera.x && Classmates.x[i] - Player.halfWidth <= Camera.x + Viewport.viewWidth && Classmates.y[i] >= Camera.y && Classmates.y[i] - Player.height <= Camera.y + Viewport.viewHeight) {
                 if (Classmates.facing[i] == Facing.RIGHT) {
                     g.drawImage(Classmates.heads[Classmates.skin[i]][Poses.classmatePoses[Classmates.pose[i]][0][0]], Classmates.x[i] + Poses.classmatePoses[Classmates.pose[i]][0][1], Classmates.y[i] - Poses.classmatePoses[Classmates.pose[i]][0][2], 0);
@@ -121,6 +118,5 @@ public final class HeroSprites {
                 }
             }
         }
-
     }
 }

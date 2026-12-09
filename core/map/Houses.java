@@ -50,7 +50,6 @@ public final class Houses {
             place(3, 1, 53, 10);
             place(4, 0, 59, 11);
         }
-
     }
 
     private static void place(int i, int type, int tileX, int tileY) {

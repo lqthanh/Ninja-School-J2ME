@@ -28,7 +28,6 @@ public final class ClassmateAI {
         if (Classmates.y[0] == Player.y && MathUtil.abs(Classmates.x[0] + (Classmates.facing[0] << 5) - Player.x) < 25) {
             Combat.damagePlayer(Toniku.damage, Classmates.facing[0]);
         }
-
     }
 
     /** Nhát chém của bạn học thứ {@code i} trúng quái đang nhắm. */
@@ -63,7 +62,7 @@ public final class ClassmateAI {
 
     /** Tìm quái ở gần để bạn học thứ {@code i} đánh. */
     private static void findMonster(int i) {
-        for(int m = 0; m < Monsters.count; ++m) {
+        for (int m = 0; m < Monsters.count; ++m) {
             if (Monsters.state[m] != Monsters.STATE_RESPAWN_WAIT && Monsters.y[m] == Classmates.y[i] && MathUtil.abs(Classmates.x[i] + (Classmates.facing[i] << 3) - Monsters.x[m]) < 20) {
                 if (Monsters.x[m] < Classmates.x[i]) {
                     Classmates.facing[i] = Facing.LEFT;
@@ -76,12 +75,11 @@ public final class ClassmateAI {
                 Classmates.targetMonster[i] = m;
             }
         }
-
     }
 
     /** Cập nhật bạn học: đứng / đi lang thang, tụ tập khi có lệnh (Classmates.gathering), đánh quái ở gần. */
     public static void update() {
-        for(int i = 0; i < Classmates.count; ++i) {
+        for (int i = 0; i < Classmates.count; ++i) {
             switch (Classmates.state[i]) {
                 case Classmates.STATE_IDLE:
                     Classmates.animTimer[i]++;
@@ -113,8 +111,8 @@ public final class ClassmateAI {
                             }
 
                             Classmates.target[i] = 0;
-                            int offset;
-                            if ((offset = (GameState.tick + Classmates.wanderRange[i]) % 120 - 60) > 0) {
+                            int offset = (GameState.tick + Classmates.wanderRange[i]) % 120 - 60;
+                            if (offset > 0) {
                                 offset += Classmates.wanderRange[i];
                             } else {
                                 offset -= Classmates.wanderRange[i];
@@ -283,7 +281,6 @@ public final class ClassmateAI {
                     }
             }
         }
-
     }
 
     /** AI của Toniku (bạn học số 0) khi đấu với nhân vật. */
@@ -682,47 +679,47 @@ public final class ClassmateAI {
 
                             Classmates.vy[0] = -9;
                             break;
-                        } else {
-                            Classmates.target[0] = 6;
                         }
+
+                        Classmates.target[0] = 6;
                     }
                 } else if (Classmates.target[0] != 7) {
                     if (Classmates.target[0] >= 15) {
                         Classmates.slashEffect[0] = -1;
                         Classmates.state[0] = Classmates.STATE_IDLE;
                         break;
-                    } else {
-                        Classmates.animTimer[0]++;
-                        switch (Classmates.animTimer[0]) {
-                            case 1:
-                            case 2:
-                            case 3:
-                                Classmates.slashEffect[0] = -1;
-                                Classmates.pose[0] = 13;
-                                return;
-                            case 4:
-                                Classmates.slashEffect[0] = 0;
-                                Classmates.pose[0] = 14;
-                                return;
-                            case 5:
-                                Classmates.slashEffect[0] = 1;
-                                Classmates.pose[0] = 15;
-                                return;
-                            case 6:
-                                Classmates.slashEffect[0] = 1;
-                                Classmates.pose[0] = 15;
-                                tonikuSlashPlayer();
-                                return;
-                            case 7:
-                                Classmates.slashEffect[0] = 2;
-                                Classmates.pose[0] = 16;
-                                return;
-                            case 8:
-                                Classmates.slashEffect[0] = 2;
-                                Classmates.pose[0] = 16;
-                                Classmates.target[0] = 2;
-                                Classmates.animTimer[0] = 1;
-                        }
+                    }
+
+                    Classmates.animTimer[0]++;
+                    switch (Classmates.animTimer[0]) {
+                        case 1:
+                        case 2:
+                        case 3:
+                            Classmates.slashEffect[0] = -1;
+                            Classmates.pose[0] = 13;
+                            return;
+                        case 4:
+                            Classmates.slashEffect[0] = 0;
+                            Classmates.pose[0] = 14;
+                            return;
+                        case 5:
+                            Classmates.slashEffect[0] = 1;
+                            Classmates.pose[0] = 15;
+                            return;
+                        case 6:
+                            Classmates.slashEffect[0] = 1;
+                            Classmates.pose[0] = 15;
+                            tonikuSlashPlayer();
+                            return;
+                        case 7:
+                            Classmates.slashEffect[0] = 2;
+                            Classmates.pose[0] = 16;
+                            return;
+                        case 8:
+                            Classmates.slashEffect[0] = 2;
+                            Classmates.pose[0] = 16;
+                            Classmates.target[0] = 2;
+                            Classmates.animTimer[0] = 1;
                     }
                 } else {
                     Classmates.animTimer[0] = 0;

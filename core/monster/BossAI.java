@@ -28,7 +28,6 @@ public final class BossAI {
                 BoarBoss.vx = BoarBoss.direction << 3;
             }
         }
-
     }
 
     /** AI boss cuối: đi lại, chém, ném phi tiêu, bắn cầu lửa, lao tới. */
@@ -72,7 +71,8 @@ public final class BossAI {
                     } else if (dx > 40 && dx < 100 && phase < 3) {
                         FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
                         FinalBoss.timer = 0;
-                        if ((FinalBoss.targetX = Player.x) > FinalBoss.maxX) {
+                        FinalBoss.targetX = Player.x;
+                        if (FinalBoss.targetX > FinalBoss.maxX) {
                             FinalBoss.targetX = FinalBoss.maxX;
                         } else if (FinalBoss.targetX < FinalBoss.minX) {
                             FinalBoss.targetX = FinalBoss.minX;
@@ -82,7 +82,8 @@ public final class BossAI {
                     } else if (dx > 80 && phase == 2) {
                         FinalBoss.timer = 0;
                         FinalBoss.state = FinalBoss.STATE_WALK;
-                        if ((FinalBoss.targetX = Player.x) > FinalBoss.maxX) {
+                        FinalBoss.targetX = Player.x;
+                        if (FinalBoss.targetX > FinalBoss.maxX) {
                             FinalBoss.targetX = FinalBoss.maxX;
                         } else if (FinalBoss.targetX < FinalBoss.minX) {
                             FinalBoss.targetX = FinalBoss.minX;
@@ -90,13 +91,15 @@ public final class BossAI {
                     }
                     break;
                 case FinalBoss.STATE_WALK:
-                    if ((frame = ++FinalBoss.timer % 6 >> 1) == 3) {
+                    frame = ++FinalBoss.timer % 6 >> 1;
+                    if (frame == 3) {
                         Camera.shakeStep = 0;
                     }
 
                     FinalBoss.poseX = FinalBoss.walkPoseX[frame];
                     FinalBoss.poseY = FinalBoss.walkPoseY[frame];
-                    if ((FinalBoss.x += FinalBoss.direction << 2) > FinalBoss.targetX && FinalBoss.direction > 0 || FinalBoss.x < FinalBoss.targetX && FinalBoss.direction < 0 || FinalBoss.x > FinalBoss.maxX || FinalBoss.x < FinalBoss.minX || FinalBoss.timer > 100) {
+                    FinalBoss.x += FinalBoss.direction << 2;
+                    if (FinalBoss.x > FinalBoss.targetX && FinalBoss.direction > 0 || FinalBoss.x < FinalBoss.targetX && FinalBoss.direction < 0 || FinalBoss.x > FinalBoss.maxX || FinalBoss.x < FinalBoss.minX || FinalBoss.timer > 100) {
                         FinalBoss.timer = 0;
                         FinalBoss.state = FinalBoss.STATE_IDLE;
                     }
@@ -132,7 +135,7 @@ public final class BossAI {
                 case FinalBoss.STATE_DYING:
                     ++FinalBoss.timer;
 
-                    for(int part = 0; part < FinalBoss.partBaseY.length; ++part) {
+                    for (int part = 0; part < FinalBoss.partBaseY.length; ++part) {
                         FinalBoss.partBaseY[part] += MathUtil.abs(part - 3) + 2;
                         FinalBoss.partBaseX[part] += part - 3 << 1;
                     }
@@ -174,7 +177,8 @@ public final class BossAI {
                     if (FinalBoss.timer == 100) {
                         FinalBoss.direction = FinalBoss.x < Player.x ? 1 : -1;
                         FinalBoss.timer = 0;
-                        if ((FinalBoss.targetX = Player.x) > FinalBoss.maxX) {
+                        FinalBoss.targetX = Player.x;
+                        if (FinalBoss.targetX > FinalBoss.maxX) {
                             FinalBoss.targetX = FinalBoss.maxX;
                         } else if (FinalBoss.targetX < FinalBoss.minX) {
                             FinalBoss.targetX = FinalBoss.minX;
@@ -187,13 +191,14 @@ public final class BossAI {
                     frame = ++FinalBoss.timer % 6 >> 1;
                     FinalBoss.poseX = FinalBoss.walkPoseX[frame];
                     FinalBoss.poseY = FinalBoss.walkPoseY[frame];
-                    if ((FinalBoss.x += FinalBoss.direction << 3) > FinalBoss.targetX && FinalBoss.direction > 0 || FinalBoss.x < FinalBoss.targetX && FinalBoss.direction < 0 || FinalBoss.x > FinalBoss.maxX || FinalBoss.x < FinalBoss.minX || FinalBoss.timer > 100) {
+                    FinalBoss.x += FinalBoss.direction << 3;
+                    if (FinalBoss.x > FinalBoss.targetX && FinalBoss.direction > 0 || FinalBoss.x < FinalBoss.targetX && FinalBoss.direction < 0 || FinalBoss.x > FinalBoss.maxX || FinalBoss.x < FinalBoss.minX || FinalBoss.timer > 100) {
                         FinalBoss.timer = 0;
                         FinalBoss.state = FinalBoss.STATE_MELEE;
                     }
             }
 
-            for(int part = 0; part < 6; ++part) {
+            for (int part = 0; part < 6; ++part) {
                 if (FinalBoss.direction == 1) {
                     FinalBoss.partX[part] = FinalBoss.x + FinalBoss.partBaseX[part] + FinalBoss.poseX[part];
                 } else {
@@ -202,7 +207,6 @@ public final class BossAI {
 
                 FinalBoss.partY[part] = FinalBoss.y + FinalBoss.partBaseY[part] + FinalBoss.poseY[part];
             }
-
         }
     }
 
@@ -295,7 +299,8 @@ public final class BossAI {
                         RiverMonster.state = RiverMonster.STATE_SWIM;
                         RiverMonster.timer = 1;
                     } else if (RiverMonster.timer == 30) {
-                        if ((RiverMonster.x = Player.x + (Player.facing << 6)) > RiverMonster.maxX) {
+                        RiverMonster.x = Player.x + (Player.facing << 6);
+                        if (RiverMonster.x > RiverMonster.maxX) {
                             RiverMonster.x = RiverMonster.maxX - 30;
                         }
 
@@ -355,15 +360,16 @@ public final class BossAI {
                     if (BoarBoss.timer > 0) {
                         --BoarBoss.timer;
                     } else {
-                        int offset;
-                        if ((offset = GameState.tick % 80 - 40) > 0) {
+                        int offset = GameState.tick % 80 - 40;
+                        if (offset > 0) {
                             offset += 20;
                         } else {
                             offset -= 20;
                         }
 
                         BoarBoss.targetX = BoarBoss.x + offset;
-                        BoarBoss.vx = (BoarBoss.direction = offset > 0 ? 1 : -1) << 2;
+                        BoarBoss.direction = offset > 0 ? 1 : -1;
+                        BoarBoss.vx = BoarBoss.direction << 2;
                         if (BoarBoss.hp < BoarBoss.maxHp >> 1) {
                             BoarBoss.vx = BoarBoss.direction << 3;
                         }
@@ -447,7 +453,8 @@ public final class BossAI {
                     BoarBoss.frame = 2;
                     if (++BoarBoss.timer == 4) {
                         BoarBoss.state = BoarBoss.STATE_IDLE;
-                        if ((BoarBoss.timer = BoarBoss.targetX) > 0 && BoarBoss.hp < BoarBoss.maxHp >> 1) {
+                        BoarBoss.timer = BoarBoss.targetX;
+                        if (BoarBoss.timer > 0 && BoarBoss.hp < BoarBoss.maxHp >> 1) {
                             BoarBoss.timer = 5;
                         }
                     }

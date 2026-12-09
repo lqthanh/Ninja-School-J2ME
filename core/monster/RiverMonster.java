@@ -77,6 +77,5 @@ public final class RiverMonster {
             maxHp = 8000;
             hp = 8000;
         }
-
     }
 }

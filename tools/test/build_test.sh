@@ -20,12 +20,15 @@ python3 - "$O/src" <<'PY'
 import sys
 d = sys.argv[1]
 def patch(f, old, new):
+    """replace the one occurrence of old (or of the alternative spellings in a tuple)"""
     p = d + '/' + f; s = open(p).read()
-    assert s.count(old) == 1, (f, old, s.count(old))
-    open(p, 'w').write(s.replace(old, new))
+    olds = old if isinstance(old, tuple) else (old,)
+    hits = [o for o in olds if s.count(o) == 1]
+    assert hits, (f, old)
+    open(p, 'w').write(s.replace(hits[0], new))
 patch('GameCanvas.java', 'long frameStart = System.currentTimeMillis();',
       'long frameStart = System.currentTimeMillis();\n            TestHook.frame();')
-patch('GameCanvas.java', '< (long)frameDurationMs)', '< (long)TestHook.frameMs())')
+patch('GameCanvas.java', ('< (long)frameDurationMs)', '< (long) frameDurationMs)'), '< (long) TestHook.frameMs())')
 patch('Midlet.java', '(int) System.currentTimeMillis() % 1000', 'TestHook.seed()')
 PY
 for f in "$T"/harness/*.java.in; do cp "$f" "$O/src/$(basename "$f" .in)"; done

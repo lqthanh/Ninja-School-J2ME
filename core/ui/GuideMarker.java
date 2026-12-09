@@ -72,7 +72,8 @@ public final class GuideMarker {
                     arrowX = Camera.x + Viewport.viewWidth - 20 + bob;
                 }
 
-                if ((arrowY = y + 24) < Camera.y + 10) {
+                arrowY = y + 24;
+                if (arrowY < Camera.y + 10) {
                     arrowY = Camera.y + 10;
                 }
 
@@ -89,7 +90,8 @@ public final class GuideMarker {
                 arrowY = Camera.y + Viewport.viewHeight - 20 + bob;
             }
 
-            if ((bob += bobDirection) == 5 || bob == -5) {
+            bob += bobDirection;
+            if (bob == 5 || bob == -5) {
                 bobDirection = -bobDirection;
             }
         }

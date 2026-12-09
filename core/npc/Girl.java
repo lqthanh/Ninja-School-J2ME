@@ -60,7 +60,7 @@ public final class Girl {
     }
 
     /** Gọi khi vào map: nếu cô gái đang đi theo thì chuyển sang map mới, đứng sau nhân vật. */
-    public static final void setup(int newMapId) {
+    public static void setup(int newMapId) {
         if (following) {
             mapId = newMapId;
         }
@@ -71,19 +71,19 @@ public final class Girl {
                 try {
                     bodies = new Image[Character.GIRL_BODY_COUNT];
 
-                    for(int i = 0; i < Character.GIRL_BODY_COUNT; ++i) {
+                    for (int i = 0; i < Character.GIRL_BODY_COUNT; ++i) {
                         bodies[i] = Character.loadGirlBody(i);
                     }
 
                     heads = new Image[Character.GIRL_HEAD_COUNT];
 
-                    for(int i = 0; i < Character.GIRL_HEAD_COUNT; ++i) {
+                    for (int i = 0; i < Character.GIRL_HEAD_COUNT; ++i) {
                         heads[i] = Character.loadGirlHead(i);
                     }
 
                     legs = new Image[Character.GIRL_LEGS_COUNT];
 
-                    for(int i = 0; i < Character.GIRL_LEGS_COUNT; ++i) {
+                    for (int i = 0; i < Character.GIRL_LEGS_COUNT; ++i) {
                         legs[i] = Character.loadGirlLegs(i);
                     }
                 } catch (Exception e) {
@@ -102,7 +102,6 @@ public final class Girl {
                 facing = Player.facing;
                 action = PlayerAction.FALL;
             }
-
         }
     }
 }

@@ -21,10 +21,9 @@ public final class Poses {
     static {
         classmatePoses = new int[heroPoses.length][3][3];
 
-        int pose;
-        for(pose = 0; pose < heroPoses.length; ++pose) {
-            for(int part = 0; part < 3; ++part) {
-                for(int k = 0; k < 3; ++k) {
+        for (int pose = 0; pose < heroPoses.length; ++pose) {
+            for (int part = 0; part < 3; ++part) {
+                for (int k = 0; k < 3; ++k) {
                     classmatePoses[pose][part][k] = heroPoses[pose][part][k];
                     if (part == 0 && k == 0) {
                         switch (heroPoses[pose][part][k]) {

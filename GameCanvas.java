@@ -86,19 +86,20 @@ public final class GameCanvas extends Canvas implements Runnable {
         GameCanvas canvas = new GameCanvas();
         App.canvas = canvas;
         MapEvent.update();
-        Save.setBackgroundIndex((Save.backgroundIndex = Save.getBackgroundIndex()) == 0 ? 1 : 0);
+        Save.backgroundIndex = Save.getBackgroundIndex();
+        Save.setBackgroundIndex(Save.backgroundIndex == 0 ? 1 : 0);
         LogoScreen.load();
         GameState.current = GameState.LOGO;
         (new Thread(canvas)).start();
     }
 
     public GameCanvas() {
-        this.setFullScreenMode(true);
+        setFullScreenMode(true);
         System.gc();
         instance = this;
-        Input.motorolaKeys = this.getKeyCode(Canvas.FIRE) == Input.MOTOROLA_CODE_FIRE;
-        Viewport.screenWidth = this.getWidth();
-        Viewport.screenHeight = this.getHeight();
+        Input.motorolaKeys = getKeyCode(Canvas.FIRE) == Input.MOTOROLA_CODE_FIRE;
+        Viewport.screenWidth = getWidth();
+        Viewport.screenHeight = getHeight();
         Viewport.screenCenterX = Viewport.screenWidth / 2;
         Viewport.screenCenterY = Viewport.screenHeight / 2;
         Input.clearHeld();
@@ -182,11 +183,10 @@ public final class GameCanvas extends Canvas implements Runnable {
         } catch (Exception e) {
             e.printStackTrace();
         }
-
     }
 
     public final void run() {
-        while(App.running) {
+        while (App.running) {
             long frameStart = System.currentTimeMillis();
             switch (GameState.current) {
                 case GameState.PLAYING:
@@ -374,10 +374,10 @@ public final class GameCanvas extends Canvas implements Runnable {
                     break;
             }
 
-            this.repaint();
-            this.serviceRepaints();
+            repaint();
+            serviceRepaints();
 
-            while(System.currentTimeMillis() - frameStart < (long)frameDurationMs) {
+            while (System.currentTimeMillis() - frameStart < (long) frameDurationMs) {
                 Thread.yield();
             }
         }
@@ -385,5 +385,4 @@ public final class GameCanvas extends Canvas implements Runnable {
         SaveGame.save();
         App.midlet.notifyDestroyed();
     }
-
 }

@@ -151,5 +151,4 @@ public class Midlet extends MIDlet implements Runnable {
 
     // #endregion
     // =====================================================================================
-
 }

@@ -164,7 +164,6 @@ public final class Classmates {
             place(6, 3, 8, 12, 0, 0, 1000, sharedLines);
             loadHeads(8);
         }
-
     }
 
     static void alloc() {
@@ -190,8 +189,8 @@ public final class Classmates {
         if (heads == null) {
             heads = new Image[skinCount][Character.CLASSMATE_HEAD_FRAME_COUNT];
 
-            for(int s = 0; s < skinCount; ++s) {
-                for(int f = 0; f < Character.CLASSMATE_HEAD_FRAME_COUNT; ++f) {
+            for (int s = 0; s < skinCount; ++s) {
+                for (int f = 0; f < Character.CLASSMATE_HEAD_FRAME_COUNT; ++f) {
                     try {
                         heads[s][f] = Character.loadClassmateHead(s, f);
                     } catch (Exception e) {
@@ -199,7 +198,6 @@ public final class Classmates {
                 }
             }
         }
-
     }
 
     /**

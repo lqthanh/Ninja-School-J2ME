@@ -87,6 +87,5 @@ public final class BoarBoss {
             direction = -1;
             frame = 0;
         }
-
     }
 }

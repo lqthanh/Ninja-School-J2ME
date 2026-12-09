@@ -74,10 +74,10 @@ public final class TileRenderer {
 
     /** Vẽ tile ở chế độ đồ họa thấp (không có lớp phía trước). */
     public static void drawTilesLowGraphics(Graphics g) {
-        for(int col = firstVisibleCol; col < lastVisibleCol; ++col) {
-            for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
-                int tile;
-                if ((tile = GameMap.tiles[row * GameMap.width + col] - 1) != -1) {
+        for (int col = firstVisibleCol; col < lastVisibleCol; ++col) {
+            for (int row = firstVisibleRow; row < lastVisibleRow; ++row) {
+                int tile = GameMap.tiles[row * GameMap.width + col] - 1;
+                if (tile != -1) {
                     g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                 }
 
@@ -104,13 +104,12 @@ public final class TileRenderer {
                 }
             }
         }
-
     }
 
     /** Vẽ tile nền (thác nước có hoạt ảnh). */
     public static void drawTiles(Graphics g) {
-        for(int col = firstVisibleCol; col < lastVisibleCol; ++col) {
-            for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
+        for (int col = firstVisibleCol; col < lastVisibleCol; ++col) {
+            for (int row = firstVisibleRow; row < lastVisibleRow; ++row) {
                 int tile = GameMap.tiles[row * GameMap.width + col] - 1;
                 if ((GameMap.flagsAt(col, row) & TileFlags.PARALLAX) == TileFlags.PARALLAX) {
                     g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, parallaxX(col * GameMap.TILE_SIZE - Camera.x, 2) + Camera.x, row * GameMap.TILE_SIZE, 0);
@@ -131,14 +130,13 @@ public final class TileRenderer {
                 }
             }
         }
-
     }
 
     /** Vẽ lớp phía trước nhân vật: mặt nước, bụi cây (parallax). */
     public static void drawForegroundTiles(Graphics g) {
         if (!Settings.lowGraphics) {
-            for(int col = firstVisibleCol; col < lastVisibleCol; ++col) {
-                for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
+            for (int col = firstVisibleCol; col < lastVisibleCol; ++col) {
+                for (int row = firstVisibleRow; row < lastVisibleRow; ++row) {
                     if ((GameMap.flagsAt(col, row) & TileFlags.WATER) == TileFlags.WATER) {
                         g.drawRegion(waterSurfaceImage, 0, (GameState.tick % 8 >> 2) * 24, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row) & TileFlags.FOREGROUND_BUSH) == TileFlags.FOREGROUND_BUSH) {
@@ -154,13 +152,13 @@ public final class TileRenderer {
                     }
                 }
             }
-
         }
     }
 
     /** Tính dải cột/hàng tile đang nằm trong khung nhìn từ vị trí camera. */
     public static void updateVisibleRange() {
-        if ((firstVisibleCol = Camera.x / GameMap.TILE_SIZE - 1) < 0) {
+        firstVisibleCol = Camera.x / GameMap.TILE_SIZE - 1;
+        if (firstVisibleCol < 0) {
             firstVisibleCol = 0;
         }
 

@@ -184,8 +184,8 @@ public final class MainMenu {
 
             titleImage = null;
             MapLoader.releaseSprites();
-            int[] saveData;
-            PlayTime.savedSeconds = (saveData = SaveGame.bytesToInts(Save.loadRecord("ninjasave")))[0];
+            int[] saveData = SaveGame.bytesToInts(Save.loadRecord("ninjasave"));
+            PlayTime.savedSeconds = saveData[0];
             GameMap.id = saveData[1];
             GameState.tick = saveData[2];
             Story.prologueActive = saveData[3] == 1;

@@ -172,386 +172,387 @@ public final class Cutscene {
             }
 
             return false;
+        }
+
+        if (dialogueOpen) {
+            if (Input.pressed[Input.KEY_FIRE]) {
+                Input.clearPressed();
+                Dialogue.advance();
+                if (Dialogue.isFinished()) {
+                    Dialogue.visible = false;
+                    dialogueOpen = false;
+                    QuestAction.onDialogueFinished();
+                }
+            }
         } else {
-            if (dialogueOpen) {
-                if (Input.pressed[Input.KEY_FIRE]) {
-                    Input.clearPressed();
-                    Dialogue.advance();
-                    if (Dialogue.isFinished()) {
-                        Dialogue.visible = false;
-                        dialogueOpen = false;
-                        QuestAction.onDialogueFinished();
-                    }
-                }
-            } else {
-                if (Letterbox.height < Letterbox.maxHeight) {
-                    Letterbox.height += (Letterbox.maxHeight - Letterbox.height >> 1) + 1;
-                }
+            if (Letterbox.height < Letterbox.maxHeight) {
+                Letterbox.height += (Letterbox.maxHeight - Letterbox.height >> 1) + 1;
+            }
 
-                if (Letterbox.captionVisible) {
-                    if (Letterbox.captionY < Letterbox.captionTargetY) {
-                        Letterbox.captionY += 2;
-                    } else {
-                        Letterbox.captionY = Letterbox.captionTargetY;
-                    }
-                }
-
-                if (++waitTimer >= triggerFrames[current][step]) {
-                    waitTimer = triggerFrames[current][step];
-                    int speakerX;
-                    switch (commands[current][step]) {
-                        case CMD_KEY_DOWN:
-                            Input.keyDown(args[current][step]);
-                            ++step;
-                            break;
-                        case CMD_KEY_UP:
-                            Input.keyUp(args[current][step]);
-                            ++step;
-                            break;
-                        case CMD_END:
-                            playing = false;
-                            Hud.dirty = true;
-                            ++step;
-                            break;
-                        case CMD_SAY:
-                            // Chờ nhân vật đứng yên, kể cả đứng yên trên xe máy. Bản gốc chỉ chờ
-                            // STAND: đang cưỡi xe thì nhân vật ở MOTORBIKE_STAND mãi (trong cutscene
-                            // không bấm được phím xuống xe) nên lời thoại không bao giờ hiện, game kẹt.
-                            if (Player.action == PlayerAction.STAND || Player.action == PlayerAction.MOTORBIKE_STAND) {
-                                Letterbox.captionVisible = false;
-                                speakerX = 0;
-                                int speakerY = 0;
-                                switch (lineSpeakerKind[args[current][step]]) {
-                                    case SPEAKER_PLAYER:
-                                        speakerX = Player.x;
-                                        speakerY = Player.y;
-                                        break;
-                                    case SPEAKER_NPC:
-                                        speakerX = Npcs.x[lineSpeakerIndex[args[current][step]]];
-                                        speakerY = Npcs.y[lineSpeakerIndex[args[current][step]]];
-                                        break;
-                                    case SPEAKER_CLASSMATE:
-                                        speakerX = Classmates.x[lineSpeakerIndex[args[current][step]]];
-                                        speakerY = Classmates.y[lineSpeakerIndex[args[current][step]]];
-                                        break;
-                                    case SPEAKER_GIRL:
-                                    case SPEAKER_GIRL_2:
-                                        speakerX = Girl.x;
-                                        speakerY = Girl.y;
-                                }
-
-                                speakerY -= 40;
-                                Dialogue.open(DialogueText.cutsceneLines[args[current][step]], Dialogue.NO_ACTION, speakerX, speakerY);
-                                ++step;
-                                dialogueOpen = true;
-                            }
-                            break;
-                        case CMD_SHOW_GUIDE_MARKER:
-                            GuideMarker.set(GameMap.id, args[current][step], Player.y - 50, -1);
-                            ++step;
-                            break;
-                        case CMD_HIDE_GUIDE_MARKER:
-                            GuideMarker.map = -1;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_FOLLOW_PLAYER:
-                            Camera.followsPlayer = true;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_FREE:
-                            Camera.followsPlayer = false;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_JUMP:
-                            Camera.x = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
-                            Camera.y = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                            if (Camera.x < 0) {
-                                Camera.x = 0;
-                            }
-
-                            if (Camera.x > Camera.maxX) {
-                                Camera.x = Camera.maxX;
-                            }
-
-                            if (Camera.y < 0) {
-                                Camera.y = 0;
-                            }
-
-                            if (Camera.y > Camera.maxY) {
-                                Camera.y = Camera.maxY;
-                            }
-
-                            Camera.targetX = Camera.x;
-                            Camera.targetY = Camera.y;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_PAN:
-                            Camera.targetX = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
-                            Camera.targetY = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                            if (Camera.targetX < 0) {
-                                Camera.targetX = 0;
-                            }
-
-                            if (Camera.targetX > Camera.maxX) {
-                                Camera.targetX = Camera.maxX;
-                            }
-
-                            if (Camera.targetY < 0) {
-                                Camera.targetY = 0;
-                            }
-
-                            if (Camera.targetY > Camera.maxY) {
-                                Camera.targetY = Camera.maxY;
-                            }
-
-                            ++step;
-                            break;
-                        case CMD_CAMERA_PAN_TO_BOAR_BOSS:
-                            Camera.targetX = BoarBoss.x - Viewport.viewCenterX;
-                            Camera.targetY = BoarBoss.y - Viewport.viewCenterY;
-                            if (Camera.targetX < 0) {
-                                Camera.targetX = 0;
-                            }
-
-                            if (Camera.targetX > Camera.maxX) {
-                                Camera.targetX = Camera.maxX;
-                            }
-
-                            if (Camera.targetY < 0) {
-                                Camera.targetY = 0;
-                            }
-
-                            if (Camera.targetY > Camera.maxY) {
-                                Camera.targetY = Camera.maxY;
-                            }
-
-                            ++step;
-                            break;
-                        case CMD_CAMERA_SCROLL_DOWN:
-                            Camera.targetY = Camera.y += 2;
-                            if (Camera.y > cameraPoints[args[current][step]][1] - Viewport.viewCenterY) {
-                                ++step;
-                            }
-                        case CMD_WAIT:
-                        default:
-                            break;
-                        case CMD_CAMERA_SCROLL_LEFT:
-                            Camera.targetX = Camera.x -= 2;
-                            if (Camera.x < cameraPoints[args[current][step]][0] - Viewport.viewCenterX) {
-                                ++step;
-                            }
-                            break;
-                        case CMD_CAPTION:
-                            Letterbox.captionVisible = true;
-                            Letterbox.captionLines = FontGraph.wrapBoldText(DialogueText.cutsceneCaptions[args[current][step]], Viewport.viewWidth - 40);
-                            if ((Letterbox.captionTargetY = (Letterbox.maxHeight >> 1) - (Letterbox.captionLines.length << 3)) < 3) {
-                                Letterbox.captionTargetY = 2;
-                            }
-
-                            Letterbox.captionY = -Letterbox.captionLines.length << 3;
-                            ++step;
-                            break;
-                        case CMD_CLASSMATE_SCENE:
-                            Classmates.gathering = true;
-                            Classmates.gatherX = args[current][step];
-                            ++step;
-                            break;
-                        case CMD_CHANGE_MAP:
-                            Player.checkpointX = Player.x = MapExits.rightSpawnX;
-                            Player.checkpointY = Player.y = MapExits.rightSpawnY;
-                            MapLoader.releaseSprites();
-                            Save.pendingSave = true;
-                            MapLoader.change(args[current][step]);
-                            return true;
-                        case CMD_NEXT_NPC_MARKER:
-                            GuideMarker.setNextNpc(args[current][step]);
-                            ++step;
-                            break;
-                        case CMD_GIRL_FOLLOW:
-                            Girl.following = true;
-                            ++step;
-                            break;
-                        case CMD_GIRL_STAY:
-                            Girl.following = false;
-                            Girl.mapId = MapId.HIROSAKI_SCHOOL;
-                            Girl.x = 1080;
-                            Girl.y = 408;
-                            ++step;
-                            break;
-                        case CMD_REWARD_MOTORBIKE_LICENSE:
-                            QuestState.current = Quest.NONE;
-                            // Thưởng nhiệm vụ ESCORT_AYUMI_SISTER được trao trong cutscene, không qua onDialogueFinished.
-                            Skills.motorbikeLicense = true;
-                            Notice.show("nhận bằng lái môtô");
-                            GuideMarker.set(0, Npcs.x[4], Npcs.y[4] - 40, 4);
-                            ++step;
-                            break;
-                        case CMD_RIVER_MONSTER_DEFEATED:
-                            for(int row = 0; row <= 6; ++row) {
-                                GameMap.clearFlags(24, row);
-                            }
-
-                            Story.riverMonsterDefeated = true;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_PAN_TO_CLASSMATE:
-                            Camera.followsPlayer = false;
-                            Camera.targetX = Classmates.x[args[current][step]] - Viewport.viewCenterX;
-                            Camera.targetY = Classmates.y[args[current][step]] - Viewport.viewCenterY;
-                            if (Camera.targetX < 0) {
-                                Camera.targetX = 0;
-                            }
-
-                            if (Camera.targetX > Camera.maxX) {
-                                Camera.targetX = Camera.maxX;
-                            }
-
-                            if (Camera.targetY < 0) {
-                                Camera.targetY = 0;
-                            }
-
-                            if (Camera.targetY > Camera.maxY) {
-                                Camera.targetY = Camera.maxY;
-                            }
-
-                            ++step;
-                            break;
-                        case CMD_CLASSMATE_SCENE_2:
-                            Classmates.gathering = true;
-                            Classmates.gatherX = args[current][step];
-                            ++step;
-                            break;
-                        case CMD_STOP_FIRST_CLASSMATE:
-                            Toniku.pacified = true;
-                            ++step;
-                            break;
-                        case CMD_TONIKU_DEFEATED:
-                            for(int row = 0; row <= 10; ++row) {
-                                GameMap.clearFlags(24, row);
-                            }
-
-                            Story.tonikuDefeated = true;
-                            ++step;
-                            break;
-                        case CMD_CAMERA_PAN_TO_FINAL_BOSS:
-                            Camera.followsPlayer = false;
-                            Camera.targetX = FinalBoss.x - Viewport.viewCenterX;
-                            Camera.targetY = FinalBoss.y - Viewport.viewCenterY;
-                            if (Camera.targetX < 0) {
-                                Camera.targetX = 0;
-                            }
-
-                            if (Camera.targetX > Camera.maxX) {
-                                Camera.targetX = Camera.maxX;
-                            }
-
-                            if (Camera.targetY < 0) {
-                                Camera.targetY = 0;
-                            }
-
-                            if (Camera.targetY > Camera.maxY) {
-                                Camera.targetY = Camera.maxY;
-                            }
-
-                            ++step;
-                            break;
-                        case CMD_START_FINAL_BOSS:
-                            FinalBoss.state = FinalBoss.STATE_IDLE;
-                            ++step;
-                            break;
-                        case CMD_END_GAME:
-                            Input.clearPressed();
-                            Input.clearHeld();
-                            TileRenderer.tilesetImage = null;
-                            TileRenderer.waterfallImage = null;
-                            TileRenderer.waterSurfaceImage = null;
-                            Houses.images = null;
-                            GameMap.tiles = null;
-                            GameMap.flags = null;
-                            System.gc();
-                            Npcs.sprites = null;
-                            System.gc();
-                            Motorbikes.sprites = null;
-                            Crates.sprite = null;
-                            MoneyDrops.sprites = null;
-                            BoarBoss.sprites = null;
-                            System.gc();
-                            RiverMonster.sprites = null;
-                            System.gc();
-                            Monsters.sprites = null;
-                            System.gc();
-                            Ninjas.releaseSprites();
-                            Classmates.heads = null;
-                            Dog.sprites = null;
-                            Projectiles.sprites = null;
-                            Dust.sprites = null;
-                            Darts.sprites = null;
-                            Aura.sprites = null;
-                            Blood.sprites = null;
-                            WaterSplash.sprites = null;
-                            Hud.arrowIcons = null;
-                            System.gc();
-                            HeroSprites.legs = null;
-                            HeroSprites.bodies = null;
-                            HeroSprites.heads = null;
-                            HeroSprites.transformHeads = null;
-                            HeroSprites.slashEffects = null;
-                            System.gc();
-                            MainMenu.start();
-                            return true;
-                        case CMD_GIRL_OUTING_DONE:
-                            QuestState.current = Quest.NONE;
-                            Story.girlWaiting = false;
-                            Story.girlOutingDone = true;
-                            Girl.mapId = MapId.HIROSAKI_SCHOOL;
-                            Girl.x = 648;
-                            Girl.y = 288;
-                            Girl.following = false;
-                            Notice.show("gặp cô Ayumi");
-                            GuideMarker.set(0, 1032, 368, 4);
-                            ++step;
-                            break;
-                        case CMD_CAMERA_PAN_TO_GIRL:
-                            Camera.followsPlayer = false;
-                            Camera.targetX = Girl.x - Viewport.viewCenterX;
-                            Camera.targetY = Girl.y - Viewport.viewCenterY;
-                            if (Camera.targetX < 0) {
-                                Camera.targetX = 0;
-                            }
-
-                            if (Camera.targetX > Camera.maxX) {
-                                Camera.targetX = Camera.maxX;
-                            }
-
-                            if (Camera.targetY < 0) {
-                                Camera.targetY = 0;
-                            }
-
-                            if (Camera.targetY > Camera.maxY) {
-                                Camera.targetY = Camera.maxY;
-                            }
-
-                            ++step;
-                            break;
-                        case CMD_GIRL_RUN:
-                            Girl.following = true;
-                            Girl.action = PlayerAction.RUN;
-                            Girl.vx = -5;
-                            Girl.facing = Facing.LEFT;
-                            Girl.runTimer = 8;
-                            ++step;
-                            break;
-                        case CMD_START_SAKURA_ESCORT:
-                            Story.sakuraEscorting = true;
-                            Girl.following = true;
-                            ++step;
-                    }
+            if (Letterbox.captionVisible) {
+                if (Letterbox.captionY < Letterbox.captionTargetY) {
+                    Letterbox.captionY += 2;
+                } else {
+                    Letterbox.captionY = Letterbox.captionTargetY;
                 }
             }
 
-            Input.held[Input.KEY_FIRE] = false;
-            Input.pressed[Input.KEY_FIRE] = false;
-            return false;
+            if (++waitTimer >= triggerFrames[current][step]) {
+                waitTimer = triggerFrames[current][step];
+                int speakerX;
+                switch (commands[current][step]) {
+                    case CMD_KEY_DOWN:
+                        Input.keyDown(args[current][step]);
+                        ++step;
+                        break;
+                    case CMD_KEY_UP:
+                        Input.keyUp(args[current][step]);
+                        ++step;
+                        break;
+                    case CMD_END:
+                        playing = false;
+                        Hud.dirty = true;
+                        ++step;
+                        break;
+                    case CMD_SAY:
+                        // Chờ nhân vật đứng yên, kể cả đứng yên trên xe máy. Bản gốc chỉ chờ
+                        // STAND: đang cưỡi xe thì nhân vật ở MOTORBIKE_STAND mãi (trong cutscene
+                        // không bấm được phím xuống xe) nên lời thoại không bao giờ hiện, game kẹt.
+                        if (Player.action == PlayerAction.STAND || Player.action == PlayerAction.MOTORBIKE_STAND) {
+                            Letterbox.captionVisible = false;
+                            speakerX = 0;
+                            int speakerY = 0;
+                            switch (lineSpeakerKind[args[current][step]]) {
+                                case SPEAKER_PLAYER:
+                                    speakerX = Player.x;
+                                    speakerY = Player.y;
+                                    break;
+                                case SPEAKER_NPC:
+                                    speakerX = Npcs.x[lineSpeakerIndex[args[current][step]]];
+                                    speakerY = Npcs.y[lineSpeakerIndex[args[current][step]]];
+                                    break;
+                                case SPEAKER_CLASSMATE:
+                                    speakerX = Classmates.x[lineSpeakerIndex[args[current][step]]];
+                                    speakerY = Classmates.y[lineSpeakerIndex[args[current][step]]];
+                                    break;
+                                case SPEAKER_GIRL:
+                                case SPEAKER_GIRL_2:
+                                    speakerX = Girl.x;
+                                    speakerY = Girl.y;
+                            }
+
+                            speakerY -= 40;
+                            Dialogue.open(DialogueText.cutsceneLines[args[current][step]], Dialogue.NO_ACTION, speakerX, speakerY);
+                            ++step;
+                            dialogueOpen = true;
+                        }
+                        break;
+                    case CMD_SHOW_GUIDE_MARKER:
+                        GuideMarker.set(GameMap.id, args[current][step], Player.y - 50, -1);
+                        ++step;
+                        break;
+                    case CMD_HIDE_GUIDE_MARKER:
+                        GuideMarker.map = -1;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_FOLLOW_PLAYER:
+                        Camera.followsPlayer = true;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_FREE:
+                        Camera.followsPlayer = false;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_JUMP:
+                        Camera.x = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
+                        Camera.y = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
+                        if (Camera.x < 0) {
+                            Camera.x = 0;
+                        }
+
+                        if (Camera.x > Camera.maxX) {
+                            Camera.x = Camera.maxX;
+                        }
+
+                        if (Camera.y < 0) {
+                            Camera.y = 0;
+                        }
+
+                        if (Camera.y > Camera.maxY) {
+                            Camera.y = Camera.maxY;
+                        }
+
+                        Camera.targetX = Camera.x;
+                        Camera.targetY = Camera.y;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_PAN:
+                        Camera.targetX = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
+                        Camera.targetY = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
+                        if (Camera.targetX < 0) {
+                            Camera.targetX = 0;
+                        }
+
+                        if (Camera.targetX > Camera.maxX) {
+                            Camera.targetX = Camera.maxX;
+                        }
+
+                        if (Camera.targetY < 0) {
+                            Camera.targetY = 0;
+                        }
+
+                        if (Camera.targetY > Camera.maxY) {
+                            Camera.targetY = Camera.maxY;
+                        }
+
+                        ++step;
+                        break;
+                    case CMD_CAMERA_PAN_TO_BOAR_BOSS:
+                        Camera.targetX = BoarBoss.x - Viewport.viewCenterX;
+                        Camera.targetY = BoarBoss.y - Viewport.viewCenterY;
+                        if (Camera.targetX < 0) {
+                            Camera.targetX = 0;
+                        }
+
+                        if (Camera.targetX > Camera.maxX) {
+                            Camera.targetX = Camera.maxX;
+                        }
+
+                        if (Camera.targetY < 0) {
+                            Camera.targetY = 0;
+                        }
+
+                        if (Camera.targetY > Camera.maxY) {
+                            Camera.targetY = Camera.maxY;
+                        }
+
+                        ++step;
+                        break;
+                    case CMD_CAMERA_SCROLL_DOWN:
+                        Camera.targetY = Camera.y += 2;
+                        if (Camera.y > cameraPoints[args[current][step]][1] - Viewport.viewCenterY) {
+                            ++step;
+                        }
+                    case CMD_WAIT:
+                    default:
+                        break;
+                    case CMD_CAMERA_SCROLL_LEFT:
+                        Camera.targetX = Camera.x -= 2;
+                        if (Camera.x < cameraPoints[args[current][step]][0] - Viewport.viewCenterX) {
+                            ++step;
+                        }
+                        break;
+                    case CMD_CAPTION:
+                        Letterbox.captionVisible = true;
+                        Letterbox.captionLines = FontGraph.wrapBoldText(DialogueText.cutsceneCaptions[args[current][step]], Viewport.viewWidth - 40);
+                        Letterbox.captionTargetY = (Letterbox.maxHeight >> 1) - (Letterbox.captionLines.length << 3);
+                        if (Letterbox.captionTargetY < 3) {
+                            Letterbox.captionTargetY = 2;
+                        }
+
+                        Letterbox.captionY = -Letterbox.captionLines.length << 3;
+                        ++step;
+                        break;
+                    case CMD_CLASSMATE_SCENE:
+                        Classmates.gathering = true;
+                        Classmates.gatherX = args[current][step];
+                        ++step;
+                        break;
+                    case CMD_CHANGE_MAP:
+                        Player.checkpointX = Player.x = MapExits.rightSpawnX;
+                        Player.checkpointY = Player.y = MapExits.rightSpawnY;
+                        MapLoader.releaseSprites();
+                        Save.pendingSave = true;
+                        MapLoader.change(args[current][step]);
+                        return true;
+                    case CMD_NEXT_NPC_MARKER:
+                        GuideMarker.setNextNpc(args[current][step]);
+                        ++step;
+                        break;
+                    case CMD_GIRL_FOLLOW:
+                        Girl.following = true;
+                        ++step;
+                        break;
+                    case CMD_GIRL_STAY:
+                        Girl.following = false;
+                        Girl.mapId = MapId.HIROSAKI_SCHOOL;
+                        Girl.x = 1080;
+                        Girl.y = 408;
+                        ++step;
+                        break;
+                    case CMD_REWARD_MOTORBIKE_LICENSE:
+                        QuestState.current = Quest.NONE;
+                        // Thưởng nhiệm vụ ESCORT_AYUMI_SISTER được trao trong cutscene, không qua onDialogueFinished.
+                        Skills.motorbikeLicense = true;
+                        Notice.show("nhận bằng lái môtô");
+                        GuideMarker.set(0, Npcs.x[4], Npcs.y[4] - 40, 4);
+                        ++step;
+                        break;
+                    case CMD_RIVER_MONSTER_DEFEATED:
+                        for (int row = 0; row <= 6; ++row) {
+                            GameMap.clearFlags(24, row);
+                        }
+
+                        Story.riverMonsterDefeated = true;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_PAN_TO_CLASSMATE:
+                        Camera.followsPlayer = false;
+                        Camera.targetX = Classmates.x[args[current][step]] - Viewport.viewCenterX;
+                        Camera.targetY = Classmates.y[args[current][step]] - Viewport.viewCenterY;
+                        if (Camera.targetX < 0) {
+                            Camera.targetX = 0;
+                        }
+
+                        if (Camera.targetX > Camera.maxX) {
+                            Camera.targetX = Camera.maxX;
+                        }
+
+                        if (Camera.targetY < 0) {
+                            Camera.targetY = 0;
+                        }
+
+                        if (Camera.targetY > Camera.maxY) {
+                            Camera.targetY = Camera.maxY;
+                        }
+
+                        ++step;
+                        break;
+                    case CMD_CLASSMATE_SCENE_2:
+                        Classmates.gathering = true;
+                        Classmates.gatherX = args[current][step];
+                        ++step;
+                        break;
+                    case CMD_STOP_FIRST_CLASSMATE:
+                        Toniku.pacified = true;
+                        ++step;
+                        break;
+                    case CMD_TONIKU_DEFEATED:
+                        for (int row = 0; row <= 10; ++row) {
+                            GameMap.clearFlags(24, row);
+                        }
+
+                        Story.tonikuDefeated = true;
+                        ++step;
+                        break;
+                    case CMD_CAMERA_PAN_TO_FINAL_BOSS:
+                        Camera.followsPlayer = false;
+                        Camera.targetX = FinalBoss.x - Viewport.viewCenterX;
+                        Camera.targetY = FinalBoss.y - Viewport.viewCenterY;
+                        if (Camera.targetX < 0) {
+                            Camera.targetX = 0;
+                        }
+
+                        if (Camera.targetX > Camera.maxX) {
+                            Camera.targetX = Camera.maxX;
+                        }
+
+                        if (Camera.targetY < 0) {
+                            Camera.targetY = 0;
+                        }
+
+                        if (Camera.targetY > Camera.maxY) {
+                            Camera.targetY = Camera.maxY;
+                        }
+
+                        ++step;
+                        break;
+                    case CMD_START_FINAL_BOSS:
+                        FinalBoss.state = FinalBoss.STATE_IDLE;
+                        ++step;
+                        break;
+                    case CMD_END_GAME:
+                        Input.clearPressed();
+                        Input.clearHeld();
+                        TileRenderer.tilesetImage = null;
+                        TileRenderer.waterfallImage = null;
+                        TileRenderer.waterSurfaceImage = null;
+                        Houses.images = null;
+                        GameMap.tiles = null;
+                        GameMap.flags = null;
+                        System.gc();
+                        Npcs.sprites = null;
+                        System.gc();
+                        Motorbikes.sprites = null;
+                        Crates.sprite = null;
+                        MoneyDrops.sprites = null;
+                        BoarBoss.sprites = null;
+                        System.gc();
+                        RiverMonster.sprites = null;
+                        System.gc();
+                        Monsters.sprites = null;
+                        System.gc();
+                        Ninjas.releaseSprites();
+                        Classmates.heads = null;
+                        Dog.sprites = null;
+                        Projectiles.sprites = null;
+                        Dust.sprites = null;
+                        Darts.sprites = null;
+                        Aura.sprites = null;
+                        Blood.sprites = null;
+                        WaterSplash.sprites = null;
+                        Hud.arrowIcons = null;
+                        System.gc();
+                        HeroSprites.legs = null;
+                        HeroSprites.bodies = null;
+                        HeroSprites.heads = null;
+                        HeroSprites.transformHeads = null;
+                        HeroSprites.slashEffects = null;
+                        System.gc();
+                        MainMenu.start();
+                        return true;
+                    case CMD_GIRL_OUTING_DONE:
+                        QuestState.current = Quest.NONE;
+                        Story.girlWaiting = false;
+                        Story.girlOutingDone = true;
+                        Girl.mapId = MapId.HIROSAKI_SCHOOL;
+                        Girl.x = 648;
+                        Girl.y = 288;
+                        Girl.following = false;
+                        Notice.show("gặp cô Ayumi");
+                        GuideMarker.set(0, 1032, 368, 4);
+                        ++step;
+                        break;
+                    case CMD_CAMERA_PAN_TO_GIRL:
+                        Camera.followsPlayer = false;
+                        Camera.targetX = Girl.x - Viewport.viewCenterX;
+                        Camera.targetY = Girl.y - Viewport.viewCenterY;
+                        if (Camera.targetX < 0) {
+                            Camera.targetX = 0;
+                        }
+
+                        if (Camera.targetX > Camera.maxX) {
+                            Camera.targetX = Camera.maxX;
+                        }
+
+                        if (Camera.targetY < 0) {
+                            Camera.targetY = 0;
+                        }
+
+                        if (Camera.targetY > Camera.maxY) {
+                            Camera.targetY = Camera.maxY;
+                        }
+
+                        ++step;
+                        break;
+                    case CMD_GIRL_RUN:
+                        Girl.following = true;
+                        Girl.action = PlayerAction.RUN;
+                        Girl.vx = -5;
+                        Girl.facing = Facing.LEFT;
+                        Girl.runTimer = 8;
+                        ++step;
+                        break;
+                    case CMD_START_SAKURA_ESCORT:
+                        Story.sakuraEscorting = true;
+                        Girl.following = true;
+                        ++step;
+                }
+            }
         }
+
+        Input.held[Input.KEY_FIRE] = false;
+        Input.pressed[Input.KEY_FIRE] = false;
+        return false;
     }
 }

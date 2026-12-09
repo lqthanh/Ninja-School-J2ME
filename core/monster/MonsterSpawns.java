@@ -101,11 +101,13 @@ public final class MonsterSpawns {
                 Monsters.init(20);
                 Monsters.spawnOneEyedGhosts(0, 7);
 
-                for(start = 0; start < Monsters.count && Monsters.type[start] != Monsters.FREE; ++start) {
+                start = 0;
+                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
+                    ++start;
                 }
 
                 if (start != Monsters.count) {
-                    for(int i = start; i < start + 7; ++i) {
+                    for (int i = start; i < start + 7; ++i) {
                         Monsters.group[i] = 1;
                         Monsters.type[i] = Monsters.TYPE_ONE_LEGGED_DEMON;
                         Monsters.attackRangeX[i] = 30;
@@ -138,11 +140,13 @@ public final class MonsterSpawns {
                 Monsters.spawnWindNinjas(0, 5);
                 Monsters.spawnDemonBats(1, 18);
 
-                for(start = 0; start < Monsters.count && Monsters.type[start] != Monsters.FREE; ++start) {
+                start = 0;
+                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
+                    ++start;
                 }
 
                 if (start != Monsters.count) {
-                    for(int i = start; i < start + 3; ++i) {
+                    for (int i = start; i < start + 3; ++i) {
                         Monsters.group[i] = 2;
                         Monsters.type[i] = Monsters.TYPE_SPIDER;
                         Monsters.attackRangeX[i] = 7;
@@ -188,11 +192,13 @@ public final class MonsterSpawns {
                 Monsters.finishGroups();
                 Monsters.init(22);
 
-                for(start = 0; start < Monsters.count && Monsters.type[start] != Monsters.FREE; ++start) {
+                start = 0;
+                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
+                    ++start;
                 }
 
                 if (start != Monsters.count) {
-                    for(int i = start; i < start + 10; ++i) {
+                    for (int i = start; i < start + 10; ++i) {
                         Monsters.group[i] = 0;
                         Monsters.type[i] = Monsters.TYPE_ONE_EYED_GHOST_2;
                         Monsters.attackRangeX[i] = 32;
@@ -241,11 +247,13 @@ public final class MonsterSpawns {
                 Monsters.finishGroups();
                 Monsters.init(10);
 
-                for(start = 0; start < Monsters.count && Monsters.type[start] != Monsters.FREE; ++start) {
+                start = 0;
+                while (start < Monsters.count && Monsters.type[start] != Monsters.FREE) {
+                    ++start;
                 }
 
                 if (start != Monsters.count) {
-                    for(int i = start; i < start + 7; ++i) {
+                    for (int i = start; i < start + 7; ++i) {
                         Monsters.group[i] = 0;
                         Monsters.type[i] = Monsters.TYPE_RAT;
                         Monsters.attackRangeX[i] = 7;
@@ -358,10 +366,9 @@ public final class MonsterSpawns {
         if (Monsters.count > 0) {
             Monsters.sprites = new Image[Monsters.groupSpriteSets.length][][];
 
-            for(int i = 0; i < Monsters.groupSpriteSets.length; ++i) {
+            for (int i = 0; i < Monsters.groupSpriteSets.length; ++i) {
                 Monsters.sprites[i] = Mob.loadMonster(Monsters.groupSpriteSets[i]);
             }
         }
-
     }
 }

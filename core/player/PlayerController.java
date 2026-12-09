@@ -42,7 +42,7 @@ public final class PlayerController {
 
     /** Đứng lên thùng gỗ khi rơi xuống trúng nó. */
     private static void landOnCrates() {
-        for(int i = 0; i < Crates.count; ++i) {
+        for (int i = 0; i < Crates.count; ++i) {
             if (Crates.state[i] != Crates.STATE_FALLING && MathUtil.abs(Player.x - Crates.x[i]) < 20 && Crates.y[i] > Player.y && Crates.y[i] - 24 <= Player.y) {
                 Player.vx = 0;
                 Player.vy = 0;
@@ -59,12 +59,11 @@ public final class PlayerController {
                 break;
             }
         }
-
     }
 
     /** Đẩy thùng gỗ khi đang ở trên không. */
     private static void pushCratesInAir() {
-        for(int i = 0; i < Crates.count; ++i) {
+        for (int i = 0; i < Crates.count; ++i) {
             if (MathUtil.abs(Player.x - Crates.x[i]) < 20 && MathUtil.abs(Crates.y[i] - Player.y) < 4) {
                 Player.vx = 0;
                 if (Player.x < Crates.x[i]) {
@@ -80,12 +79,11 @@ public final class PlayerController {
                 }
             }
         }
-
     }
 
     /** Đẩy thùng gỗ khi đi trên mặt đất. */
     private static void pushCrates() {
-        for(int i = 0; i < Crates.count; ++i) {
+        for (int i = 0; i < Crates.count; ++i) {
             if (MathUtil.abs(Player.x - Crates.x[i]) < 20 && Crates.y[i] == Player.y) {
                 Player.vx = 0;
                 if (Player.x < Crates.x[i]) {
@@ -101,7 +99,6 @@ public final class PlayerController {
                 }
             }
         }
-
     }
 
     /** Cập nhật nhân vật theo hành động hiện tại (Player.action). */
@@ -126,7 +123,7 @@ public final class PlayerController {
 
                 updateBridges();
 
-                for(i = 0; i < Classmates.count; ++i) {
+                for (i = 0; i < Classmates.count; ++i) {
                     if (Classmates.state[i] == Classmates.STATE_IDLE && Player.y == Classmates.y[i] && MathUtil.abs(Player.x - Classmates.x[i]) < 30 && Player.nearClassmate == -1) {
                         Hud.rightSoftKeyLabel = "Trò chuyện";
                         Hud.dirty = true;
@@ -209,7 +206,8 @@ public final class PlayerController {
                 break;
             case PlayerAction.JUMP:
                 Player.x += Player.vx;
-                if ((Player.y += Player.vy) < 0) {
+                Player.y += Player.vy;
+                if (Player.y < 0) {
                     Player.y = 0;
                     Player.vy = -1;
                 }
@@ -289,7 +287,7 @@ public final class PlayerController {
                     Dust.spawn(-1, Player.x - -8, Player.y);
                     Dust.spawn(1, Player.x - 8, Player.y);
                     if (Skills.motorbikeLicense) {
-                        for(i = 0; i < Motorbikes.count; ++i) {
+                        for (i = 0; i < Motorbikes.count; ++i) {
                             if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 16) {
                                 Player.x = Motorbikes.x[i];
                                 Player.action = PlayerAction.MOTORBIKE_STAND;
@@ -372,7 +370,8 @@ public final class PlayerController {
                 }
 
                 Player.x += Player.vx;
-                if ((Player.y += Player.vy) < 0) {
+                Player.y += Player.vy;
+                if (Player.y < 0) {
                     Player.vy = 0;
                     Player.y = 0;
                 }
@@ -822,7 +821,8 @@ public final class PlayerController {
                     Player.actionTimer = 0;
                 }
 
-                if ((Player.pose = (Player.actionTimer >> 2) + 2) % 2 == 0) {
+                Player.pose = (Player.actionTimer >> 2) + 2;
+                if (Player.pose % 2 == 0) {
                     Player.slashEffect = 7;
                 } else {
                     Player.slashEffect = 8;
@@ -936,7 +936,8 @@ public final class PlayerController {
 
                 Dust.spawn(Player.facing, Player.x - (Player.facing << 3), Player.y);
                 updateBridges();
-                if ((i = Combat.findLaunchTarget()) != -1 && (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING)) {
+                i = Combat.findLaunchTarget();
+                if (i != -1 && (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING)) {
                     Combat.damageMonster(i, 2, -Player.facing);
                     Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
                     FloatingText.spawn("-2", FontGraph.SMALL_RED, Monsters.x[i], Monsters.y[i] - Monsters.height[i], -2);
@@ -1061,7 +1062,7 @@ public final class PlayerController {
                 if (PlayerStats.drainMp(1)) {
                     Player.transformed = false;
 
-                    for(int k = 0; k < 4; ++k) {
+                    for (int k = 0; k < 4; ++k) {
                         Image swap = HeroSprites.heads[k];
                         HeroSprites.heads[k] = HeroSprites.transformHeads[k];
                         HeroSprites.transformHeads[k] = swap;
@@ -1071,11 +1072,10 @@ public final class PlayerController {
                 Hud.dirty = true;
             }
         }
-
     }
 
     /** Ván cầu dưới chân lún xuống, ván hai bên bật lên lại (chỉ ở đồ họa cao). */
-    private static final void updateBridges() {
+    private static void updateBridges() {
         if (!Settings.lowGraphics) {
             if (GameMap.hasFlag(Player.x, Player.y + 1, TileFlags.BRIDGE)) {
                 GameMap.pressBridge(Player.x, Player.y + 1);
@@ -1091,7 +1091,6 @@ public final class PlayerController {
                 GameMap.releaseBridge(Player.x + GameMap.TILE_SIZE, Player.y + 1);
                 GameMap.releaseBridge(Player.x + GameMap.TILE_SIZE, Player.y - 2);
             }
-
         }
     }
 
@@ -1114,7 +1113,6 @@ public final class PlayerController {
             }
         } else {
             Image swap;
-            int i;
             if (Player.actionTimer >= 30) {
                 Player.action = PlayerAction.STAND;
                 Player.actionTimer = 0;
@@ -1122,7 +1120,7 @@ public final class PlayerController {
                     return;
                 }
 
-                for(i = 0; i < 4; ++i) {
+                for (int i = 0; i < 4; ++i) {
                     swap = HeroSprites.heads[i];
                     HeroSprites.heads[i] = HeroSprites.transformHeads[i];
                     HeroSprites.transformHeads[i] = swap;
@@ -1131,7 +1129,7 @@ public final class PlayerController {
                 Player.transformed = !Player.transformed;
             } else if (Player.actionTimer <= 10) {
                 if (Player.actionTimer % 5 == 0) {
-                    for(i = 0; i < 4; ++i) {
+                    for (int i = 0; i < 4; ++i) {
                         swap = HeroSprites.heads[i];
                         HeroSprites.heads[i] = HeroSprites.transformHeads[i];
                         HeroSprites.transformHeads[i] = swap;
@@ -1139,14 +1137,14 @@ public final class PlayerController {
                 }
             } else if (Player.actionTimer < 20) {
                 if (Player.actionTimer % 3 == 0) {
-                    for(i = 0; i < 4; ++i) {
+                    for (int i = 0; i < 4; ++i) {
                         swap = HeroSprites.heads[i];
                         HeroSprites.heads[i] = HeroSprites.transformHeads[i];
                         HeroSprites.transformHeads[i] = swap;
                     }
                 }
             } else if (Player.actionTimer < 30 && Player.actionTimer % 2 == 0) {
-                for(i = 0; i < 4; ++i) {
+                for (int i = 0; i < 4; ++i) {
                     swap = HeroSprites.heads[i];
                     HeroSprites.heads[i] = HeroSprites.transformHeads[i];
                     HeroSprites.transformHeads[i] = swap;
@@ -1203,7 +1201,7 @@ public final class PlayerController {
             Hud.dirty = true;
         }
 
-        for(int i = 0; i < Crates.count; ++i) {
+        for (int i = 0; i < Crates.count; ++i) {
             if (MathUtil.abs(Player.x - Crates.x[i]) < 20 && Crates.y[i] > Player.y && Crates.y[i] - 24 < Player.y) {
                 Player.vx = 0;
                 if (Player.x < Crates.x[i]) {

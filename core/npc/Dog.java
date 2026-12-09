@@ -31,7 +31,6 @@ public final class Dog {
             minX = 252;
             maxX = 708;
         }
-
     }
 
     /** Con chó đi qua lại. */

@@ -6,7 +6,7 @@ public final class MathUtil {
     }
 
     /** Giá trị tuyệt đối. */
-    public static final int abs(int value) {
+    public static int abs(int value) {
         return value > 0 ? value : -value;
     }
 }

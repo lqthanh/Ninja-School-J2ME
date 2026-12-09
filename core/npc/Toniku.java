@@ -39,6 +39,5 @@ public final class Toniku {
             Classmates.state[0] = Classmates.STATE_TONIKU_WAITING;
             Classmates.facing[0] = Facing.RIGHT;
         }
-
     }
 }

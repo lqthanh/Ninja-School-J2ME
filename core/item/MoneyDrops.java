@@ -56,8 +56,9 @@ public final class MoneyDrops {
     }
 
     public static void spawn(int px, int py, int speedX, int speedY, int amount) {
-        int slot;
-        for (slot = 0; slot < count && age[slot] != FREE; ++slot) {
+        int slot = 0;
+        while (slot < count && age[slot] != FREE) {
+            ++slot;
         }
 
         if (slot != count) {

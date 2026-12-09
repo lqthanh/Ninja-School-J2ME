@@ -93,7 +93,7 @@ public final class QuestAction {
             default:
                 break;
             case UNUSED_CLEAR_NOTICE:
-                Notice.show((String)null);
+                Notice.show(null);
                 break;
             case START_FIND_BURROW_SCROLL:
                 QuestState.current = Quest.FIND_BURROW_SCROLL;
@@ -277,6 +277,5 @@ public final class QuestAction {
             GuideMarker.set(GuideMarker.pendingMap, GuideMarker.pendingX, GuideMarker.pendingY, GuideMarker.pendingNpc);
             GuideMarker.pendingMap = -1;
         }
-
     }
 }

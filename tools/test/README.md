@@ -56,6 +56,8 @@ mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 
 |---|---|---|
 | `village` | `saves/village_edit.sav` (map 2, HP 40, MP 10, bình thuốc {0,3,1,2,0,4}, cầm phi tiêu) | menu chính, HUD, phím `*` / `#` uống thuốc, phím 0 đổi vũ khí, nhà / tre / bụi cây parallax khi đi |
 | `training` | `saves/training_edit.sav` (map 1) | đánh quái: số sát thương, tiền, bình thuốc rơi ra |
+| `saveload` | `village_edit.sav`, rồi map 1 | lưu / nạp lại: map có xe máy đỗ (dữ liệu xe được ghi nhưng bỏ qua khi nạp), map có thùng gỗ đã bị đẩy; giữ lại bản ghi `*_resaved.sav` để so từng byte giữa hai bản build (trừ 4 byte đầu là thời gian chơi theo đồng hồ thật) |
+| `ui` | `village_edit.sav` | bản đồ thế giới (đẩy con trỏ ra cả 4 mép), hộp thoại của hiệu trưởng ở map 0 |
 | `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
 
 Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):
@@ -77,6 +79,8 @@ Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 
 - Kịch bản `reg_town0` bấm cả phím mềm nên có thể chọn "Lưu và thoát": game kết thúc giữa chừng và log
   ghi `FAIL game thread stopped`. Điều này tất định, chỉ cần hai bản build giống nhau.
+- Ảnh chụp lấy theo thời điểm thật nên khi máy quá tải có thể lệch một frame so với trace; nếu trace giống
+  nhau mà ảnh khác, chạy lại kịch bản đó khi máy rảnh.
 - Field chỉ có ở một trong hai bản build (vừa thêm / vừa xóa) không tính là khác biệt khi so dump; `tracediff.py`
   chỉ liệt kê tên chúng.
 - Một số field bị loại khỏi trace vì được ghi từ luồng vẽ hoặc theo đồng hồ thật (`Hud.dirty`,

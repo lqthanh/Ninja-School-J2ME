@@ -24,7 +24,7 @@ public final class Viewport {
     private Viewport() {
     }
 
-    public static final void setup() {
+    public static void setup() {
         viewWidth = screenWidth;
         if (screenHeight >= 208) {
             Hud.panelVisible = true;
@@ -39,11 +39,13 @@ public final class Viewport {
             Hud.height = 0;
             Hud.width = viewWidth;
             Hud.y = viewHeight + 1;
-            Hud.levelX = (Hud.barMaxWidth = viewWidth / 3) + 29;
+            Hud.barMaxWidth = viewWidth / 3;
+            Hud.levelX = Hud.barMaxWidth + 29;
             Hud.moneyX = Hud.barMaxWidth + 50;
         }
 
-        if ((Letterbox.maxHeight = screenHeight / 6) < 48) {
+        Letterbox.maxHeight = screenHeight / 6;
+        if (Letterbox.maxHeight < 48) {
             Letterbox.maxHeight = 48;
         }
 
@@ -77,7 +79,8 @@ public final class Viewport {
             Camera.y = Camera.maxY;
         }
 
-        if ((TileRenderer.firstVisibleCol = Camera.x / GameMap.TILE_SIZE - 1) < 0) {
+        TileRenderer.firstVisibleCol = Camera.x / GameMap.TILE_SIZE - 1;
+        if (TileRenderer.firstVisibleCol < 0) {
             TileRenderer.firstVisibleCol = 0;
         }
 
@@ -91,6 +94,5 @@ public final class Viewport {
         if (TileRenderer.lastVisibleRow > GameMap.height - 1) {
             TileRenderer.lastVisibleRow = GameMap.height - 1;
         }
-
     }
 }

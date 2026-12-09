@@ -18,5 +18,4 @@ public final class Enum {
     public static final String EXTENSION_PNG = ".png";
 	public static final String EXTENSION_MIME = ".mid";
 	public static final String EXTENSION_MAP = ".bin";
-
 }

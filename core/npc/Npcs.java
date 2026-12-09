@@ -153,7 +153,6 @@ public final class Npcs {
             place(1, TYPE_PRINCIPAL, 3, 10);
             place(2, TYPE_TAKANASHI, 4, 10);
         }
-
     }
 
     private static void place(int i, int type, int tileX, int tileY) {
@@ -169,12 +168,11 @@ public final class Npcs {
     }
 
     public static void draw(Graphics g, int cameraX, int cameraY, int tick) {
-        for(int i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (x[i] + 10 >= cameraX && x[i] - 10 <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] - 32 <= cameraY + Viewport.viewHeight) {
                 g.drawImage(sprites[types[i]][Npc.PART_LEGS], x[i], y[i], Graphics.BOTTOM | Graphics.HCENTER);
                 g.drawImage(sprites[types[i]][Npc.PART_BODY], x[i], y[i] - bodyOffsetY[types[i]] + (tick % (15 + types[i]) > 4 ? 0 : 1), Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
-
     }
 }

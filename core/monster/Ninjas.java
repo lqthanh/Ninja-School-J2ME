@@ -190,7 +190,6 @@ public final class Ninjas {
             place(6, 62, 13, 34, 67, TYPE_RED_SWORDSMAN);
             place(7, 60, 9, 57, 64, TYPE_RED_ARCHER);
         }
-
     }
 
     private static void alloc() {

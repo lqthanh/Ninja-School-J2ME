@@ -87,7 +87,7 @@ public final class GameMenu {
         for (int i = 0; i < ITEM_COUNT; ++i) {
             String label = items[i];
             if (i == ITEM_MUSIC) {
-                label = label + (Sound.disabled ? ": Tắt" : ": Bật");
+                label += (Sound.disabled ? ": Tắt" : ": Bật");
             }
 
             FontGraph.drawBold(g, label, Viewport.screenCenterX - 30, y + i * 18, FontGraph.ALIGN_LEFT);

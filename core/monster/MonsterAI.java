@@ -29,7 +29,6 @@ public final class MonsterAI {
                 Monsters.timer[i] = 0;
             }
         }
-
     }
 
     /** Quái thứ {@code i} chạm cô bé thì gây sát thương. */
@@ -46,12 +45,11 @@ public final class MonsterAI {
                 Monsters.attackingGirl[i] = true;
             }
         }
-
     }
 
     /** Cập nhật mọi quái trên map theo trạng thái và loại quái. */
     public static void update() {
-        for(int i = 0; i < Monsters.count; ++i) {
+        for (int i = 0; i < Monsters.count; ++i) {
             if (Monsters.attackCooldown[i] <= 30) {
                 Monsters.attackCooldown[i]++;
             }
@@ -1074,7 +1072,6 @@ public final class MonsterAI {
                     }
             }
         }
-
     }
 
     /** Lao theo nhân vật; chạm thì gây sát thương (cho cô bé nếu đang nhắm cô bé), cách quá 160 pixel thì thôi đuổi. */
@@ -1119,7 +1116,6 @@ public final class MonsterAI {
             Monsters.vx[i] = Monsters.vy[i] = 0;
             Monsters.attackCooldown[i] = 0;
         }
-
     }
 
     /** Bay lùi ngược hướng vừa lao tới trong 5 frame. */
@@ -1141,7 +1137,6 @@ public final class MonsterAI {
             Monsters.vx[i] = Monsters.vy[i] = 0;
             Monsters.attackCooldown[i] = 0;
         }
-
     }
 
     /** Bay lượn ngẫu nhiên quanh điểm gốc (rangeA, rangeB), lệch tối đa 40 pixel; chạm thì gây sát thương. */
@@ -1178,7 +1173,6 @@ public final class MonsterAI {
         if (GameState.tick % 5 == 0) {
             tryAttackGirl(i);
         }
-
     }
 
     /** Đi tuần qua lại trong [rangeA, rangeB], 2 pixel mỗi 4 frame; chạm nhân vật thì gây sát thương. */
@@ -1215,7 +1209,6 @@ public final class MonsterAI {
         if (Monsters.timer[i] == 5) {
             Monsters.state[i] = Monsters.STATE_ACTIVE;
         }
-
     }
 
     /** Lùi lại 3 frame rồi trở về trạng thái hoạt động. */
@@ -1225,7 +1218,6 @@ public final class MonsterAI {
         if (Monsters.timer[i] == 3) {
             Monsters.state[i] = Monsters.STATE_ACTIVE;
         }
-
     }
 
     /** Đi tuần qua lại trong [rangeA, rangeB], 1 pixel mỗi 4 frame; chạm nhân vật / cô bé thì gây sát thương. */
@@ -1249,6 +1241,5 @@ public final class MonsterAI {
         if (GameState.tick % 5 == 0) {
             tryAttackGirl(i);
         }
-
     }
 }

@@ -32,7 +32,6 @@ public final class PlayerInput {
 
     /** Xử lý phím khi đang chơi và không có hộp thoại. */
     public static void update() {
-        int i;
         int j;
         if (Input.pressed[Input.KEY_SOFT_LEFT]) {
             TileRenderer.tilesetImage = null;
@@ -77,7 +76,7 @@ public final class PlayerInput {
             } else if (Input.pressed[Input.KEY_STAR]) {
                 Input.pressed[Input.KEY_STAR] = false;
                 if (!PlayerStats.isHpFull()) {
-                    for(i = Inventory.POTION_HP_SMALL; i <= Inventory.POTION_HP_LARGE; ++i) {
+                    for (int i = Inventory.POTION_HP_SMALL; i <= Inventory.POTION_HP_LARGE; ++i) {
                         if (Inventory.potionCounts[i] > 0) {
                             Inventory.potionCounts[i]--;
                             PlayerStats.restoreHp(Inventory.potionRestoreAmounts[i]);
@@ -90,7 +89,7 @@ public final class PlayerInput {
             } else if (Input.pressed[Input.KEY_POUND]) {
                 Input.pressed[Input.KEY_POUND] = false;
                 if (!PlayerStats.isMpFull()) {
-                    for(i = Inventory.POTION_MP_SMALL; i <= Inventory.POTION_MP_LARGE; ++i) {
+                    for (int i = Inventory.POTION_MP_SMALL; i <= Inventory.POTION_MP_LARGE; ++i) {
                         if (Inventory.potionCounts[i] > 0) {
                             Inventory.potionCounts[i]--;
                             PlayerStats.restoreMp(Inventory.potionRestoreAmounts[i]);
@@ -449,7 +448,7 @@ public final class PlayerInput {
             } else {
                 if (Input.held[Input.KEY_UP]) {
                     if (Skills.motorbikeLicense) {
-                        for(i = 0; i < Motorbikes.count; ++i) {
+                        for (int i = 0; i < Motorbikes.count; ++i) {
                             if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 20) {
                                 Player.x = Motorbikes.x[i];
                                 Player.action = PlayerAction.MOTORBIKE_STAND;

@@ -57,8 +57,9 @@ public final class PotionDrops {
 
     /** Thả một bình thuốc tại (px, py), bật lên với vận tốc y ban đầu -5. */
     public static void spawn(int px, int py, int speedX, int restoreAmount, int potionKind) {
-        int slot;
-        for (slot = 0; slot < count && age[slot] != FREE; ++slot) {
+        int slot = 0;
+        while (slot < count && age[slot] != FREE) {
+            ++slot;
         }
 
         if (slot != count) {

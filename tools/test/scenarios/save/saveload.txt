@@ -1,0 +1,34 @@
+# Save / load round trips with the edited saves: map 2 (a parked motorbike: its data is written
+# but skipped on load) and map 1 (crates, pushed around first). The saved records are kept
+# (village_resaved.sav, training_resaved.sav) so two builds can be compared byte for byte.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/village_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+trace on
+wait 20
+check Motorbikes.count==1 map 2 has a parked motorbike
+call SaveGame.save
+rmsget ninjasave village_resaved.sav
+dump saved.txt
+monkey 5 100
+call SaveGame.load
+check GameMap.id==2&&PlayerStats.hp==40 village save reloaded
+set Player.x 300
+set Player.y 100
+call MapLoader.change 1
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==1 2000
+check Crates.count==2 map 1 has two crates
+key -3 30
+monkey 9 300
+call SaveGame.save
+rmsget ninjasave training_resaved.sav
+monkey 11 100
+call SaveGame.load
+dump loaded.txt
+monkey 13 200
+dump end.txt
+exit

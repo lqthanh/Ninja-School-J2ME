@@ -13,6 +13,10 @@ def layout(src):
         if m: names[m.group(2)] = int(m.group(1)); idx = int(m.group(1)) + 1; continue
         m = re.search(r'i < ([\w.]+)\.length', l)
         if m: loop = m.group(1); continue
+        m = re.search(r'index = putInts\(data, index, ([\w.]+)\)', l)
+        if m:
+            for k in range(LOOPS[m.group(1)]): names['%s[%d]' % (m.group(1), k)] = idx; idx += 1
+            continue
         m = re.search(r'data\[index\+\+\] = ([\w.]+)(\[i\])?', l)
         if m:
             if m.group(2):

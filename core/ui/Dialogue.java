@@ -88,7 +88,7 @@ public final class Dialogue {
             g.drawRoundRect(boxX - 1, boxY - 5, boxWidth + 1, (boxLines << 4) + 7, 10, 10);
         }
 
-        for(int line = 0; line < shownLines; ++line) {
+        for (int line = 0; line < shownLines; ++line) {
             FontGraph.drawRegular(g, pages[page][line], boxX + (boxWidth >> 1), boxY + (line << 4));
         }
 
@@ -105,7 +105,6 @@ public final class Dialogue {
         if (GameState.tick % 10 < 8) {
             FontGraph.drawBold(g, "Tiếp tục", Viewport.viewCenterX, Viewport.screenHeight - 13, FontGraph.ALIGN_CENTER);
         }
-
     }
 
     public static void open(String[] lines, int finishAction, int speakerX, int speakerY) {
@@ -115,15 +114,17 @@ public final class Dialogue {
         pageCount = lines.length;
         page = 0;
         pages = new String[pageCount][];
-        if ((boxWidth = Viewport.viewWidth >> 1) < 120) {
+        boxWidth = Viewport.viewWidth >> 1;
+        if (boxWidth < 120) {
             boxWidth = 120;
         }
 
-        for(int i = 0; i < pageCount; ++i) {
+        for (int i = 0; i < pageCount; ++i) {
             pages[i] = FontGraph.wrapRegularText(lines[i], boxWidth - 20);
         }
 
-        if ((boxX = Dialogue.speakerX - (boxWidth >> 1) - Camera.x) < 2) {
+        boxX = Dialogue.speakerX - (boxWidth >> 1) - Camera.x;
+        if (boxX < 2) {
             boxX = 2;
         }
 

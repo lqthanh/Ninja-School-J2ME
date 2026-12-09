@@ -73,14 +73,13 @@ public final class Hud {
         if (arrowIcons == null) {
             arrowIcons = new Image[Ui.ARROW_COUNT];
 
-            for(int i = 0; i < Ui.ARROW_COUNT; ++i) {
+            for (int i = 0; i < Ui.ARROW_COUNT; ++i) {
                 try {
                     arrowIcons[i] = Ui.loadArrow(i);
                 } catch (Exception e) {
                 }
             }
         }
-
     }
 
     /** Nạp ảnh và tính bố cục khung trạng thái theo kích thước màn hình. */
@@ -91,7 +90,7 @@ public final class Hud {
                 if (frames == null) {
                     frames = new Image[Ui.HUD_COUNT];
 
-                    for(int i = 0; i < Ui.HUD_COUNT; ++i) {
+                    for (int i = 0; i < Ui.HUD_COUNT; ++i) {
                         frames[i] = Ui.loadHud(i);
                     }
                 }
@@ -116,7 +115,8 @@ public final class Hud {
                 markerIcon = Ui.loadMarker();
             }
 
-            (weaponIcons = new Image[2])[Player.WEAPON_DART] = Ui.loadDartIcon();
+            weaponIcons = new Image[2];
+            weaponIcons[Player.WEAPON_DART] = Ui.loadDartIcon();
             weaponIcons[Player.WEAPON_SWORD] = Ui.loadSwordIcon(Inventory.swordLevel);
         } catch (Exception e) {
         }

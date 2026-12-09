@@ -19,7 +19,6 @@ public final class NinjaAI {
             Ninjas.targetX[i] = Ninjas.timer[i] = 0;
             Ninjas.state[i] = Ninjas.STATE_ATTACK;
         }
-
     }
 
     /** Thấy nhân vật trong tầm: ninja tầm xa quay lại bắn, ninja cận chiến lao tới. */
@@ -58,13 +57,12 @@ public final class NinjaAI {
                         }
                 }
             }
-
         }
     }
 
     /** Cập nhật mọi ninja trên map theo trạng thái. */
     public static void update() {
-        for(int i = 0; i < Ninjas.count; ++i) {
+        for (int i = 0; i < Ninjas.count; ++i) {
             if (Ninjas.healthBarTimer[i] > 0) {
                 Ninjas.healthBarTimer[i]--;
             }
@@ -133,8 +131,8 @@ public final class NinjaAI {
                     Ninjas.legsFrame[i] = 0;
                     Ninjas.bodyFrame[i] = 0;
                     if (Ninjas.timer[i] > 50) {
-                        int offset;
-                        if ((offset = (GameState.tick - i) % (i + 80) - 40) > 0) {
+                        int offset = (GameState.tick - i) % (i + 80) - 40;
+                        if (offset > 0) {
                             offset += 20;
                         } else {
                             offset -= 20;
@@ -259,6 +257,5 @@ public final class NinjaAI {
             Ninjas.bodyX[i] = Ninjas.x[i];
             Ninjas.bodyY[i] = Ninjas.y[i] - 9 + Ninjas.bob[i] + NinjaStats.bodyOffsetY[Ninjas.type[i]][Ninjas.bodyFrame[i]];
         }
-
     }
 }

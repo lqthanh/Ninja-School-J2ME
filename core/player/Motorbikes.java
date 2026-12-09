@@ -30,7 +30,7 @@ public final class Motorbikes {
     }
 
     /** Đặt xe cho map. */
-    public static final void setup(int mapId) {
+    public static void setup(int mapId) {
         count = 0;
         int riding = Player.motorbike == -1 ? 0 : 1;
         if ((mapId == MapId.HIROSAKI_SCHOOL || mapId == MapId.TRAINING_GROUND || mapId == MapId.WATAMARO_RIVER || mapId == MapId.KITAJIMA_FALLS || mapId == MapId.OROCHI_TEMPLE || mapId >= MapId.FIRST_SPECIAL) && riding == 1) {
@@ -96,7 +96,6 @@ public final class Motorbikes {
         if (mapId == MapId.OROCHI_ENTRANCE) {
             setupWithRidden(riding, 14, 12);
         }
-
     }
 
     /** Đặt một xe đỗ ở ô (tileX, tileY); nếu đang cưỡi xe thì thêm xe đang cưỡi làm xe thứ 2. */
@@ -109,7 +108,6 @@ public final class Motorbikes {
             Player.motorbike = 1;
             facing[Player.motorbike] = Player.facing;
         }
-
     }
 
     private static void alloc() {
@@ -139,8 +137,7 @@ public final class Motorbikes {
 
     /** Xe máy: khung hình của xe đang chở nhân vật, xe đang rơi thì rơi tới khi chạm đất. */
     public static void update() {
-        int i;
-        for(i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (i == Player.motorbike) {
                 if (Player.actionTimer > 1) {
                     frame[i] = 2;

@@ -40,7 +40,7 @@ public final class Crates {
     }
 
     /** Đặt thùng cho map. */
-    public static final void setup(int mapId) {
+    public static void setup(int mapId) {
         count = 0;
         if (mapId == MapId.TRAINING_GROUND) {
             count = 2;
@@ -71,7 +71,6 @@ public final class Crates {
             place(2, 12, 3);
             place(3, 22, 6);
         }
-
     }
 
     private static void alloc() {
@@ -97,8 +96,7 @@ public final class Crates {
 
     /** Thùng gỗ: trượt, rơi, nổi trên nước. */
     public static void update() {
-        int i;
-        for(i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             switch (state[i]) {
                 case STATE_SLIDING:
                     x[i] += vx[i];

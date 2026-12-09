@@ -72,13 +72,10 @@ public final class Signs {
             place(0, "* Thác nước", 72, 101);
             place(1, "Rừng tối /", 504, 53);
             place(2, "Sông Watamoro /", 5916, 197);
-        } else {
-            if (map == MapId.PROLOGUE) {
-                count = 1;
-                alloc();
-                place(0, "Trường Hirosaki", 744, 173);
-            }
-
+        } else if (map == MapId.PROLOGUE) {
+            count = 1;
+            alloc();
+            place(0, "Trường Hirosaki", 744, 173);
         }
     }
 
@@ -91,12 +88,11 @@ public final class Signs {
     }
 
     public static void draw(Graphics g, int cameraX, int cameraY) {
-        for(int i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (x[i] + width[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] - 14 <= cameraY + Viewport.viewHeight) {
                 FontGraph.drawBold(g, texts[i], x[i], y[i], FontGraph.ALIGN_LEFT);
             }
         }
-
     }
 
     private static void alloc() {

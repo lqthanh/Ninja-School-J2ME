@@ -13,8 +13,8 @@ public final class Save {
 
     public static byte[] loadRecord(String recordName) {
         try {
-            RecordStore store;
-            byte[] data = (store = RecordStore.openRecordStore(recordName, false)).getRecord(1);
+            RecordStore store = RecordStore.openRecordStore(recordName, false);
+            byte[] data = store.getRecord(1);
             store.closeRecordStore();
             return data;
         } catch (Exception ex) {
@@ -24,8 +24,8 @@ public final class Save {
 
     public static void saveRecord(String recordName, byte[] data) {
         try {
-            RecordStore store;
-            if ((store = RecordStore.openRecordStore(recordName, true)).getNumRecords() > 0) {
+            RecordStore store = RecordStore.openRecordStore(recordName, true);
+            if (store.getNumRecords() > 0) {
                 store.setRecord(1, data, 0, data.length);
             } else {
                 store.addRecord(data, 0, data.length);
@@ -43,8 +43,8 @@ public final class Save {
     }
 
     public static int getBackgroundIndex() {
-        byte[] data;
-        return (data = loadRecord("bg")) == null ? 0 : data[0];
+        byte[] data = loadRecord("bg");
+        return data == null ? 0 : data[0];
     }
 
     public static void markSaved() {
@@ -54,11 +54,11 @@ public final class Save {
     }
 
     public static boolean isSaved() {
-        byte[] data;
-        if ((data = loadRecord("saved")) == null) {
+        byte[] data = loadRecord("saved");
+        if (data == null) {
             return false;
-        } else {
-            return data[0] == 1;
         }
+
+        return data[0] == 1;
     }
 }

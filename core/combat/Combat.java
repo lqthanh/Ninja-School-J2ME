@@ -96,7 +96,7 @@ public final class Combat {
                 Camera.shakeIfTransformed();
             }
 
-            for(i = 0; i < Crates.count; ++i) {
+            for (i = 0; i < Crates.count; ++i) {
                 if (MathUtil.abs(Player.y - Player.halfHeight - Crates.y[i]) < 20 && MathUtil.abs(Player.x + (Player.facing << 4) - Crates.x[i]) < 24) {
                     Crates.state[i] = Crates.STATE_SLIDING;
                     Crates.vx[i] = Player.facing << 3;
@@ -115,7 +115,7 @@ public final class Combat {
                 Camera.shakeIfTransformed();
             }
 
-            for(i = 0; i < Ninjas.count; ++i) {
+            for (i = 0; i < Ninjas.count; ++i) {
                 if (MathUtil.abs(Player.y - Ninjas.y[i]) <= 12 && MathUtil.abs(Player.x + (Player.facing << 4) - Ninjas.x[i]) < 24) {
                     damageNinja(i, damage, -Player.facing);
                     Blood.spawn(Ninjas.x[i], Ninjas.y[i] - 15, Player.facing);
@@ -126,7 +126,8 @@ public final class Combat {
             }
 
             if (RiverMonster.active && MathUtil.abs(Player.y - (RiverMonster.y - 40)) < 30 && MathUtil.abs(Player.x + (Player.facing << 4) - RiverMonster.x) < 40) {
-                if ((RiverMonster.hp -= damage) <= 0) {
+                RiverMonster.hp -= damage;
+                if (RiverMonster.hp <= 0) {
                     RiverMonster.hp = 0;
                     RiverMonster.timer = 0;
                     RiverMonster.healthBarTimer = 0;
@@ -155,7 +156,8 @@ public final class Combat {
 
             if (FinalBoss.active) {
                 if (MathUtil.abs(Player.y - (FinalBoss.y - 30)) < 30 && MathUtil.abs(Player.x + (Player.facing << 4) - FinalBoss.x) < 30) {
-                    if ((FinalBoss.hp -= damage) <= 0) {
+                    FinalBoss.hp -= damage;
+                    if (FinalBoss.hp <= 0) {
                         FinalBoss.hp = 0;
                         FinalBoss.timer = 0;
                         FinalBoss.healthBarTimer = 0;
@@ -174,7 +176,6 @@ public final class Combat {
 
                 Camera.shakeIfTransformed();
             }
-
         }
     }
 
@@ -185,7 +186,7 @@ public final class Combat {
         int top = Player.y - Player.height - 15;
         int bottom = Player.y + 5;
 
-        for(int i = 0; i < Monsters.count; ++i) {
+        for (int i = 0; i < Monsters.count; ++i) {
             if (Monsters.state[i] != Monsters.STATE_RESPAWN_WAIT && Monsters.x[i] >= left && Monsters.x[i] <= right && Monsters.y[i] >= top && Monsters.y[i] <= bottom) {
                 return i;
             }
@@ -250,22 +251,23 @@ public final class Combat {
                 }
 
                 return true;
-            } else {
-                Ninjas.timer[i] = 0;
-                Ninjas.direction[i] = direction;
-                Ninjas.healthBarTimer[i] = 100;
-                Ninjas.state[i] = Ninjas.STATE_HURT;
-                return false;
             }
-        } else {
-            return true;
+
+            Ninjas.timer[i] = 0;
+            Ninjas.direction[i] = direction;
+            Ninjas.healthBarTimer[i] = 100;
+            Ninjas.state[i] = Ninjas.STATE_HURT;
+            return false;
         }
+
+        return true;
     }
 
     /** Boss lợn rừng bị trúng đòn; hạ thì rơi quyển bí kíp. */
     public static boolean damageBoarBoss(int amount, int direction) {
         if (BoarBoss.state == BoarBoss.STATE_IDLE || BoarBoss.state == BoarBoss.STATE_WALK) {
-            if ((BoarBoss.hp -= amount) <= 0) {
+            BoarBoss.hp -= amount;
+            if (BoarBoss.hp <= 0) {
                 BoarBoss.hp = 0;
                 BoarBoss.timer = -5;
                 BoarBoss.vx = -(direction << 3);
@@ -317,10 +319,8 @@ public final class Combat {
 
     /** Phi tiêu đang bay: cắm vào tường, trúng quái / ninja / boss. */
     public static void updateDarts() {
-        int i;
-        int j;
         int damage;
-        for(i = 0; i < Darts.count; ++i) {
+        for (int i = 0; i < Darts.count; ++i) {
             if (Darts.state[i] == Darts.STATE_FLYING) {
                 Darts.x[i] += Darts.vx[i];
                 Darts.y[i] += Darts.vy[i];
@@ -339,7 +339,7 @@ public final class Combat {
                     }
 
                     if (Darts.vx[i] != 0) {
-                        for(j = 0; j < Monsters.count; ++j) {
+                        for (int j = 0; j < Monsters.count; ++j) {
                             if (Monsters.state[j] != Monsters.STATE_RESPAWN_WAIT && Monsters.state[j] != Monsters.STATE_KNOCKED_OUT && MathUtil.abs(Monsters.x[j] - Darts.x[i]) < Monsters.width[j] && MathUtil.abs(Monsters.y[j] - (Monsters.height[j] >> 1) - Darts.y[i]) < Monsters.height[j]) {
                                 // true: phi tiêu bị ninja gió đỡ bật lại hoặc quái chết, không hiện máu và số sát thương.
                                 boolean skipHitEffect;
@@ -388,7 +388,7 @@ public final class Combat {
                             }
                         }
 
-                        for(j = 0; j < Ninjas.count; ++j) {
+                        for (int j = 0; j < Ninjas.count; ++j) {
                             if (Ninjas.state[j] != Ninjas.STATE_DEAD && Ninjas.state[j] != Ninjas.STATE_KNOCKED_OUT && MathUtil.abs(Ninjas.x[j] - Darts.x[i]) < 20 && MathUtil.abs(Ninjas.y[j] - 15 - Darts.y[i]) < 20) {
                                 if (Darts.powered[i]) {
                                     damageNinja(j, PlayerStats.dartDamage << 1, Ninjas.direction[i]);
@@ -488,8 +488,8 @@ public final class Combat {
     /** Quái bị hạ: cộng kinh nghiệm, rơi tiền / thuốc, tính tiến độ nhiệm vụ, có thể rơi vật phẩm nhiệm vụ. */
     private static void onMonsterKilled(int i) {
         gainExp(MonsterStats.exp[Monsters.type[i]]);
-        int roll;
-        if ((roll = GameState.tick % 20) > 15) {
+        int roll = GameState.tick % 20;
+        if (roll > 15) {
             PotionDrops.spawn(Monsters.x[i], Monsters.y[i], -(Monsters.direction[i] << 3), Monsters.damage[i] << 2, (GameState.tick + 1) % 2);
         } else if (roll == 15) {
             MoneyDrops.spawn(Monsters.x[i], Monsters.y[i], -(Monsters.direction[i] << 2), -4, (Monsters.money[i] << 3) + GameState.tick % 10);
@@ -508,6 +508,5 @@ public final class Combat {
             QuestItem.place(Monsters.x[i], Monsters.y[i]);
             Aura.show(Monsters.x[i], Monsters.y[i] - 28);
         }
-
     }
 }

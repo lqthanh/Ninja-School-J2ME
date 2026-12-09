@@ -45,8 +45,8 @@ public final class Aura {
 
     /** Nhấp nháy: 2 khung hình rồi 1 frame ẩn. */
     public static void draw(Graphics g) {
-        int frame;
-        if (timer != 0 && (frame = timer % 3) < 2) {
+        int frame = timer % 3;
+        if (timer != 0 && frame < 2) {
             g.drawImage(sprites[frame], x, y, Graphics.TOP | Graphics.HCENTER);
         }
     }

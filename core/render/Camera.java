@@ -50,7 +50,6 @@ public final class Camera {
         if (Player.transformed) {
             shakeStep = 0;
         }
-
     }
 
     /** Camera trượt dần tới đích rồi rung (nếu đang rung), giữ trong giới hạn map. */

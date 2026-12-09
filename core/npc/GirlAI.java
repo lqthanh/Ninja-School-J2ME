@@ -42,7 +42,7 @@ public final class GirlAI {
 
             // Quái đầu tiên trong vùng chém (giống findLaunchTarget nhưng tính từ cô gái).
             int target = -1;
-            for(int m = 0; m < Monsters.count; ++m) {
+            for (int m = 0; m < Monsters.count; ++m) {
                 if (Monsters.state[m] != Monsters.STATE_RESPAWN_WAIT && Monsters.x[m] >= left && Monsters.x[m] <= right && Monsters.y[m] >= top && Monsters.y[m] <= bottom) {
                     target = m;
                     break;
@@ -60,7 +60,7 @@ public final class GirlAI {
                 FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, BoarBoss.x, BoarBoss.y - BoarBoss.height, -2);
             }
 
-            for(int i = 0; i < Ninjas.count; ++i) {
+            for (int i = 0; i < Ninjas.count; ++i) {
                 if (Girl.y == Ninjas.y[i] && MathUtil.abs(Girl.x + (Girl.facing << 4) - Ninjas.x[i]) < 24) {
                     Combat.damageNinja(i, damage, -Girl.facing);
                     Blood.spawn(Ninjas.x[i], Ninjas.y[i] - 15, Girl.facing);
@@ -73,8 +73,7 @@ public final class GirlAI {
 
     /** Tìm quái ở gần để cô bé đánh. */
     private static void findTarget() {
-        int i;
-        for(i = 0; i < Monsters.count; ++i) {
+        for (int i = 0; i < Monsters.count; ++i) {
             if (Monsters.state[i] != Monsters.STATE_RESPAWN_WAIT && MathUtil.abs(Monsters.y[i] - Girl.y) < 20 && MathUtil.abs(Monsters.x[i] - Girl.x) < 40) {
                 Girl.facing = Monsters.x[i] > Girl.x ? 1 : -1;
                 Girl.action = PlayerAction.ATTACK;
@@ -85,7 +84,7 @@ public final class GirlAI {
             }
         }
 
-        for(i = 0; i < Ninjas.count; ++i) {
+        for (int i = 0; i < Ninjas.count; ++i) {
             if (Ninjas.state[i] != Ninjas.STATE_DEAD && Ninjas.y[i] == Girl.y && MathUtil.abs(Ninjas.x[i] - Girl.x) < 40) {
                 Girl.facing = Ninjas.x[i] > Girl.x ? 1 : -1;
                 Girl.action = PlayerAction.ATTACK;
@@ -155,7 +154,7 @@ public final class GirlAI {
                             return;
                         }
 
-                        for(int step = 1; step <= 5 && Girl.y + step * 24 < GameMap.pixelHeight && !GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER); ++step) {
+                        for (int step = 1; step <= 5 && Girl.y + step * 24 < GameMap.pixelHeight && !GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.WATER); ++step) {
                             if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y + step * 24, TileFlags.SOLID)) {
                                 Girl.action = PlayerAction.JUMP;
                                 Girl.vx = Girl.facing << 2;
@@ -205,7 +204,7 @@ public final class GirlAI {
                         return;
                     }
 
-                    for(int step = 1; step <= 3; ++step) {
+                    for (int step = 1; step <= 3; ++step) {
                         if (GameMap.hasFlag(Girl.x + Girl.facing * 24, Girl.y - step * 24, TileFlags.SOLID)) {
                             Girl.action = PlayerAction.JUMP;
                             Girl.vx = Girl.facing * 6;
@@ -224,7 +223,7 @@ public final class GirlAI {
 
                         int step = 1;
 
-                        while(true) {
+                        while (true) {
                             if (step > 5) {
                                 return;
                             }
@@ -272,7 +271,6 @@ public final class GirlAI {
                 }
             }
         }
-
     }
 
     /** Cô bé: đi theo / đánh quái / đứng chờ. */
@@ -315,7 +313,8 @@ public final class GirlAI {
                             Girl.x = GameMap.alignToTileX(Girl.x - Girl.halfWidth - 1) + GameMap.TILE_SIZE + Girl.halfWidth;
                         }
 
-                        if ((Girl.x += Girl.vx) < 0) {
+                        Girl.x += Girl.vx;
+                        if (Girl.x < 0) {
                             Girl.x = 0;
                         }
 
@@ -368,7 +367,8 @@ public final class GirlAI {
                             Player.vy = -1;
                         }
 
-                        if ((Girl.x += Girl.vx) < 0) {
+                        Girl.x += Girl.vx;
+                        if (Girl.x < 0) {
                             Girl.x = 0;
                         }
 
@@ -408,7 +408,8 @@ public final class GirlAI {
                         }
 
                         Girl.slashEffect = -1;
-                        if ((Girl.x += Girl.vx) < 0) {
+                        Girl.x += Girl.vx;
+                        if (Girl.x < 0) {
                             Girl.x = 0;
                         }
 
@@ -450,7 +451,8 @@ public final class GirlAI {
                         if (GameMap.hasFlag(Girl.x, Girl.y, TileFlags.WATER) && GameMap.hasFlag(Girl.x, Girl.y + 24, TileFlags.DEEP_WATER) && Girl.y % GameMap.TILE_SIZE > 8) {
                             WaterSplash.spawn(Girl.x, GameMap.alignToTileY(Girl.y) + 8);
                             Girl.action = PlayerAction.JUMP;
-                            Girl.vx = (Girl.facing = Player.x > Girl.x ? 1 : -1) << 2;
+                            Girl.facing = Player.x > Girl.x ? 1 : -1;
+                            Girl.vx = Girl.facing << 2;
                             Girl.vy = -11;
                         }
 

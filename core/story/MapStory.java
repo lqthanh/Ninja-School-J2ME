@@ -50,15 +50,12 @@ public final class MapStory {
             QuestState.current = Quest.NONE;
             Player.x = 984;
             Player.y = 408;
-        } else {
-            if (map == MapId.FINAL_BOSS && !Story.sakuraFound) {
-                Girl.following = false;
-                Girl.x = 599;
-                Girl.y = 264;
-                Girl.facing = Facing.LEFT;
-                Girl.mapId = MapId.FINAL_BOSS;
-            }
-
+        } else if (map == MapId.FINAL_BOSS && !Story.sakuraFound) {
+            Girl.following = false;
+            Girl.x = 599;
+            Girl.y = 264;
+            Girl.facing = Facing.LEFT;
+            Girl.mapId = MapId.FINAL_BOSS;
         }
     }
 
@@ -75,7 +72,6 @@ public final class MapStory {
             QuestItem.place(72, 240);
         }
 
-        int i;
         if (map == MapId.URA_BAMBOO_FOREST && Story.prologueActive) {
             Story.prologueNoRespawn = true;
             Skills.lightness = true;
@@ -108,7 +104,7 @@ public final class MapStory {
             Player.x = 864;
             Player.y = 336;
 
-            for(i = 0; i < 19; ++i) {
+            for (int i = 0; i < 19; ++i) {
                 WorldMap.visited[i] = false;
             }
 
@@ -138,16 +134,15 @@ public final class MapStory {
         }
 
         if (map == MapId.RIVER_MONSTER && Story.riverMonsterDefeated) {
-            for(i = 0; i <= 6; ++i) {
+            for (int i = 0; i <= 6; ++i) {
                 GameMap.clearFlags(24, i);
             }
         }
 
         if (map == MapId.TONIKU_ARENA && Story.tonikuDefeated) {
-            for(i = 0; i <= 11; ++i) {
+            for (int i = 0; i <= 11; ++i) {
                 GameMap.clearFlags(24, i);
             }
         }
-
     }
 }

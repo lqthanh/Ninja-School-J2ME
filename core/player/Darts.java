@@ -32,8 +32,7 @@ public final class Darts {
     private Darts() {
     }
 
-    public static final void init() {
-        int i;
+    public static void init() {
         if (sprites == null) {
             sprites = Effect.createDartFrames();
             Effect.loadDarts(sprites, Skills.dartsLevel2 ? Effect.DART_LEVEL_2 : Effect.DART_LEVEL_1);
@@ -48,17 +47,16 @@ public final class Darts {
         powered = new boolean[count];
         vy = new int[count];
 
-        for(i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             state[i] = STATE_FREE;
         }
-
     }
 
     /** Ném một phi tiêu nếu còn ô trống. */
     public static void spawn(int startX, int startY, int speedX, int speedY, boolean isPowered) {
         int slot = -1;
 
-        for(int i = 0; i < count; ++i) {
+        for (int i = 0; i < count; ++i) {
             if (state[i] == STATE_FREE) {
                 slot = i;
                 break;

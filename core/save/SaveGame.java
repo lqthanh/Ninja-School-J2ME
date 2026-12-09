@@ -25,7 +25,11 @@ import core.ui.GuideMarker;
 import core.ui.WorldMap;
 import javax.microedition.lcdui.Image;
 
-/** Ghi / đọc toàn bộ trạng thái game vào RecordStore. */
+/**
+ * Ghi / đọc toàn bộ trạng thái game vào bản ghi "ninjasave": mảng 500 số int (mỗi số 4 byte,
+ * byte cao trước), các trường lần lượt theo thứ tự trong {@link #save()}; {@link #load()} đọc
+ * lại đúng thứ tự đó.
+ */
 public final class SaveGame {
     private SaveGame() {
     }
@@ -35,45 +39,27 @@ public final class SaveGame {
         int[] data = new int[500];
         int index = 0;
         PlayTime.checkpoint();
-        ++index;
-        data[0] = PlayTime.savedSeconds;
-        ++index;
-        data[1] = GameMap.id;
-        ++index;
-        data[2] = GameState.tick;
-        ++index;
-        data[3] = Story.prologueActive ? 1 : 0;
-        ++index;
-        data[4] = Inventory.money;
-        ++index;
-        data[5] = Classmates.stayPut ? 1 : 0;
-        ++index;
-        data[6] = Story.riverMonsterDefeated ? 1 : 0;
-        ++index;
-        data[7] = Story.tonikuDefeated ? 1 : 0;
-        ++index;
-        data[8] = Story.sakuraFound ? 1 : 0;
-        ++index;
-        data[9] = Girl.following ? 1 : 0;
-        ++index;
-        data[10] = Girl.unusedSaveSlot;
-        ++index;
-        data[11] = Girl.mapId;
-        ++index;
-        data[12] = Player.motorbike;
-        ++index;
-        data[13] = Inventory.swordLevel;
-        ++index;
-        data[14] = Skills.dartsLevel2 ? 1 : 0;
+        data[index++] = PlayTime.savedSeconds;
+        data[index++] = GameMap.id;
+        data[index++] = GameState.tick;
+        data[index++] = Story.prologueActive ? 1 : 0;
+        data[index++] = Inventory.money;
+        data[index++] = Classmates.stayPut ? 1 : 0;
+        data[index++] = Story.riverMonsterDefeated ? 1 : 0;
+        data[index++] = Story.tonikuDefeated ? 1 : 0;
+        data[index++] = Story.sakuraFound ? 1 : 0;
+        data[index++] = Girl.following ? 1 : 0;
+        data[index++] = Girl.unusedSaveSlot;
+        data[index++] = Girl.mapId;
+        data[index++] = Player.motorbike;
+        data[index++] = Inventory.swordLevel;
+        data[index++] = Skills.dartsLevel2 ? 1 : 0;
 
-        int i;
-        for(i = 0; i < WorldMap.visited.length; ++i) {
+        for (int i = 0; i < WorldMap.visited.length; ++i) {
             data[index++] = WorldMap.visited[i] ? 1 : 0;
         }
 
-        for(i = 0; i < Inventory.potionCounts.length; ++i) {
-            data[index++] = Inventory.potionCounts[i];
-        }
+        index = putInts(data, index, Inventory.potionCounts);
 
         data[index++] = Skills.lightness ? 1 : 0;
         data[index++] = Skills.doubleJump ? 1 : 0;
@@ -195,89 +181,47 @@ public final class SaveGame {
         data[index++] = FinalBoss.state;
         data[index++] = Motorbikes.count;
         if (Motorbikes.count > 0) {
-            for(i = 0; i < Motorbikes.falling.length; ++i) {
-                data[index++] = Motorbikes.falling[i];
-            }
-
-            for(i = 0; i < Motorbikes.facing.length; ++i) {
-                data[index++] = Motorbikes.facing[i];
-            }
-
-            for(i = 0; i < Motorbikes.frame.length; ++i) {
-                data[index++] = Motorbikes.frame[i];
-            }
-
-            for(i = 0; i < Motorbikes.vy.length; ++i) {
-                data[index++] = Motorbikes.vy[i];
-            }
-
-            for(i = 0; i < Motorbikes.x.length; ++i) {
-                data[index++] = Motorbikes.x[i];
-            }
-
-            for(i = 0; i < Motorbikes.y.length; ++i) {
-                data[index++] = Motorbikes.y[i];
-            }
+            index = putInts(data, index, Motorbikes.falling);
+            index = putInts(data, index, Motorbikes.facing);
+            index = putInts(data, index, Motorbikes.frame);
+            index = putInts(data, index, Motorbikes.vy);
+            index = putInts(data, index, Motorbikes.x);
+            index = putInts(data, index, Motorbikes.y);
         }
 
         data[index++] = Crates.count;
         if (Crates.count > 0) {
             data[index++] = Player.crate;
             if (Crates.state != null) {
-                for(i = 0; i < Crates.state.length; ++i) {
-                    data[index++] = Crates.state[i];
-                }
+                index = putInts(data, index, Crates.state);
             }
 
             if (Crates.driftVx != null) {
-                for(i = 0; i < Crates.driftVx.length; ++i) {
-                    data[index++] = Crates.driftVx[i];
-                }
+                index = putInts(data, index, Crates.driftVx);
             }
 
             if (Crates.bobDirection != null) {
-                for(i = 0; i < Crates.bobDirection.length; ++i) {
-                    data[index++] = Crates.bobDirection[i];
-                }
+                index = putInts(data, index, Crates.bobDirection);
             }
 
             if (Crates.vx != null) {
-                for(i = 0; i < Crates.vx.length; ++i) {
-                    data[index++] = Crates.vx[i];
-                }
+                index = putInts(data, index, Crates.vx);
             }
 
             if (Crates.vy != null) {
-                for(i = 0; i < Crates.vy.length; ++i) {
-                    data[index++] = Crates.vy[i];
-                }
+                index = putInts(data, index, Crates.vy);
             }
 
             if (Crates.x != null) {
-                for(i = 0; i < Crates.x.length; ++i) {
-                    data[index++] = Crates.x[i];
-                }
+                index = putInts(data, index, Crates.x);
             }
 
             if (Crates.y != null) {
-                for(i = 0; i < Crates.y.length; ++i) {
-                    data[index++] = Crates.y[i];
-                }
+                index = putInts(data, index, Crates.y);
             }
         }
 
-        int[] ints = data;
-        int length;
-        byte[] bytes = new byte[(length = data.length) << 2];
-
-        for(int j = 0; j < length; ++j) {
-            bytes[j << 2] = (byte)(ints[j] >> 24);
-            bytes[(j << 2) + 1] = (byte)(ints[j] >>> 16);
-            bytes[(j << 2) + 2] = (byte)(ints[j] >>> 8);
-            bytes[(j << 2) + 3] = (byte)ints[j];
-        }
-
-        Save.saveRecord("ninjasave", bytes);
+        Save.saveRecord("ninjasave", intsToBytes(data));
         Save.markSaved();
     }
 
@@ -285,45 +229,27 @@ public final class SaveGame {
     public static void load() {
         int[] data = bytesToInts(Save.loadRecord("ninjasave"));
         int index = 0;
-        ++index;
-        PlayTime.savedSeconds = data[0];
-        ++index;
-        GameMap.id = data[1];
-        ++index;
-        GameState.tick = data[2];
-        ++index;
-        Story.prologueActive = data[3] == 1;
-        ++index;
-        Inventory.money = data[4];
-        ++index;
-        Classmates.stayPut = data[5] == 1;
-        ++index;
-        Story.riverMonsterDefeated = data[6] == 1;
-        ++index;
-        Story.tonikuDefeated = data[7] == 1;
-        ++index;
-        Story.sakuraFound = data[8] == 1;
-        ++index;
-        Girl.following = data[9] == 1;
-        ++index;
-        Girl.unusedSaveSlot = data[10];
-        ++index;
-        Girl.mapId = data[11];
-        ++index;
-        Player.motorbike = data[12];
-        ++index;
-        Inventory.swordLevel = data[13];
-        ++index;
-        Skills.dartsLevel2 = data[14] == 1;
+        PlayTime.savedSeconds = data[index++];
+        GameMap.id = data[index++];
+        GameState.tick = data[index++];
+        Story.prologueActive = data[index++] == 1;
+        Inventory.money = data[index++];
+        Classmates.stayPut = data[index++] == 1;
+        Story.riverMonsterDefeated = data[index++] == 1;
+        Story.tonikuDefeated = data[index++] == 1;
+        Story.sakuraFound = data[index++] == 1;
+        Girl.following = data[index++] == 1;
+        Girl.unusedSaveSlot = data[index++];
+        Girl.mapId = data[index++];
+        Player.motorbike = data[index++];
+        Inventory.swordLevel = data[index++];
+        Skills.dartsLevel2 = data[index++] == 1;
 
-        int i;
-        for(i = 0; i < WorldMap.visited.length; ++i) {
+        for (int i = 0; i < WorldMap.visited.length; ++i) {
             WorldMap.visited[i] = data[index++] == 1;
         }
 
-        for(i = 0; i < Inventory.potionCounts.length; ++i) {
-            Inventory.potionCounts[i] = data[index++];
-        }
+        index = getInts(data, index, Inventory.potionCounts);
 
         Skills.lightness = data[index++] == 1;
         Skills.doubleJump = data[index++] == 1;
@@ -438,7 +364,8 @@ public final class SaveGame {
         Girl.unused5 = data[index++];
         Girl.unused6 = data[index++];
         Girl.unused7 = data[index++];
-        if ((BoarBoss.hp = data[index++]) <= 0) {
+        BoarBoss.hp = data[index++];
+        if (BoarBoss.hp <= 0) {
             BoarBoss.hp = BoarBoss.maxHp;
         }
 
@@ -446,67 +373,32 @@ public final class SaveGame {
         FinalBoss.hp = data[index++];
         RiverMonster.hp = data[index++];
         FinalBoss.state = data[index++];
+        // Xe máy được ghi nhưng không đọc lại (giữ như bản gốc): chỉ bỏ qua phần dữ liệu này.
         int savedMotorbikeCount = data[index++];
         if (savedMotorbikeCount > 0) {
             try {
-                for(i = 0; i < Motorbikes.falling.length; ++i) {
-                    ++index;
-                }
-
-                for(i = 0; i < Motorbikes.facing.length; ++i) {
-                    ++index;
-                }
-
-                for(i = 0; i < Motorbikes.frame.length; ++i) {
-                    ++index;
-                }
-
-                for(i = 0; i < Motorbikes.vy.length; ++i) {
-                    ++index;
-                }
-
-                for(i = 0; i < Motorbikes.x.length; ++i) {
-                    ++index;
-                }
-
-                for(i = 0; i < Motorbikes.y.length; ++i) {
-                    ++index;
-                }
+                index += Motorbikes.falling.length;
+                index += Motorbikes.facing.length;
+                index += Motorbikes.frame.length;
+                index += Motorbikes.vy.length;
+                index += Motorbikes.x.length;
+                index += Motorbikes.y.length;
             } catch (Exception e) {
             }
         }
 
-        if ((Crates.count = data[index++]) > 0) {
+        Crates.count = data[index++];
+        if (Crates.count > 0) {
             Player.crate = data[index++];
 
             try {
-                for(i = 0; i < Crates.state.length; ++i) {
-                    Crates.state[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.driftVx.length; ++i) {
-                    Crates.driftVx[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.bobDirection.length; ++i) {
-                    Crates.bobDirection[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.vx.length; ++i) {
-                    Crates.vx[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.vy.length; ++i) {
-                    Crates.vy[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.x.length; ++i) {
-                    Crates.x[i] = data[index++];
-                }
-
-                for(i = 0; i < Crates.y.length; ++i) {
-                    Crates.y[i] = data[index++];
-                }
+                index = getInts(data, index, Crates.state);
+                index = getInts(data, index, Crates.driftVx);
+                index = getInts(data, index, Crates.bobDirection);
+                index = getInts(data, index, Crates.vx);
+                index = getInts(data, index, Crates.vy);
+                index = getInts(data, index, Crates.x);
+                index = getInts(data, index, Crates.y);
             } catch (Exception e) {
             }
         }
@@ -525,20 +417,49 @@ public final class SaveGame {
                 HeroSprites.transformHeads[3] = HeroSprites.transformHeads[0];
             }
 
-            for(i = 0; i < 4; ++i) {
+            for (int i = 0; i < 4; ++i) {
                 Image swap = HeroSprites.heads[i];
                 HeroSprites.heads[i] = HeroSprites.transformHeads[i];
                 HeroSprites.transformHeads[i] = swap;
             }
         }
-
     }
 
-    /** Ghép mảng byte (mỗi số 4 byte) thành mảng int. */
+    /** Ghi các phần tử của {@code values} vào {@code data} từ vị trí {@code index}; trả về vị trí kế tiếp. */
+    private static int putInts(int[] data, int index, int[] values) {
+        for (int i = 0; i < values.length; ++i) {
+            data[index++] = values[i];
+        }
+        return index;
+    }
+
+    /** Đọc {@code values.length} số từ {@code data} từ vị trí {@code index}; trả về vị trí kế tiếp. */
+    private static int getInts(int[] data, int index, int[] values) {
+        for (int i = 0; i < values.length; ++i) {
+            values[i] = data[index++];
+        }
+        return index;
+    }
+
+    /** Tách mảng int thành mảng byte (mỗi số 4 byte, byte cao trước). */
+    public static byte[] intsToBytes(int[] ints) {
+        byte[] bytes = new byte[ints.length << 2];
+
+        for (int i = 0; i < ints.length; ++i) {
+            bytes[i << 2] = (byte) (ints[i] >> 24);
+            bytes[(i << 2) + 1] = (byte) (ints[i] >>> 16);
+            bytes[(i << 2) + 2] = (byte) (ints[i] >>> 8);
+            bytes[(i << 2) + 3] = (byte) ints[i];
+        }
+
+        return bytes;
+    }
+
+    /** Ghép mảng byte (mỗi số 4 byte, byte cao trước) thành mảng int. */
     public static int[] bytesToInts(byte[] bytes) {
         int[] ints = new int[bytes.length >> 2];
 
-        for(int i = 0; i < ints.length; ++i) {
+        for (int i = 0; i < ints.length; ++i) {
             ints[i] = (bytes[i << 2] << 24) + ((bytes[(i << 2) + 1] & 255) << 16) + ((bytes[(i << 2) + 2] & 255) << 8) + (bytes[(i << 2) + 3] & 255);
         }
 

@@ -208,7 +208,8 @@ public final class WorldMap {
 
         boolean moved = false;
         if (Input.held[Input.KEY_UP]) {
-            if ((cursorY -= CURSOR_SPEED) < -20) {
+            cursorY -= CURSOR_SPEED;
+            if (cursorY < -20) {
                 cursorY = -20;
             }
 
@@ -216,7 +217,8 @@ public final class WorldMap {
         }
 
         if (Input.held[Input.KEY_DOWN]) {
-            if ((cursorY += CURSOR_SPEED) > IMAGE_SIZE - 1) {
+            cursorY += CURSOR_SPEED;
+            if (cursorY > IMAGE_SIZE - 1) {
                 cursorY = IMAGE_SIZE - 1;
             }
 
@@ -224,7 +226,8 @@ public final class WorldMap {
         }
 
         if (Input.held[Input.KEY_LEFT]) {
-            if ((cursorX -= CURSOR_SPEED) < -20) {
+            cursorX -= CURSOR_SPEED;
+            if (cursorX < -20) {
                 cursorX = -20;
             }
 
@@ -232,7 +235,8 @@ public final class WorldMap {
         }
 
         if (Input.held[Input.KEY_RIGHT]) {
-            if ((cursorX += CURSOR_SPEED) > IMAGE_SIZE - 1) {
+            cursorX += CURSOR_SPEED;
+            if (cursorX > IMAGE_SIZE - 1) {
                 cursorX = IMAGE_SIZE - 1;
             }
 

@@ -44,7 +44,8 @@ public final class Dust {
 
             x = new int[2];
             y = new int[2];
-            (frame = new int[2])[0] = frame[1] = FREE;
+            frame = new int[2];
+            frame[0] = frame[1] = FREE;
         }
     }
 

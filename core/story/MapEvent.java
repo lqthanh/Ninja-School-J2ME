@@ -125,6 +125,5 @@ public final class MapEvent {
             Display.getDisplay(App.midlet).setCurrent(App.canvas);
             current = 0;
         }
-
     }
 }
