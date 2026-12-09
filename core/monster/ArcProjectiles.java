@@ -81,13 +81,32 @@ public final class ArcProjectiles {
                     state[i] = FREE;
                 }
 
-                if (abs(playerX - x[i]) < halfWidth && abs(playerY - halfHeight - y[i]) < halfHeight) {
-                    hitDamage = damage[i];
-                    hitDirection = x[i] < playerX ? 1 : -1;
-                    state[i] = HIT;
+                if (collide(i, playerX, playerY, halfWidth, halfHeight)) {
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    /** Như phần va chạm của {@link #update} nhưng không di chuyển đạn (dùng cho đồng đội, co-op). */
+    public static boolean hitTest(int playerX, int playerY, int halfWidth, int halfHeight) {
+        for (int i = 0; i < count; ++i) {
+            if (state[i] != FREE && collide(i, playerX, playerY, halfWidth, halfHeight)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean collide(int i, int playerX, int playerY, int halfWidth, int halfHeight) {
+        if (abs(playerX - x[i]) < halfWidth && abs(playerY - halfHeight - y[i]) < halfHeight) {
+            hitDamage = damage[i];
+            hitDirection = x[i] < playerX ? 1 : -1;
+            state[i] = HIT;
+            return true;
         }
 
         return false;

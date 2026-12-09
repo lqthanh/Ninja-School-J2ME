@@ -41,11 +41,7 @@ public final class QuestItem {
     public static void update() {
         if (state != 0) {
             if (state == 1) {
-                if (MathUtil.abs(Player.y - (Player.height >> 1) - (y - 7)) < 10 && MathUtil.abs(Player.x - x) < 10) {
-                    state = 2;
-                    QuestState.itemFound = true;
-                    Notice.show("đã lấy được bí kíp");
-                }
+                pickUp();
             } else {
                 ++state;
                 y -= 3;
@@ -53,6 +49,18 @@ public final class QuestItem {
                     state = 0;
                 }
             }
+        }
+    }
+
+    /**
+     * Nhân vật đang được nạp nhặt bí kíp nếu chạm vào. Co-op gọi thêm cho từng đồng đội sau
+     * {@link #update}.
+     */
+    public static void pickUp() {
+        if (state == 1 && MathUtil.abs(Player.y - (Player.height >> 1) - (y - 7)) < 10 && MathUtil.abs(Player.x - x) < 10) {
+            state = 2;
+            QuestState.itemFound = true;
+            Notice.show("đã lấy được bí kíp");
         }
     }
 }

@@ -17,6 +17,11 @@ public final class Projectiles {
     /** Loại đạn 0..2 chém bật lại được. */
     public static final int DEFLECTABLE_TYPES = 3;
 
+    /** Kết quả va chạm của một viên đạn với nhân vật. */
+    private static final int MISS = 0;
+    private static final int HIT = 1;
+    private static final int DEFLECTED = 2;
+
     /** Loại đạn ({@link #type}), cũng là chỉ số ảnh trong Effect: mũi tên. */
     public static final int TYPE_ARROW = 0;
     /** Kunai. */
@@ -96,17 +101,9 @@ public final class Projectiles {
             if (state[i] == ACTIVE) {
                 x[i] += vx[i];
                 if (x[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight) {
-                    if (abs(playerX - x[i]) < halfWidth && abs(playerY - halfHeight - y[i]) < halfHeight) {
-                        if (slashing && type[i] < DEFLECTABLE_TYPES) {
-                            vx[i] = -vx[i];
-                            x[i] += vx[i];
-                            return false;
-                        }
-
-                        hitDamage = damage[i];
-                        hitDirection = x[i] < playerX ? 1 : -1;
-                        state[i] = FREE;
-                        return true;
+                    int result = collide(i, playerX, playerY, halfWidth, halfHeight, slashing);
+                    if (result != MISS) {
+                        return result == HIT;
                     }
                 } else {
                     // Ra khỏi màn hình thì biến mất.
@@ -116,6 +113,41 @@ public final class Projectiles {
         }
 
         return false;
+    }
+
+    /**
+     * Như phần va chạm của {@link #update} nhưng không di chuyển đạn: dùng cho đồng đội (co-op)
+     * sau khi đạn đã được cập nhật trong frame.
+     */
+    public static boolean hitTest(int playerX, int playerY, int halfWidth, int halfHeight, boolean slashing) {
+        for (int i = 0; i < count; ++i) {
+            if (state[i] == ACTIVE) {
+                int result = collide(i, playerX, playerY, halfWidth, halfHeight, slashing);
+                if (result != MISS) {
+                    return result == HIT;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Va chạm của đạn i với nhân vật: trượt, trúng (đạn biến mất) hoặc bị chém bật lại. */
+    private static int collide(int i, int playerX, int playerY, int halfWidth, int halfHeight, boolean slashing) {
+        if (abs(playerX - x[i]) >= halfWidth || abs(playerY - halfHeight - y[i]) >= halfHeight) {
+            return MISS;
+        }
+
+        if (slashing && type[i] < DEFLECTABLE_TYPES) {
+            vx[i] = -vx[i];
+            x[i] += vx[i];
+            return DEFLECTED;
+        }
+
+        hitDamage = damage[i];
+        hitDirection = x[i] < playerX ? 1 : -1;
+        state[i] = FREE;
+        return HIT;
     }
 
     public static void draw(Graphics g) {

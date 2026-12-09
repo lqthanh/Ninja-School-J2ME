@@ -87,15 +87,8 @@ public final class PotionDrops {
 
         for (int i = 0; i < count; ++i) {
             if (age[i] != FREE) {
-                if (abs(playerY - (playerHeight >> 1) - (y[i] - 7)) < 10 && abs(playerX - x[i]) < 10) {
-                    if (kind[i] == Item.POTION_HP) {
-                        PlayerStats.restoreHp(amount[i]);
-                        FloatingText.spawn("+" + amount[i], FontGraph.SMALL_RED, x[i], y[i] - 15, -1);
-                    } else {
-                        PlayerStats.restoreMp(amount[i]);
-                        FloatingText.spawn("+" + amount[i], FontGraph.SMALL_GREEN, x[i], y[i] - 15, -1);
-                    }
-
+                if (touches(i, playerX, playerY, playerHeight)) {
+                    collect(i);
                     picked = true;
                     age[i] = PICKED;
                 }
@@ -136,6 +129,37 @@ public final class PotionDrops {
         }
 
         return picked;
+    }
+
+    /**
+     * Giống {@link MoneyDrops#pickUp}: đồng đội (co-op) nhặt bình đang chạm vào, hồi cho nhân
+     * vật đang được nạp; gọi sau {@link #update}.
+     */
+    public static boolean pickUp(int playerX, int playerY, int playerHeight) {
+        boolean picked = false;
+        for (int i = 0; i < count; ++i) {
+            if (age[i] != FREE && touches(i, playerX, playerY, playerHeight)) {
+                collect(i);
+                picked = true;
+                age[i] = FREE;
+            }
+        }
+
+        return picked;
+    }
+
+    private static boolean touches(int i, int playerX, int playerY, int playerHeight) {
+        return abs(playerY - (playerHeight >> 1) - (y[i] - 7)) < 10 && abs(playerX - x[i]) < 10;
+    }
+
+    private static void collect(int i) {
+        if (kind[i] == Item.POTION_HP) {
+            PlayerStats.restoreHp(amount[i]);
+            FloatingText.spawn("+" + amount[i], FontGraph.SMALL_RED, x[i], y[i] - 15, -1);
+        } else {
+            PlayerStats.restoreMp(amount[i]);
+            FloatingText.spawn("+" + amount[i], FontGraph.SMALL_GREEN, x[i], y[i] - 15, -1);
+        }
     }
 
     public static void draw(Graphics g, int cameraX, int cameraY) {

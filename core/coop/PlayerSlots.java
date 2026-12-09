@@ -2,8 +2,10 @@ package core.coop;
 
 import core.input.Input;
 import core.player.Player;
+import core.player.PlayerAction;
 import core.player.PlayerStats;
 import core.render.HeroSprites;
+import core.util.MathUtil;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -160,6 +162,40 @@ public final class PlayerSlots {
         }
 
         current = slot;
+    }
+
+    /**
+     * Nạp nhân vật mà kẻ địch / cô gái ở (x, y) nhắm tới: người gần nhất trong số người quái nhìn
+     * thấy được (còn sống, không ẩn thân, không độn thổ); không có ai như vậy thì người còn sống gần
+     * nhất; không còn ai sống thì giữ nhân vật đang nạp.
+     */
+    public static void selectTarget(int x, int y) {
+        storeCurrent();
+        int best = -1;
+        int bestDistance = 0;
+        boolean bestVisible = false;
+        for (int slot = 0; slot < count; ++slot) {
+            if (!isAlive(slot)) {
+                continue;
+            }
+
+            boolean visible = !hidden[slot] && action[slot] != PlayerAction.BURROWED;
+            int distance = MathUtil.abs(PlayerSlots.x[slot] - x) + MathUtil.abs(PlayerSlots.y[slot] - y);
+            if (best == -1 || (visible && !bestVisible) || (visible == bestVisible && distance < bestDistance)) {
+                best = slot;
+                bestDistance = distance;
+                bestVisible = visible;
+            }
+        }
+
+        if (best != -1) {
+            select(best);
+        }
+    }
+
+    /** Nhân vật {@code slot} còn sống (theo mảng; gọi {@link #storeCurrent()} trước nếu cần). */
+    public static boolean isAlive(int slot) {
+        return action[slot] != PlayerAction.DEAD;
     }
 
     /** Nhân vật đang được nạp vừa đổi ảnh đầu (biến hình / hết biến hình / nhấp nháy). */

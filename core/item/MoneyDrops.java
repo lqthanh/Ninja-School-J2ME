@@ -88,11 +88,10 @@ public final class MoneyDrops {
 
         for (int i = 0; i < count; ++i) {
             if (age[i] != FREE) {
-                if (abs(playerY - (playerHeight >> 1) - (y[i] - 7)) < 10 && abs(playerX - x[i]) < 10) {
-                    Inventory.money += value[i];
+                if (touches(i, playerX, playerY, playerHeight)) {
+                    collect(i);
                     picked = true;
                     age[i] = PICKED;
-                    FloatingText.spawn("+" + value[i], FontGraph.SMALL_YELLOW, x[i], y[i] - 15, -1);
                 }
 
                 x[i] += vx[i];
@@ -144,6 +143,33 @@ public final class MoneyDrops {
                 vy[i] = 0;
             }
         }
+    }
+
+    /**
+     * Đồng đội (co-op) đứng tại (playerX, playerY) nhặt tiền đang chạm vào, không cập nhật
+     * chuyển động; gọi sau {@link #update} với nhân vật của đồng đội đang được nạp.
+     * Trả về true nếu có nhặt.
+     */
+    public static boolean pickUp(int playerX, int playerY, int playerHeight) {
+        boolean picked = false;
+        for (int i = 0; i < count; ++i) {
+            if (age[i] != FREE && touches(i, playerX, playerY, playerHeight)) {
+                collect(i);
+                picked = true;
+                age[i] = FREE;
+            }
+        }
+
+        return picked;
+    }
+
+    private static boolean touches(int i, int playerX, int playerY, int playerHeight) {
+        return abs(playerY - (playerHeight >> 1) - (y[i] - 7)) < 10 && abs(playerX - x[i]) < 10;
+    }
+
+    private static void collect(int i) {
+        Inventory.money += value[i];
+        FloatingText.spawn("+" + value[i], FontGraph.SMALL_YELLOW, x[i], y[i] - 15, -1);
     }
 
     public static void draw(Graphics g, int cameraX, int cameraY) {

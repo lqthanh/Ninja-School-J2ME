@@ -2,6 +2,8 @@ package core.monster;
 
 import core.app.GameState;
 import core.combat.Combat;
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.fx.WaterSplash;
 import core.map.GameMap;
 import core.map.TileFlags;
@@ -50,6 +52,10 @@ public final class MonsterAI {
     /** Cập nhật mọi quái trên map theo trạng thái và loại quái. */
     public static void update() {
         for (int i = 0; i < Monsters.count; ++i) {
+            if (Coop.active) {
+                PlayerSlots.selectTarget(Monsters.x[i], Monsters.y[i]);
+            }
+
             if (Monsters.attackCooldown[i] <= 30) {
                 Monsters.attackCooldown[i]++;
             }
@@ -84,6 +90,10 @@ public final class MonsterAI {
                 case Monsters.STATE_LAUNCHED:
                     updateLaunched(i);
             }
+        }
+
+        if (Coop.active) {
+            PlayerSlots.select(Coop.LOCAL);
         }
     }
 

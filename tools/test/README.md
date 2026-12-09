@@ -90,12 +90,16 @@ và `PlayerStats.*` cho chắc chắn mới nhất.
 |---|---|
 | `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm của người khác không mở menu; tắt co-op quay về chơi đơn |
 | `view` | `transform_edit.sav`: vẽ đồng đội kèm số thứ tự, mỗi người một bộ ảnh đầu (người 2 hết biến hình, nhân vật của máy vẫn biến hình), thanh HP / MP đồng đội ở góc trên bên phải |
+| `target` | `transform_edit.sav`: đồng đội nhặt tiền / bình thuốc (hồi cho người nhặt), bị đạn thẳng / đạn vòng cung bắn trúng, cô gái đi theo người gần nhất (chơi đơn lại thì quay về nhân vật của máy), cóc xanh ở map 4 đánh đồng đội đứng cạnh nó; chọn mục tiêu bỏ qua người ẩn thân và người đã chết |
 
 ```bash
 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots
 ```
 
 Mỗi bước co-op còn phải chạy lại toàn bộ `regression/` và `save/` (chơi đơn) và cho kết quả giống hệt bản trước.
+
+Giới hạn của giai đoạn chạy trên một máy (chỉ có camera của nhân vật slot 0): đạn thẳng ra khỏi camera này thì
+biến mất, cô gái đi theo đồng đội ở ngoài camera thì xuất hiện ở mép camera (như khi đi theo nhân vật trong bản gốc).
 
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 

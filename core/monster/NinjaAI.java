@@ -2,6 +2,8 @@ package core.monster;
 
 import core.app.GameState;
 import core.combat.Combat;
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.map.GameMap;
 import core.player.Player;
 import core.render.Camera;
@@ -63,6 +65,10 @@ public final class NinjaAI {
     /** Cập nhật mọi ninja trên map theo trạng thái. */
     public static void update() {
         for (int i = 0; i < Ninjas.count; ++i) {
+            if (Coop.active) {
+                PlayerSlots.selectTarget(Ninjas.x[i], Ninjas.y[i]);
+            }
+
             if (Ninjas.healthBarTimer[i] > 0) {
                 Ninjas.healthBarTimer[i]--;
             }
@@ -128,6 +134,10 @@ public final class NinjaAI {
 
             Ninjas.bodyX[i] = Ninjas.x[i];
             Ninjas.bodyY[i] = Ninjas.y[i] - 9 + Ninjas.bob[i] + NinjaStats.bodyOffsetY[Ninjas.type[i]][Ninjas.bodyFrame[i]];
+        }
+
+        if (Coop.active) {
+            PlayerSlots.select(Coop.LOCAL);
         }
     }
 

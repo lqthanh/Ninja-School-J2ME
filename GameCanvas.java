@@ -337,23 +337,35 @@ public final class GameCanvas extends Canvas implements Runnable {
             Combat.damagePlayer(ArcProjectiles.hitDamage, ArcProjectiles.hitDirection);
         }
 
+        if (Coop.active) {
+            Coop.hitTeammates();
+        }
+
         GuideMarker.update();
         if (Coop.active) {
             Coop.updatePlayers();
         } else {
             PlayerController.update();
         }
-        GirlAI.update();
+        if (Coop.active) {
+            Coop.updateGirl();
+        } else {
+            GirlAI.update();
+        }
         ClassmateAI.update();
         Dog.update();
 
         MonsterAI.update();
         NinjaAI.update();
-        BossAI.updateBoarBoss();
-        BossAI.updateRiverMonster();
-        BossAI.updateFinalBoss();
-        if (Toniku.active) {
-            ClassmateAI.updateTonikuFight();
+        if (Coop.active) {
+            Coop.updateBosses();
+        } else {
+            BossAI.updateBoarBoss();
+            BossAI.updateRiverMonster();
+            BossAI.updateFinalBoss();
+            if (Toniku.active) {
+                ClassmateAI.updateTonikuFight();
+            }
         }
 
         if (MoneyDrops.update(Player.x, Player.y, Player.height)) {
@@ -365,6 +377,9 @@ public final class GameCanvas extends Canvas implements Runnable {
         }
 
         QuestItem.update();
+        if (Coop.active) {
+            Coop.pickUpItems();
+        }
         Notice.update();
     }
 
