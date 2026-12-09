@@ -91,6 +91,7 @@ và `PlayerStats.*` cho chắc chắn mới nhất.
 | `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm của người khác không mở menu; tắt co-op quay về chơi đơn |
 | `view` | `transform_edit.sav`: vẽ đồng đội kèm số thứ tự, mỗi người một bộ ảnh đầu (người 2 hết biến hình, nhân vật của máy vẫn biến hình), thanh HP / MP đồng đội ở góc trên bên phải |
 | `target` | `transform_edit.sav`: đồng đội nhặt tiền / bình thuốc (hồi cho người nhặt), bị đạn thẳng / đạn vòng cung bắn trúng, cô gái đi theo người gần nhất (chơi đơn lại thì quay về nhân vật của máy), cóc xanh ở map 4 đánh đồng đội đứng cạnh nó; chọn mục tiêu bỏ qua người ẩn thân và người đã chết |
+| `death` | `transform_edit.sav` (điểm hồi sinh của save này là 0, 0): một người chết thì chờ riêng 15 giây (375 frame tính từ lúc HP về 0, số giây hiện ở thanh đồng đội) rồi hồi sinh ở điểm đầu map với 1/3 HP / MP, không bị trừ EXP; nhân vật của máy chết thì camera theo đồng đội còn sống (phím trái / phải đổi người), giữa màn hình hiện "hồi sinh sau N"; cả đội cùng chết thì chạy luồng trọng thương của bản gốc một lần (EXP giảm một nửa một lần, mọi người về điểm đầu map với 1/3 HP); lên cấp thì người sống hồi đầy, người chết hồi sinh với đầy HP / MP; bắt đầu cutscene thì người chết hồi sinh ngay |
 
 ```bash
 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots

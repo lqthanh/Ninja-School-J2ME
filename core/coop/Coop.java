@@ -1,6 +1,7 @@
 package core.coop;
 
 import core.combat.Combat;
+import core.input.Input;
 import core.item.MoneyDrops;
 import core.item.PotionDrops;
 import core.monster.ArcProjectiles;
@@ -18,7 +19,10 @@ import core.player.Player;
 import core.player.PlayerAction;
 import core.player.PlayerController;
 import core.player.PlayerInput;
+import core.player.PlayerStats;
 import core.quest.QuestItem;
+import core.render.Camera;
+import core.render.Viewport;
 import core.ui.Hud;
 
 /**
@@ -33,8 +37,13 @@ public final class Coop {
     /** Slot của nhân vật do máy này điều khiển. */
     public static final int LOCAL = 0;
 
+    /** Thời gian chờ hồi sinh: 15 giây (25 frame / giây, frame 40 ms). */
+    public static final int RESPAWN_TICKS = 375;
+
     /** Đang chơi nhiều người. */
     public static boolean active;
+    /** Đồng đội camera đang theo dõi khi nhân vật của máy chờ hồi sinh. */
+    public static int spectated;
 
     private Coop() {
     }
@@ -61,21 +70,179 @@ public final class Coop {
         }
 
         PlayerSlots.select(LOCAL);
-        PlayerInput.update();
+        if (PlayerSlots.waiting[LOCAL]) {
+            updateSpectateInput();
+        } else {
+            PlayerInput.update();
+        }
     }
 
-    /** Thay {@link PlayerController#update()}: cập nhật từng nhân vật. */
+    /** Thay {@link PlayerController#update()}: cập nhật từng nhân vật và bộ đếm hồi sinh. */
     public static void updatePlayers() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             if (slot != LOCAL) {
-                PlayerSlots.select(slot);
-                PlayerController.update();
+                updatePlayer(slot);
             }
         }
 
-        PlayerSlots.select(LOCAL);
-        PlayerController.update();
+        updatePlayer(LOCAL);
         PlayerSlots.storeCurrent();
+        if (PlayerSlots.waiting[LOCAL]) {
+            followSpectated();
+        }
+    }
+
+    private static void updatePlayer(int slot) {
+        PlayerSlots.select(slot);
+        if (!PlayerSlots.waiting[slot]) {
+            PlayerController.update();
+        }
+
+        if (Player.action != PlayerAction.DEAD) {
+            PlayerSlots.respawnTimer[slot] = 0;
+            return;
+        }
+
+        // Đếm từ frame đầu tiên thấy nhân vật đã chết (HP về 0).
+        if (PlayerSlots.respawnTimer[slot] == 0) {
+            PlayerSlots.respawnTimer[slot] = RESPAWN_TICKS;
+        }
+
+        if (--PlayerSlots.respawnTimer[slot] == 0) {
+            respawnLoaded(false);
+        }
+    }
+
+    // =====================================================================================
+    // Chết riêng, hồi sinh, cả đội cùng chết
+
+    /**
+     * Gọi từ {@code PlayerController.updateDead} khi xác nhân vật đang được nạp rơi khỏi màn hình.
+     * Còn người chưa chết: nhân vật này chờ hồi sinh, trả về true (bỏ qua phần trọng thương của bản
+     * gốc). Cả đội đã chết: trả về false để chạy phần trọng thương của bản gốc, rồi gọi {@link #onWipe()}.
+     */
+    public static boolean onCorpseGone() {
+        PlayerSlots.storeCurrent();
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if (PlayerSlots.isAlive(slot)) {
+                int me = PlayerSlots.current;
+                PlayerSlots.waiting[me] = true;
+                if (me == LOCAL) {
+                    spectated = nextAlive(LOCAL, 1);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sau phần trọng thương của bản gốc (nhân vật đang được nạp đã về điểm đầu map với 1/3 HP / MP,
+     * EXP bị trừ một lần): đưa mọi người còn lại về điểm đầu map với 1/3 HP / MP.
+     */
+    public static void onWipe() {
+        int me = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            PlayerSlots.select(slot);
+            if (slot == me) {
+                PlayerSlots.waiting[slot] = false;
+                PlayerSlots.respawnTimer[slot] = 0;
+            } else {
+                respawnLoaded(false);
+            }
+        }
+
+        PlayerSlots.select(me);
+    }
+
+    /** Gọi khi lên cấp: người còn sống hồi đầy HP / MP, người đang chết hồi sinh với đầy HP / MP. */
+    public static void onLevelUp() {
+        int me = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            PlayerSlots.select(slot);
+            if (Player.action == PlayerAction.DEAD) {
+                respawnLoaded(true);
+            } else {
+                PlayerStats.hp = PlayerStats.maxHp;
+                PlayerStats.mp = PlayerStats.maxMp;
+            }
+        }
+
+        PlayerSlots.select(me);
+    }
+
+    /** Bắt đầu cutscene: người đang chết hồi sinh ngay ở điểm đầu map với 1/3 HP / MP. */
+    public static void reviveDead() {
+        int me = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            PlayerSlots.select(slot);
+            if (Player.action == PlayerAction.DEAD) {
+                respawnLoaded(false);
+            }
+        }
+
+        PlayerSlots.select(me);
+    }
+
+    /** Hồi sinh nhân vật đang được nạp ở điểm đầu map, với đầy HP / MP hoặc 1/3 như bản gốc. */
+    private static void respawnLoaded(boolean full) {
+        Player.x = Player.checkpointX;
+        Player.y = Player.checkpointY;
+        Player.action = PlayerAction.FALL;
+        Player.vx = 0;
+        Player.vy = 0;
+        Player.actionTimer = 0;
+        Player.actionTimer2 = 0;
+        if (full) {
+            PlayerStats.hp = PlayerStats.maxHp;
+            PlayerStats.mp = PlayerStats.maxMp;
+        } else {
+            PlayerStats.revive();
+        }
+
+        PlayerSlots.waiting[PlayerSlots.current] = false;
+        PlayerSlots.respawnTimer[PlayerSlots.current] = 0;
+        Hud.dirty = true;
+    }
+
+    // =====================================================================================
+    // Camera khi nhân vật của máy đang chờ hồi sinh
+
+    /** Phím trái / phải đổi đồng đội đang được camera theo dõi. */
+    private static void updateSpectateInput() {
+        if (Input.pressed[Input.KEY_LEFT]) {
+            spectated = nextAlive(spectated, -1);
+        } else if (Input.pressed[Input.KEY_RIGHT]) {
+            spectated = nextAlive(spectated, 1);
+        }
+
+        Input.clearPressed();
+    }
+
+    private static void followSpectated() {
+        if (!PlayerSlots.isAlive(spectated)) {
+            spectated = nextAlive(spectated, 1);
+        }
+
+        if (Camera.followsPlayer && PlayerSlots.isAlive(spectated)) {
+            Camera.targetX = PlayerSlots.x[spectated] - Viewport.viewCenterX + Camera.leadX * PlayerSlots.facing[spectated];
+            Camera.targetY = PlayerSlots.y[spectated] - Camera.offsetY;
+        }
+    }
+
+    /** Đồng đội còn sống kế tiếp sau {@code from} theo chiều {@code step} (±1); không có thì trả về {@code from}. */
+    private static int nextAlive(int from, int step) {
+        int n = PlayerSlots.count;
+        for (int i = 1; i < n; ++i) {
+            int slot = ((from + step * i) % n + n) % n;
+            if (slot != LOCAL && PlayerSlots.isAlive(slot)) {
+                return slot;
+            }
+        }
+
+        return from;
     }
 
     /** Thay {@link GirlAI#update()}: cô gái đi theo người còn sống gần nhất. */

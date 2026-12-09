@@ -120,10 +120,10 @@ public final class WorldRenderer {
         Aura.draw(g);
         drawGirl(g);
         if (Coop.active) {
-            CoopView.drawTeammates(g);
+            CoopView.drawPlayers(g);
+        } else {
+            HeroSprites.drawPlayer(g);
         }
-
-        HeroSprites.drawPlayer(g);
         if (QuestItem.state != 0) {
             g.drawImage(QuestItem.icon, QuestItem.x, QuestItem.y, Graphics.BOTTOM | Graphics.HCENTER);
         }

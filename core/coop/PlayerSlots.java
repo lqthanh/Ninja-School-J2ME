@@ -74,6 +74,14 @@ public final class PlayerSlots {
      */
     public static boolean[] headsSwapped;
 
+    /**
+     * Số frame còn lại tới lúc hồi sinh, đếm từ lúc HP về 0 ({@link Coop#RESPAWN_TICKS}); 0 nếu còn
+     * sống. Không đổi chỗ khi nạp nhân vật.
+     */
+    public static int[] respawnTimer;
+    /** Xác đã rơi khỏi màn hình: đang chờ hồi sinh, không cập nhật và không vẽ. */
+    public static boolean[] waiting;
+
     /** Phím của từng nhân vật; slot {@link Coop#LOCAL} dùng chính bàn phím của máy. */
     public static boolean[][] held;
     public static boolean[][] pressed;
@@ -124,6 +132,8 @@ public final class PlayerSlots {
         hp = new int[n];
         mp = new int[n];
         headsSwapped = new boolean[n];
+        respawnTimer = new int[n];
+        waiting = new boolean[n];
         held = new boolean[n][];
         pressed = new boolean[n][];
         held[Coop.LOCAL] = Input.deviceHeld;
@@ -143,6 +153,8 @@ public final class PlayerSlots {
         select(Coop.LOCAL);
         count = 0;
         headsSwapped = null;
+        respawnTimer = null;
+        waiting = null;
         held = null;
         pressed = null;
         Input.held = Input.deviceHeld;

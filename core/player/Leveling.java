@@ -1,5 +1,7 @@
 package core.player;
 
+import core.coop.Coop;
+
 /**
  * Cơ chế kinh nghiệm và lên cấp của nhân vật.
  *
@@ -51,6 +53,9 @@ public final class Leveling {
         PlayerStats.maxMp += LevelTable.maxMpGain(newLevel);
         PlayerStats.hp = PlayerStats.maxHp;
         PlayerStats.mp = PlayerStats.maxMp;
+        if (Coop.active) {
+            Coop.onLevelUp();
+        }
     }
 
     private static boolean isMaxLevel() {

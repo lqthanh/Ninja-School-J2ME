@@ -2,6 +2,7 @@ package core.story;
 
 import assets.FontGraph;
 import core.app.MapLoader;
+import core.coop.Coop;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -162,6 +163,9 @@ public final class Cutscene {
         dialogueOpen = false;
         Input.clearHeld();
         Input.clearPressed();
+        if (Coop.active) {
+            Coop.reviveDead();
+        }
     }
 
     /**

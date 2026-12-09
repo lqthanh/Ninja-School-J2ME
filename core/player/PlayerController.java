@@ -4,6 +4,7 @@ import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
 import core.combat.Combat;
+import core.coop.Coop;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -825,6 +826,10 @@ public final class PlayerController {
         Player.y += Player.vy;
         Player.pose = 21;
         if (Player.y >= GameMap.pixelHeight || Player.y > Camera.y + Viewport.viewHeight + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
+            if (Coop.active && Coop.onCorpseGone()) {
+                return;
+            }
+
             Player.x = Player.checkpointX;
             Player.y = Player.checkpointY;
             Player.action = PlayerAction.FALL;
@@ -845,6 +850,9 @@ public final class PlayerController {
 
             MessageBox.show(MessageType.GAME_NOTICE);
             GameState.current = GameState.MESSAGE;
+            if (Coop.active) {
+                Coop.onWipe();
+            }
         }
     }
 
