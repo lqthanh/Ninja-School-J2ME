@@ -1,0 +1,254 @@
+package core.coop;
+
+import core.input.Input;
+import core.player.Player;
+import core.player.PlayerStats;
+
+/**
+ * Trạng thái riêng của từng nhân vật khi chơi nhiều người.
+ *
+ * Code gốc của nhân vật chỉ biết một nhân vật duy nhất ({@link Player}, HP / MP trong
+ * {@link PlayerStats}, phím trong {@link Input}). Khi chơi nhiều người, các field đó luôn chứa
+ * nhân vật {@link #current}; trạng thái của mọi nhân vật nằm trong các mảng cùng tên bên dưới
+ * (chỉ số = slot). {@link #select(int)} ghi nhân vật hiện tại vào mảng rồi nạp nhân vật khác ra.
+ *
+ * Ngoài các hàm của {@link Coop}, nhân vật được nạp luôn là {@link Coop#LOCAL} (nhân vật của máy
+ * này), nên phần còn lại của game (camera, HUD, menu, lời thoại) vẫn đọc {@link Player} như cũ.
+ * Mảng của slot đang được nạp có thể cũ hơn {@link Player}; {@link #storeCurrent()} đồng bộ lại.
+ *
+ * Chỉ số dùng chung (HP / MP tối đa, cấp, EXP, tiền, kỹ năng...) không nằm ở đây.
+ */
+public final class PlayerSlots {
+    /** Số nhân vật; 0 khi chơi đơn. */
+    public static int count;
+    /** Slot đang được nạp vào {@link Player}. */
+    public static int current;
+
+    public static int[] x;
+    public static int[] y;
+    public static int[] vx;
+    public static int[] vy;
+    public static int[] facing;
+    public static int[] action;
+    public static int[] pose;
+    public static int[] actionTimer;
+    public static int[] actionTimer2;
+    public static int[] weapon;
+    public static int[] slashEffect;
+    public static int[] comboStep;
+    public static int[] comboCount;
+    public static int[] width;
+    public static int[] height;
+    public static int[] halfWidth;
+    public static int[] halfHeight;
+    public static int[] quarterWidth;
+    public static int[] quarterHeight;
+    public static int[] checkpointX;
+    public static int[] checkpointY;
+    public static int[] sprintBonus;
+    public static int[] moveSpeed;
+    public static int[] runOnWaterSpeed;
+    public static int[] underwaterSpeed;
+    public static int[] motorbikeSpeed;
+    public static int[] hurtRecovery;
+    public static int[] nearNpc;
+    public static int[] nearClassmate;
+    public static int[] motorbike;
+    public static int[] crate;
+    public static boolean[] comboQueued;
+    public static boolean[] launchHit;
+    public static boolean[] hidden;
+    public static boolean[] transformed;
+    public static boolean[] nearGirl;
+    /** HP / MP hiện tại (HP / MP tối đa dùng chung, ở {@link PlayerStats}). */
+    public static int[] hp;
+    public static int[] mp;
+
+    /** Phím của từng nhân vật; slot {@link Coop#LOCAL} dùng chính bàn phím của máy. */
+    public static boolean[][] held;
+    public static boolean[][] pressed;
+
+    private PlayerSlots() {
+    }
+
+    /** Tạo {@code n} nhân vật, tất cả là bản sao của nhân vật hiện tại; nhân vật được nạp là slot 0. */
+    static void create(int n) {
+        count = n;
+        current = 0;
+        x = new int[n];
+        y = new int[n];
+        vx = new int[n];
+        vy = new int[n];
+        facing = new int[n];
+        action = new int[n];
+        pose = new int[n];
+        actionTimer = new int[n];
+        actionTimer2 = new int[n];
+        weapon = new int[n];
+        slashEffect = new int[n];
+        comboStep = new int[n];
+        comboCount = new int[n];
+        width = new int[n];
+        height = new int[n];
+        halfWidth = new int[n];
+        halfHeight = new int[n];
+        quarterWidth = new int[n];
+        quarterHeight = new int[n];
+        checkpointX = new int[n];
+        checkpointY = new int[n];
+        sprintBonus = new int[n];
+        moveSpeed = new int[n];
+        runOnWaterSpeed = new int[n];
+        underwaterSpeed = new int[n];
+        motorbikeSpeed = new int[n];
+        hurtRecovery = new int[n];
+        nearNpc = new int[n];
+        nearClassmate = new int[n];
+        motorbike = new int[n];
+        crate = new int[n];
+        comboQueued = new boolean[n];
+        launchHit = new boolean[n];
+        hidden = new boolean[n];
+        transformed = new boolean[n];
+        nearGirl = new boolean[n];
+        hp = new int[n];
+        mp = new int[n];
+        held = new boolean[n][];
+        pressed = new boolean[n][];
+        held[Coop.LOCAL] = Input.deviceHeld;
+        pressed[Coop.LOCAL] = Input.devicePressed;
+        for (int slot = 0; slot < n; ++slot) {
+            if (slot != Coop.LOCAL) {
+                held[slot] = new boolean[Input.KEY_COUNT];
+                pressed[slot] = new boolean[Input.KEY_COUNT];
+            }
+
+            store(slot);
+        }
+    }
+
+    /** Bỏ mọi nhân vật trừ slot 0, quay về chơi đơn. */
+    static void clear() {
+        select(Coop.LOCAL);
+        count = 0;
+        held = null;
+        pressed = null;
+        Input.held = Input.deviceHeld;
+        Input.pressed = Input.devicePressed;
+    }
+
+    /** Nạp nhân vật {@code slot} vào {@link Player} / {@link PlayerStats} / {@link Input}. */
+    public static void select(int slot) {
+        if (slot == current) {
+            return;
+        }
+
+        store(current);
+        load(slot);
+        current = slot;
+    }
+
+    /** Ghi nhân vật đang được nạp vào mảng của nó (để đọc được trạng thái mới nhất của mọi slot). */
+    public static void storeCurrent() {
+        store(current);
+    }
+
+    /** Nhấn phím {@code code} (mã phím máy) cho nhân vật {@code slot}. */
+    public static void keyDown(int slot, int code) {
+        Input.keyDown(held[slot], pressed[slot], code);
+        if (slot != Coop.LOCAL) {
+            // Menu và nói chuyện (2 phím mềm) chỉ dành cho nhân vật của máy này.
+            held[slot][Input.KEY_SOFT_LEFT] = pressed[slot][Input.KEY_SOFT_LEFT] = false;
+            held[slot][Input.KEY_SOFT_RIGHT] = pressed[slot][Input.KEY_SOFT_RIGHT] = false;
+        }
+    }
+
+    /** Nhả phím {@code code} của nhân vật {@code slot}. */
+    public static void keyUp(int slot, int code) {
+        Input.keyUp(held[slot], pressed[slot], code);
+    }
+
+    private static void load(int slot) {
+        Player.x = x[slot];
+        Player.y = y[slot];
+        Player.vx = vx[slot];
+        Player.vy = vy[slot];
+        Player.facing = facing[slot];
+        Player.action = action[slot];
+        Player.pose = pose[slot];
+        Player.actionTimer = actionTimer[slot];
+        Player.actionTimer2 = actionTimer2[slot];
+        Player.weapon = weapon[slot];
+        Player.slashEffect = slashEffect[slot];
+        Player.comboStep = comboStep[slot];
+        Player.comboCount = comboCount[slot];
+        Player.width = width[slot];
+        Player.height = height[slot];
+        Player.halfWidth = halfWidth[slot];
+        Player.halfHeight = halfHeight[slot];
+        Player.quarterWidth = quarterWidth[slot];
+        Player.quarterHeight = quarterHeight[slot];
+        Player.checkpointX = checkpointX[slot];
+        Player.checkpointY = checkpointY[slot];
+        Player.sprintBonus = sprintBonus[slot];
+        Player.moveSpeed = moveSpeed[slot];
+        Player.runOnWaterSpeed = runOnWaterSpeed[slot];
+        Player.underwaterSpeed = underwaterSpeed[slot];
+        Player.motorbikeSpeed = motorbikeSpeed[slot];
+        Player.hurtRecovery = hurtRecovery[slot];
+        Player.nearNpc = nearNpc[slot];
+        Player.nearClassmate = nearClassmate[slot];
+        Player.motorbike = motorbike[slot];
+        Player.crate = crate[slot];
+        Player.comboQueued = comboQueued[slot];
+        Player.launchHit = launchHit[slot];
+        Player.hidden = hidden[slot];
+        Player.transformed = transformed[slot];
+        Player.nearGirl = nearGirl[slot];
+        PlayerStats.hp = hp[slot];
+        PlayerStats.mp = mp[slot];
+        Input.held = held[slot];
+        Input.pressed = pressed[slot];
+    }
+
+    private static void store(int slot) {
+        x[slot] = Player.x;
+        y[slot] = Player.y;
+        vx[slot] = Player.vx;
+        vy[slot] = Player.vy;
+        facing[slot] = Player.facing;
+        action[slot] = Player.action;
+        pose[slot] = Player.pose;
+        actionTimer[slot] = Player.actionTimer;
+        actionTimer2[slot] = Player.actionTimer2;
+        weapon[slot] = Player.weapon;
+        slashEffect[slot] = Player.slashEffect;
+        comboStep[slot] = Player.comboStep;
+        comboCount[slot] = Player.comboCount;
+        width[slot] = Player.width;
+        height[slot] = Player.height;
+        halfWidth[slot] = Player.halfWidth;
+        halfHeight[slot] = Player.halfHeight;
+        quarterWidth[slot] = Player.quarterWidth;
+        quarterHeight[slot] = Player.quarterHeight;
+        checkpointX[slot] = Player.checkpointX;
+        checkpointY[slot] = Player.checkpointY;
+        sprintBonus[slot] = Player.sprintBonus;
+        moveSpeed[slot] = Player.moveSpeed;
+        runOnWaterSpeed[slot] = Player.runOnWaterSpeed;
+        underwaterSpeed[slot] = Player.underwaterSpeed;
+        motorbikeSpeed[slot] = Player.motorbikeSpeed;
+        hurtRecovery[slot] = Player.hurtRecovery;
+        nearNpc[slot] = Player.nearNpc;
+        nearClassmate[slot] = Player.nearClassmate;
+        motorbike[slot] = Player.motorbike;
+        crate[slot] = Player.crate;
+        comboQueued[slot] = Player.comboQueued;
+        launchHit[slot] = Player.launchHit;
+        hidden[slot] = Player.hidden;
+        transformed[slot] = Player.transformed;
+        nearGirl[slot] = Player.nearGirl;
+        hp[slot] = PlayerStats.hp;
+        mp[slot] = PlayerStats.mp;
+    }
+}

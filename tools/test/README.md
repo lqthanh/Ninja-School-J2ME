@@ -80,6 +80,22 @@ python3 tools/test/savetool.py core/save/SaveGame.java tools/test/saves/village.
 Không sửa `GameMap.id` trong save: dữ liệu thùng gỗ / quái trong bản ghi thuộc về map đã lưu, nạp sang map khác
 sẽ lỗi (NullPointerException ở `Crates.update`). Muốn test ở map khác thì nạp save rồi `call MapLoader.change N`.
 
+`scenarios/coop/` — chơi nhiều người (`core/coop`). Chỉ chạy trên bản build mới (bản cũ chưa có co-op),
+kết quả đọc từ các dòng `check` (mọi dòng phải PASS). Bật co-op bằng `call Coop.start 4`; nhân vật slot 0 là
+nhân vật của máy (lệnh `key`), các slot khác bấm phím bằng `pkey SLOT CODE [hold]`. Trạng thái từng nhân vật
+đọc ở `PlayerSlots.x[i]`, `PlayerSlots.hp[i]`...; riêng nhân vật slot 0 đang được nạp nên đọc ở `Player.*`
+và `PlayerStats.*` cho chắc chắn mới nhất.
+
+| Kịch bản | Nội dung |
+|---|---|
+| `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm của người khác không mở menu; tắt co-op quay về chơi đơn |
+
+```bash
+tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots
+```
+
+Mỗi bước co-op còn phải chạy lại toàn bộ `regression/` và `save/` (chơi đơn) và cho kết quả giống hệt bản trước.
+
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 
 ## Ghi chú

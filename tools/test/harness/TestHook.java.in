@@ -12,6 +12,7 @@ import java.util.*;
  *   waitfor COND [timeout]      wait until COND holds; on timeout log FAIL (default 600)
  *   check COND [label]          log PASS/FAIL
  *   key CODE [hold]             keyPressed now, keyReleased after hold frames (default 1)
+ *   pkey SLOT CODE [hold]       same for co-op player SLOT (core.coop.PlayerSlots)
  *   down CODE / up CODE         raw press / release
  *   set Cls.field[i] VALUE      reflection write (int/boolean/long)
  *   call Cls.method [int args]  static method call
@@ -44,6 +45,8 @@ public final class TestHook {
     private static List<Class> classes;
     private static int[] releaseAt = new int[0];
     private static List<int[]> pendingRelease = new ArrayList<int[]>();
+    /** {slot, code, frames left} of co-op player keys to release. */
+    private static List<int[]> pendingSlotRelease = new ArrayList<int[]>();
     private static long lastFrameWall = System.currentTimeMillis();
     private static int monkeyLeft;
     private static long monkeySeed;
@@ -60,6 +63,8 @@ public final class TestHook {
     private static final Set<String> NO_TRACE_FIELDS = new HashSet<String>(Arrays.asList(
             "Hud.dirty", "TileRenderer.parallaxScreenX", "TileRenderer.parallaxFromCenter", "TileRenderer.parallaxDrawX",
             "TileRenderer.parallaxScaled",
+            // alias of Input.held / Input.pressed when playing alone (added with co-op)
+            "Input.deviceHeld", "Input.devicePressed",
             // unused, removed in clean-code step 1
             "GameCanvas.unusedFontLineHeight"));
 
@@ -91,6 +96,13 @@ public final class TestHook {
                 int[] r = it.next();
                 if (--r[1] <= 0) {
                     GameCanvasAccess.release(r[0]);
+                    it.remove();
+                }
+            }
+            for (Iterator<int[]> it = pendingSlotRelease.iterator(); it.hasNext(); ) {
+                int[] r = it.next();
+                if (--r[2] <= 0) {
+                    slotKey("keyUp", r[0], r[1]);
                     it.remove();
                 }
             }
@@ -168,6 +180,11 @@ public final class TestHook {
                 int code = Integer.parseInt(c[1]);
                 GameCanvasAccess.press(code);
                 pendingRelease.add(new int[]{code, c.length > 2 ? Integer.parseInt(c[2]) : 1});
+            } else if (op.equals("pkey")) { // pkey SLOT CODE [hold] : key of co-op player SLOT
+                int slot = Integer.parseInt(c[1]);
+                int code = Integer.parseInt(c[2]);
+                slotKey("keyDown", slot, code);
+                pendingSlotRelease.add(new int[]{slot, code, c.length > 3 ? Integer.parseInt(c[3]) : 1});
             } else if (op.equals("when")) { // when COND CODE : press key only if COND holds
                 if (cond(c[1])) {
                     int code = Integer.parseInt(c[2]);
@@ -294,6 +311,11 @@ public final class TestHook {
         Method m = cls(ref.substring(0, dot)).getDeclaredMethod(ref.substring(dot + 1), types);
         m.setAccessible(true);
         return m.invoke(null, args);
+    }
+
+    private static void slotKey(String method, int slot, int code) throws Exception {
+        callStatic("PlayerSlots." + method, new Class[]{int.class, int.class},
+                new Object[]{Integer.valueOf(slot), Integer.valueOf(code)});
     }
 
     private static void call(String[] c) throws Exception {

@@ -1,6 +1,7 @@
 import assets.*;
 import core.app.*;
 import core.combat.*;
+import core.coop.*;
 import core.debug.*;
 import core.fx.*;
 import core.input.*;
@@ -308,6 +309,8 @@ public final class GameCanvas extends Canvas implements Runnable {
             }
 
             Hud.dirty = true;
+        } else if (Coop.active) {
+            Coop.updateInput();
         } else {
             PlayerInput.update();
         }
@@ -335,7 +338,11 @@ public final class GameCanvas extends Canvas implements Runnable {
         }
 
         GuideMarker.update();
-        PlayerController.update();
+        if (Coop.active) {
+            Coop.updatePlayers();
+        } else {
+            PlayerController.update();
+        }
         GirlAI.update();
         ClassmateAI.update();
         Dog.update();
