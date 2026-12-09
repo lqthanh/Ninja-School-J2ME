@@ -50,11 +50,34 @@ Kết quả nằm trong `tools/test/out/` (không commit): `log.txt` (PASS/FAIL)
 mở đầu, hướng dẫn, làng (có menu), xe máy, các map quái / ninja, 4 boss và cutscene sau trận
 (boss cuối chạy tới lễ tốt nghiệp), hộ tống, cảnh kết, lưu / nạp game.
 
+`scenarios/save/` — nạp file save đã sửa để test thẳng phần code vừa đổi, không phải chơi lại:
+
+| Kịch bản | Save | Nội dung |
+|---|---|---|
+| `village` | `saves/village_edit.sav` (map 2, HP 40, MP 10, bình thuốc {0,3,1,2,0,4}, cầm phi tiêu) | menu chính, HUD, phím `*` / `#` uống thuốc, phím 0 đổi vũ khí, nhà / tre / bụi cây parallax khi đi |
+| `training` | `saves/training_edit.sav` (map 1) | đánh quái: số sát thương, tiền, bình thuốc rơi ra |
+| `mksave` | — | cho game tự ghi save mẫu `village.sav`, `training.sav` (bản gốc trước khi sửa) |
+
+Chạy trên hai bản build rồi so trace và ảnh chụp (`compare -metric AE` của ImageMagick, 0 = giống hệt):
+
+```bash
+tools/test/regress.sh /tmp/ns/base /tmp/ns/cur save1 tools/test/scenarios/save/village.txt tools/test/scenarios/save/training.txt
+```
+
+Sửa save bằng `savetool.py` (thứ tự trường đọc từ `SaveGame.save()`):
+
+```bash
+python3 tools/test/savetool.py core/save/SaveGame.java tools/test/saves/village.sav --show
+python3 tools/test/savetool.py core/save/SaveGame.java tools/test/saves/village.sav /tmp/ns/my.sav PlayerStats.hp=40 'Inventory.potionCounts[1]=3'
+```
+
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 
 ## Ghi chú
 
 - Kịch bản `reg_town0` bấm cả phím mềm nên có thể chọn "Lưu và thoát": game kết thúc giữa chừng và log
   ghi `FAIL game thread stopped`. Điều này tất định, chỉ cần hai bản build giống nhau.
+- Field chỉ có ở một trong hai bản build (vừa thêm / vừa xóa) không tính là khác biệt khi so dump; `tracediff.py`
+  chỉ liệt kê tên chúng.
 - Một số field bị loại khỏi trace vì được ghi từ luồng vẽ hoặc theo đồng hồ thật (`Hud.dirty`,
   `TileRenderer.parallax*`, `PlayTime`, `LoadingScreen`...), xem `NO_TRACE` trong hook.

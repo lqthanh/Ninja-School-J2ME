@@ -21,7 +21,7 @@ public final class Houses {
     /** Đặt nhà cho map. */
     public static void setup(int map) {
         count = 0;
-        if (map == 2) {
+        if (map == MapId.KENSHIN_VILLAGE) {
             try {
                 images = Tile.ensureHouses(images);
             } catch (Exception e) {
@@ -36,7 +36,7 @@ public final class Houses {
             place(4, 2, 51, 11);
         }
 
-        if (map == 16) {
+        if (map == MapId.SANZU_HAMLET) {
             try {
                 images = Tile.ensureHouses(images);
             } catch (Exception e) {

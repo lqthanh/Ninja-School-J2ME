@@ -1,5 +1,6 @@
 package core.item;
 
+import assets.FontGraph;
 import assets.Item;
 import core.fx.FloatingText;
 import core.map.GameMap;
@@ -7,6 +8,7 @@ import core.map.TileFlags;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Tiền rơi ra khi hạ quái: nảy trên nền, nhặt khi chạm vào nhân vật (tối đa 5). */
 public final class MoneyDrops {
@@ -88,7 +90,7 @@ public final class MoneyDrops {
                     Inventory.money += value[i];
                     picked = true;
                     age[i] = PICKED;
-                    FloatingText.spawn("+" + value[i], 1, x[i], y[i] - 15, 0, -1);
+                    FloatingText.spawn("+" + value[i], FontGraph.SMALL_YELLOW, x[i], y[i] - 15, -1);
                 }
 
                 x[i] += vx[i];
@@ -145,7 +147,7 @@ public final class MoneyDrops {
     public static void draw(Graphics g, int cameraX, int cameraY) {
         for (int i = 0; i < count; ++i) {
             if (age[i] != FREE && x[i] >= cameraX - 10 && x[i] <= cameraX + Viewport.viewWidth + 10 && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight + 20) {
-                g.drawRegion(sprites[type[i]], 0, frame[i] * Item.FRAME_HEIGHT, Item.MONEY_WIDTH, Item.FRAME_HEIGHT, 0, x[i], y[i], 33);
+                g.drawRegion(sprites[type[i]], 0, frame[i] * Item.FRAME_HEIGHT, Item.MONEY_WIDTH, Item.FRAME_HEIGHT, Sprite.TRANS_NONE, x[i], y[i], Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
     }

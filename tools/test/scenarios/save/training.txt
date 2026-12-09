@@ -1,0 +1,25 @@
+# Edited save on map 1 (training ground): attack 40, money 100.
+# Tests: damage numbers (red), money (yellow) and potion (green) floating text, money / potion drops.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/training_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+trace on
+wait 10
+shot loaded
+fight Monsters.x[0] 40
+shot fight1
+fight Monsters.x[0] 40
+shot fight2
+fight Monsters.x[0] 120
+shot fight3
+fight Monsters.x[1] 200
+shot fight4
+monkey 7 300
+shot fight5
+check Inventory.money!=100 money picked up
+dump end.txt
+exit

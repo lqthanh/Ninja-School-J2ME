@@ -4,6 +4,7 @@ import assets.FontGraph;
 import assets.Ui;
 import core.app.GameState;
 import core.input.Input;
+import core.map.MapId;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -17,7 +18,7 @@ import javax.microedition.lcdui.Image;
  * con trỏ.
  */
 public final class WorldMap {
-    public static final int AREA_COUNT = 19;
+    public static final int AREA_COUNT = MapId.AREA_COUNT;
     /** Kích thước ảnh bản đồ. */
     public static final int IMAGE_SIZE = 280;
     public static final int NO_SELECTION = -1;
@@ -93,14 +94,14 @@ public final class WorldMap {
     /** Vùng trên bản đồ thế giới ứng với map {@code mapId} (map phụ quy về vùng chứa nó). */
     private static int areaOfMap(int mapId) {
         switch (mapId) {
-            case 95:
-                return 18;
-            case 96:
-                return 11;
-            case 97:
-                return 7;
-            case 99:
-                return 0;
+            case MapId.FINAL_BOSS:
+                return MapId.OROCHI_TEMPLE;
+            case MapId.TONIKU_ARENA:
+                return MapId.YAZAKA_SHRINE;
+            case MapId.RIVER_MONSTER:
+                return MapId.WATAMARO_RIVER;
+            case MapId.PROLOGUE:
+                return MapId.HIROSAKI_SCHOOL;
             default:
                 return mapId;
         }
@@ -256,24 +257,24 @@ public final class WorldMap {
         g.setColor(0);
         g.fillRect(0, 0, Viewport.viewWidth, Viewport.viewHeight);
         g.fillRect(0, Viewport.screenHeight - 13, Viewport.screenWidth, 13);
-        FontGraph.drawBold(g, actionLabel, 3, Viewport.screenHeight - 13, 0);
-        FontGraph.drawBold(g, "Quay lại", Viewport.screenWidth - 3, Viewport.screenHeight - 13, 1);
+        FontGraph.drawBold(g, actionLabel, 3, Viewport.screenHeight - 13, FontGraph.ALIGN_LEFT);
+        FontGraph.drawBold(g, "Quay lại", Viewport.screenWidth - 3, Viewport.screenHeight - 13, FontGraph.ALIGN_RIGHT);
         g.setClip(0, 0, Viewport.viewWidth, Viewport.viewHeight);
         g.translate(-scrollX, -scrollY);
         g.drawImage(image, 0, 0, 0);
 
         for (int i = 0; i < AREA_COUNT; ++i) {
             if (i == current) {
-                g.drawImage(playerIcon, iconX[i] + 10, iconY[i], 3);
+                g.drawImage(playerIcon, iconX[i] + 10, iconY[i], Graphics.VCENTER | Graphics.HCENTER);
             }
 
             // Vùng đang chọn nhấp nháy.
             if (visited[i] && (i != selected || tick % 10 > 5)) {
-                g.drawImage(crossIcon, iconX[i], iconY[i], 3);
+                g.drawImage(crossIcon, iconX[i], iconY[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
 
-        g.drawImage(cursorIcon, cursorX, cursorY, 24);
+        g.drawImage(cursorIcon, cursorX, cursorY, Graphics.TOP | Graphics.RIGHT);
         if (selected != NO_SELECTION) {
             int cx = Viewport.screenCenterX;
             int top = Viewport.viewHeight - 35;
@@ -282,11 +283,11 @@ public final class WorldMap {
             g.fillRect(cx - 60, top, 120, 33);
             g.setColor(UiFrame.BORDER_COLOR);
             g.drawRect(cx - 59, top + 1, 117, 30);
-            FontGraph.drawBold(g, names[selected], cx, top + 10, 2);
-            g.drawImage(UiFrame.corners[0], cx - 60, top, 20);
-            g.drawImage(UiFrame.corners[1], cx + 60, top, 24);
-            g.drawImage(UiFrame.corners[2], cx - 60, top + 33, 36);
-            g.drawImage(UiFrame.corners[3], cx + 60, top + 33, 40);
+            FontGraph.drawBold(g, names[selected], cx, top + 10, FontGraph.ALIGN_CENTER);
+            g.drawImage(UiFrame.corners[0], cx - 60, top, Graphics.TOP | Graphics.LEFT);
+            g.drawImage(UiFrame.corners[1], cx + 60, top, Graphics.TOP | Graphics.RIGHT);
+            g.drawImage(UiFrame.corners[2], cx - 60, top + 33, Graphics.BOTTOM | Graphics.LEFT);
+            g.drawImage(UiFrame.corners[3], cx + 60, top + 33, Graphics.BOTTOM | Graphics.RIGHT);
         }
     }
 

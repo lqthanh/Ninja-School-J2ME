@@ -203,9 +203,9 @@ public final class ShopScreen {
         g.setClip(0, 0, Viewport.screenWidth, Viewport.screenHeight);
         UiFrame.drawPanel(g, y, "Mua", "Quay lại");
         if (mode == MODE_MONEY) {
-            FontGraph.drawBold(g, "Tiền: " + Inventory.money + "$", Viewport.viewCenterX, y - 8, 2);
+            FontGraph.drawBold(g, "Tiền: " + Inventory.money + "$", Viewport.viewCenterX, y - 8, FontGraph.ALIGN_CENTER);
         } else {
-            FontGraph.drawBold(g, ShopCatalog.itemNames[row][cursor], Viewport.viewCenterX, y - 8, 2);
+            FontGraph.drawBold(g, ShopCatalog.itemNames[row][cursor], Viewport.viewCenterX, y - 8, FontGraph.ALIGN_CENTER);
         }
 
         InventoryScreen.drawPotionSlots(g, potionImages, x, y);
@@ -215,7 +215,7 @@ public final class ShopScreen {
             g.fillRect(x + 10 + i * 20, y + 32, 19, 20);
             g.setColor(4856064);
             g.drawRect(x + 10 + i * 20, y + 32, 18, 20);
-            g.drawImage(swordIcons[i], x + 20 + i * 20, y + 42, 3);
+            g.drawImage(swordIcons[i], x + 20 + i * 20, y + 42, Graphics.VCENTER | Graphics.HCENTER);
         }
 
         g.setColor(blinkColors[blink]);
@@ -226,9 +226,9 @@ public final class ShopScreen {
         }
 
         if (mode == MODE_MONEY) {
-            FontGraph.drawBold(g, ShopCatalog.itemNames[row][cursor] + "-" + ShopCatalog.prices[row][cursor] + "$", Viewport.viewCenterX, y + 58, 2);
+            FontGraph.drawBold(g, ShopCatalog.itemNames[row][cursor] + "-" + ShopCatalog.prices[row][cursor] + "$", Viewport.viewCenterX, y + 58, FontGraph.ALIGN_CENTER);
         } else {
-            FontGraph.drawBold(g, ShopCatalog.smsPrices[row][cursor], Viewport.viewCenterX, y + 58, 2);
+            FontGraph.drawBold(g, ShopCatalog.smsPrices[row][cursor], Viewport.viewCenterX, y + 58, FontGraph.ALIGN_CENTER);
         }
 
         UiFrame.drawCorners(g, y);

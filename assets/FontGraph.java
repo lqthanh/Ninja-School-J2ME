@@ -3,8 +3,21 @@ package assets;
 import java.util.Vector;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
+/** Font bitmap: chữ nhỏ (số, 3 màu), chữ thường và chữ đậm. */
 public final class FontGraph {
+    /** Canh lề cho drawBold / drawSmall: {@code x} là mép trái, mép phải hay điểm giữa dòng chữ. */
+    public static final int ALIGN_LEFT = 0;
+    public static final int ALIGN_RIGHT = 1;
+    public static final int ALIGN_CENTER = 2;
+
+    /** Màu chữ nhỏ (ảnh font/fs{n}). */
+    public static final int SMALL_RED = 0;
+    public static final int SMALL_YELLOW = 1;
+    public static final int SMALL_GREEN = 2;
+    public static final int SMALL_COLOR_COUNT = 3;
+
     private static final String SMALL_CHARS = "0123456789+-%$:abcdefghijklmnopqrstuvwxyz";
     private static final int[] SMALL_WIDTHS = new int[]{5, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 6, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 5, 5};
     private static final int SMALL_HEIGHT = 8;
@@ -34,8 +47,8 @@ public final class FontGraph {
         }
 
         try {
-            smallFonts = new Image[3];
-            for (int i = 0; i < 3; i++) {
+            smallFonts = new Image[SMALL_COLOR_COUNT];
+            for (int i = 0; i < SMALL_COLOR_COUNT; i++) {
                 smallFonts[i] = Image.createImage(Enum.PATH_FONT + "fs" + i + Enum.EXTENSION_PNG);
             }
         } catch (Exception ex) {
@@ -54,9 +67,9 @@ public final class FontGraph {
 
     public static void drawBold(Graphics g, String text, int x, int y, int align) {
         int drawX;
-        if (align == 0) {
+        if (align == ALIGN_LEFT) {
             drawX = x;
-        } else if (align == 1) {
+        } else if (align == ALIGN_RIGHT) {
             drawX = x - getBoldWidth(text);
         } else {
             drawX = x - (getBoldWidth(text) >> 1);
@@ -69,20 +82,14 @@ public final class FontGraph {
                 index = 0;
             }
 
-            g.drawRegion(boldFont, 0, index * BOLD_HEIGHT + 1, BOLD_WIDTHS[index], BOLD_HEIGHT - 1, 0, drawX, y, 20);
+            g.drawRegion(boldFont, 0, index * BOLD_HEIGHT + 1, BOLD_WIDTHS[index], BOLD_HEIGHT - 1, Sprite.TRANS_NONE, drawX, y, Graphics.TOP | Graphics.LEFT);
             drawX += BOLD_WIDTHS[index];
         }
     }
 
-    public static void drawRegular(Graphics g, String text, int x, int y, int align) {
+    /** Vẽ chữ thường, luôn canh giữa tại {@code x}. */
+    public static void drawRegular(Graphics g, String text, int x, int y) {
         int drawX = x - (getRegularWidth(text) >> 1);
-        // if (align == 0) {
-        //     drawX = x;
-        // } else if (align == 1) {
-        //     drawX = x - getRegularWidth(text);
-        // } else {
-        //     drawX = x - (getRegularWidth(text) >> 1);
-        // }
 
         int length = text.length();
         for (int i = 0; i < length; i++) {
@@ -91,16 +98,16 @@ public final class FontGraph {
                 index = 0;
             }
 
-            g.drawRegion(regularFont, 0, index * REGULAR_HEIGHT + 1, REGULAR_WIDTHS[index], REGULAR_HEIGHT - 1, 0, drawX, y, 20);
+            g.drawRegion(regularFont, 0, index * REGULAR_HEIGHT + 1, REGULAR_WIDTHS[index], REGULAR_HEIGHT - 1, Sprite.TRANS_NONE, drawX, y, Graphics.TOP | Graphics.LEFT);
             drawX += REGULAR_WIDTHS[index];
         }
     }
 
-    public static void drawSmall(Graphics g, String text, int fontIndex, int x, int y, int align) {
+    public static void drawSmall(Graphics g, String text, int color, int x, int y, int align) {
         int drawX;
-        if (align == 0) {
+        if (align == ALIGN_LEFT) {
             drawX = x;
-        } else if (align == 1) {
+        } else if (align == ALIGN_RIGHT) {
             drawX = x - getSmallWidth(text);
         } else {
             drawX = x - (getSmallWidth(text) >> 1);
@@ -113,7 +120,7 @@ public final class FontGraph {
                 index = 0;
             }
 
-            g.drawRegion(smallFonts[fontIndex], 0, index * SMALL_HEIGHT, SMALL_WIDTHS[index], SMALL_HEIGHT, 0, drawX, y, 20);
+            g.drawRegion(smallFonts[color], 0, index * SMALL_HEIGHT, SMALL_WIDTHS[index], SMALL_HEIGHT, Sprite.TRANS_NONE, drawX, y, Graphics.TOP | Graphics.LEFT);
             drawX += SMALL_WIDTHS[index] - 1;
         }
     }

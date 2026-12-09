@@ -9,6 +9,7 @@ import core.app.Settings;
 import core.input.Input;
 import core.item.Inventory;
 import core.map.GameMap;
+import core.map.MapId;
 import core.map.Signs;
 import core.npc.Classmates;
 import core.npc.Girl;
@@ -53,7 +54,7 @@ public final class MainMenu {
         GameState.current = GameState.LOADING;
         LoadingScreen.reset();
         GameState.next = GameState.MAIN_MENU;
-        GameMap.id = 99;
+        GameMap.id = MapId.PROLOGUE;
 
         try {
             titleImage = Ui.loadTitle();
@@ -92,10 +93,10 @@ public final class MainMenu {
         g.setColor(10275899);
         g.fillRect(0, curtainTop - 1, Viewport.screenWidth, 1);
         g.fillRect(0, curtainBottom + 1, Viewport.screenWidth, 1);
-        g.drawImage(titleImage, Viewport.screenCenterX, curtainTopLimit + curtainBottom >> 1, 3);
-        FontGraph.drawBold(g, "*", Viewport.screenCenterX - 50 - GameState.tick % 3, textY, 0);
-        FontGraph.drawBold(g, "/", Viewport.screenCenterX + 50 + GameState.tick % 3, textY, 1);
-        FontGraph.drawBold(g, GameText.mainMenuItems[selected], Viewport.screenCenterX, textY, 3);
+        g.drawImage(titleImage, Viewport.screenCenterX, curtainTopLimit + curtainBottom >> 1, Graphics.VCENTER | Graphics.HCENTER);
+        FontGraph.drawBold(g, "*", Viewport.screenCenterX - 50 - GameState.tick % 3, textY, FontGraph.ALIGN_LEFT);
+        FontGraph.drawBold(g, "/", Viewport.screenCenterX + 50 + GameState.tick % 3, textY, FontGraph.ALIGN_RIGHT);
+        FontGraph.drawBold(g, GameText.mainMenuItems[selected], Viewport.screenCenterX, textY, FontGraph.ALIGN_CENTER);
     }
 
     /** Menu chính: chọn mục, camera lượn qua map nền, rèm mở dần. */
@@ -175,7 +176,7 @@ public final class MainMenu {
             MapLoader.releaseSprites();
             Save.pendingSave = true;
             PlayTime.start();
-            MapLoader.change(99);
+            MapLoader.change(MapId.PROLOGUE);
         } else if (selected == 1) {
             if (!Save.isSaved()) {
                 return;
@@ -208,7 +209,7 @@ public final class MainMenu {
             GameState.current = GameState.LOADING;
             LoadingScreen.reset();
             GameState.next = GameState.TUTORIAL;
-            GameMap.id = 101;
+            GameMap.id = MapId.TUTORIAL;
             App.startLoader();
         } else if (selected == 3) {
             try {

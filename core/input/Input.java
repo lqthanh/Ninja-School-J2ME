@@ -69,11 +69,6 @@ public final class Input {
     /** Máy dùng bộ mã phím Motorola; mã phím được đổi về chuẩn Nokia trước khi xử lý. */
     public static boolean motorolaKeys;
 
-    /** Vừa nhả tay khỏi màn hình cảm ứng, chưa được xử lý. */
-    public static boolean pointerReleased;
-    public static int pointerX;
-    public static int pointerY;
-
     private Input() {
     }
 

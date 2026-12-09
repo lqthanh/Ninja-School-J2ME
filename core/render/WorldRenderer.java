@@ -37,7 +37,9 @@ import core.ui.GuideMarker;
 import core.ui.Hud;
 import core.ui.Letterbox;
 import core.ui.Notice;
+import core.util.Facing;
 import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Vẽ màn chơi theo thứ tự lớp: trời, nhà, tile, NPC, boss, quái, nhân vật, hiệu ứng, HUD. */
 public final class WorldRenderer {
@@ -76,9 +78,7 @@ public final class WorldRenderer {
         int i;
         for(i = 0; i < Houses.count; ++i) {
             if (Houses.x[i] + Houses.halfWidth[i] >= Camera.x && Houses.x[i] - Houses.halfWidth[i] <= Camera.x + Viewport.viewWidth && Houses.y[i] >= Camera.y && Houses.y[i] - Houses.height[i] <= Camera.y + Viewport.viewHeight) {
-                TileRenderer.parallaxFromCenter = (TileRenderer.parallaxScreenX = Houses.x[i] - Camera.x) - Viewport.viewCenterX;
-                TileRenderer.parallaxDrawX = (TileRenderer.parallaxScaled = (GameMap.TILE_SIZE - 2) * TileRenderer.parallaxFromCenter / GameMap.TILE_SIZE) + Viewport.viewCenterX;
-                g.drawImage(Houses.images[Houses.types[i]], Camera.x + TileRenderer.parallaxDrawX, Houses.y[i], 33);
+                g.drawImage(Houses.images[Houses.types[i]], Camera.x + TileRenderer.parallaxX(Houses.x[i] - Camera.x, 2), Houses.y[i], Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
 
@@ -92,15 +92,15 @@ public final class WorldRenderer {
         Npcs.draw(g, Camera.x, Camera.y, GameState.tick);
         if (RiverMonster.active) {
             if (RiverMonster.direction < 0) {
-                g.drawImage(RiverMonster.sprites[0], RiverMonster.x, RiverMonster.y, 33);
-                g.drawImage(RiverMonster.sprites[2], RiverMonster.part2X, RiverMonster.part2Y, 33);
-                g.drawImage(RiverMonster.sprites[3], RiverMonster.part3X, RiverMonster.part3Y, 33);
-                g.drawImage(RiverMonster.sprites[1], RiverMonster.part1X, RiverMonster.part1Y, 33);
+                g.drawImage(RiverMonster.sprites[0], RiverMonster.x, RiverMonster.y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawImage(RiverMonster.sprites[2], RiverMonster.part2X, RiverMonster.part2Y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawImage(RiverMonster.sprites[3], RiverMonster.part3X, RiverMonster.part3Y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawImage(RiverMonster.sprites[1], RiverMonster.part1X, RiverMonster.part1Y, Graphics.BOTTOM | Graphics.HCENTER);
             } else {
-                g.drawRegion(RiverMonster.sprites[0], 0, 0, RiverMonster.sprites[0].getWidth(), RiverMonster.sprites[0].getHeight(), 2, RiverMonster.x, RiverMonster.y, 33);
-                g.drawRegion(RiverMonster.sprites[2], 0, 0, RiverMonster.sprites[2].getWidth(), RiverMonster.sprites[2].getHeight(), 2, RiverMonster.part2X, RiverMonster.part2Y, 33);
-                g.drawRegion(RiverMonster.sprites[3], 0, 0, RiverMonster.sprites[3].getWidth(), RiverMonster.sprites[3].getHeight(), 2, RiverMonster.part3X, RiverMonster.part3Y, 33);
-                g.drawRegion(RiverMonster.sprites[1], 0, 0, RiverMonster.sprites[1].getWidth(), RiverMonster.sprites[1].getHeight(), 2, RiverMonster.part1X, RiverMonster.part1Y, 33);
+                g.drawRegion(RiverMonster.sprites[0], 0, 0, RiverMonster.sprites[0].getWidth(), RiverMonster.sprites[0].getHeight(), Sprite.TRANS_MIRROR, RiverMonster.x, RiverMonster.y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawRegion(RiverMonster.sprites[2], 0, 0, RiverMonster.sprites[2].getWidth(), RiverMonster.sprites[2].getHeight(), Sprite.TRANS_MIRROR, RiverMonster.part2X, RiverMonster.part2Y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawRegion(RiverMonster.sprites[3], 0, 0, RiverMonster.sprites[3].getWidth(), RiverMonster.sprites[3].getHeight(), Sprite.TRANS_MIRROR, RiverMonster.part3X, RiverMonster.part3Y, Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawRegion(RiverMonster.sprites[1], 0, 0, RiverMonster.sprites[1].getWidth(), RiverMonster.sprites[1].getHeight(), Sprite.TRANS_MIRROR, RiverMonster.part1X, RiverMonster.part1Y, Graphics.BOTTOM | Graphics.HCENTER);
             }
 
             if (RiverMonster.healthBarTimer != 0) {
@@ -116,16 +116,16 @@ public final class WorldRenderer {
 
         for(i = 0; i < Crates.count; ++i) {
             if (Camera.x <= Crates.x[i] + 12 && Camera.x + Viewport.viewWidth >= Crates.x[i] - 12 && Camera.y <= Crates.y[i] && Camera.y + Viewport.viewHeight >= Crates.y[i] - 24) {
-                g.drawImage(Crates.sprite, Crates.x[i], Crates.y[i], 33);
+                g.drawImage(Crates.sprite, Crates.x[i], Crates.y[i], Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
 
         for(i = 0; i < Motorbikes.count; ++i) {
             if (Camera.x <= Motorbikes.x[i] + 12 && Camera.x + Viewport.viewWidth >= Motorbikes.x[i] - 12 && Camera.y <= Motorbikes.y[i] && Camera.y + Viewport.viewHeight >= Motorbikes.y[i] - 24) {
-                if (Motorbikes.facing[i] == 1) {
-                    g.drawImage(Motorbikes.sprites[Motorbikes.frame[i]], Motorbikes.x[i], Motorbikes.y[i], 33);
+                if (Motorbikes.facing[i] == Facing.RIGHT) {
+                    g.drawImage(Motorbikes.sprites[Motorbikes.frame[i]], Motorbikes.x[i], Motorbikes.y[i], Graphics.BOTTOM | Graphics.HCENTER);
                 } else {
-                    g.drawRegion(Motorbikes.sprites[Motorbikes.frame[i]], 0, 0, Motorbikes.sprites[Motorbikes.frame[i]].getWidth(), Motorbikes.sprites[Motorbikes.frame[i]].getHeight(), 2, Motorbikes.x[i], Motorbikes.y[i], 33);
+                    g.drawRegion(Motorbikes.sprites[Motorbikes.frame[i]], 0, 0, Motorbikes.sprites[Motorbikes.frame[i]].getWidth(), Motorbikes.sprites[Motorbikes.frame[i]].getHeight(), Sprite.TRANS_MIRROR, Motorbikes.x[i], Motorbikes.y[i], Graphics.BOTTOM | Graphics.HCENTER);
                 }
             }
         }
@@ -143,23 +143,23 @@ public final class WorldRenderer {
                 }
 
                 if (BoarBoss.direction == 1) {
-                    g.drawImage(BoarBoss.sprites[4], BoarBoss.x, BoarBoss.y + 1, 33);
+                    g.drawImage(BoarBoss.sprites[4], BoarBoss.x, BoarBoss.y + 1, Graphics.BOTTOM | Graphics.HCENTER);
                 } else {
-                    g.drawRegion(BoarBoss.sprites[4], 0, 0, BoarBoss.sprites[4].getWidth(), BoarBoss.sprites[4].getHeight(), 2, BoarBoss.x, BoarBoss.y + 1, 33);
+                    g.drawRegion(BoarBoss.sprites[4], 0, 0, BoarBoss.sprites[4].getWidth(), BoarBoss.sprites[4].getHeight(), Sprite.TRANS_MIRROR, BoarBoss.x, BoarBoss.y + 1, Graphics.BOTTOM | Graphics.HCENTER);
                 }
             }
 
             if (BoarBoss.direction == 1) {
-                g.drawImage(BoarBoss.sprites[BoarBoss.frame], BoarBoss.x, BoarBoss.y + bob + 1, 33);
+                g.drawImage(BoarBoss.sprites[BoarBoss.frame], BoarBoss.x, BoarBoss.y + bob + 1, Graphics.BOTTOM | Graphics.HCENTER);
             } else {
-                g.drawRegion(BoarBoss.sprites[BoarBoss.frame], 0, 0, BoarBoss.sprites[BoarBoss.frame].getWidth(), BoarBoss.sprites[BoarBoss.frame].getHeight(), 2, BoarBoss.x, BoarBoss.y + bob + 1, 33);
+                g.drawRegion(BoarBoss.sprites[BoarBoss.frame], 0, 0, BoarBoss.sprites[BoarBoss.frame].getWidth(), BoarBoss.sprites[BoarBoss.frame].getHeight(), Sprite.TRANS_MIRROR, BoarBoss.x, BoarBoss.y + bob + 1, Graphics.BOTTOM | Graphics.HCENTER);
             }
 
             if (BoarBoss.state == BoarBoss.STATE_HURT) {
                 if (BoarBoss.direction == 1) {
                     g.drawImage(BoarBoss.sprites[3], BoarBoss.x + 10, BoarBoss.y - 25 + 1, 0);
                 } else {
-                    g.drawRegion(BoarBoss.sprites[3], 0, 0, BoarBoss.sprites[3].getWidth(), BoarBoss.sprites[3].getHeight(), 2, BoarBoss.x - 10, BoarBoss.y - 25 + 1, 24);
+                    g.drawRegion(BoarBoss.sprites[3], 0, 0, BoarBoss.sprites[3].getWidth(), BoarBoss.sprites[3].getHeight(), Sprite.TRANS_MIRROR, BoarBoss.x - 10, BoarBoss.y - 25 + 1, Graphics.TOP | Graphics.RIGHT);
                 }
             }
 
@@ -177,11 +177,11 @@ public final class WorldRenderer {
         if (FinalBoss.active) {
             if (FinalBoss.direction > 0) {
                 for(i = 0; i < 6; ++i) {
-                    g.drawImage(FinalBoss.sprites[i], FinalBoss.partX[i], FinalBoss.partY[i], 33);
+                    g.drawImage(FinalBoss.sprites[i], FinalBoss.partX[i], FinalBoss.partY[i], Graphics.BOTTOM | Graphics.HCENTER);
                 }
             } else {
                 for(i = 0; i < 6; ++i) {
-                    g.drawRegion(FinalBoss.sprites[i], 0, 0, FinalBoss.sprites[i].getWidth(), FinalBoss.sprites[i].getHeight(), 2, FinalBoss.partX[i], FinalBoss.partY[i], 33);
+                    g.drawRegion(FinalBoss.sprites[i], 0, 0, FinalBoss.sprites[i].getWidth(), FinalBoss.sprites[i].getHeight(), Sprite.TRANS_MIRROR, FinalBoss.partX[i], FinalBoss.partY[i], Graphics.BOTTOM | Graphics.HCENTER);
                 }
             }
 
@@ -198,7 +198,7 @@ public final class WorldRenderer {
 
         for(i = 0; i < Monsters.count; ++i) {
             if (Monsters.state[i] != Monsters.STATE_RESPAWN_WAIT && Monsters.state[i] != Monsters.STATE_GONE && Monsters.x[i] >= Camera.x - 10 && Monsters.x[i] <= Camera.x + Viewport.viewWidth + 10 && Monsters.y[i] >= Camera.y && Monsters.y[i] <= Camera.y + Viewport.viewHeight + 20) {
-                g.drawImage(Monsters.sprites[Monsters.group[i]][Monsters.direction[i] >= 0 ? Mob.MONSTER_DIR_RIGHT : Mob.MONSTER_DIR_LEFT][Monsters.frame[i]], Monsters.x[i], Monsters.y[i], 33);
+                g.drawImage(Monsters.sprites[Monsters.group[i]][Monsters.direction[i] >= 0 ? Mob.MONSTER_DIR_RIGHT : Mob.MONSTER_DIR_LEFT][Monsters.frame[i]], Monsters.x[i], Monsters.y[i], Graphics.BOTTOM | Graphics.HCENTER);
                 if (Monsters.healthBarTimer[i] != 0) {
                     g.setColor(13073);
                     g.drawRect(Monsters.x[i] - (Monsters.width[i] >> 1) - 1, Monsters.y[i] - Monsters.height[i] - 7, Monsters.width[i] + 2, 4);
@@ -214,11 +214,11 @@ public final class WorldRenderer {
         for(i = 0; i < Ninjas.count; ++i) {
             if (Ninjas.state[i] != Ninjas.STATE_DEAD && Ninjas.x[i] + 15 >= Camera.x && Ninjas.x[i] - 15 <= Camera.x + Viewport.viewWidth && Ninjas.y[i] >= Camera.y && Ninjas.y[i] - 30 <= Camera.y + Viewport.viewHeight) {
                 if (Ninjas.direction[i] == -1) {
-                    g.drawImage(Ninjas.legSprites[Ninjas.legsFrame[i]], Ninjas.x[i] + NinjaStats.legsOffsetX[Ninjas.type[i]], Ninjas.y[i], 33);
-                    g.drawImage(Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyX[i] + NinjaStats.bodyOffsetX[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyY[i], 33);
+                    g.drawImage(Ninjas.legSprites[Ninjas.legsFrame[i]], Ninjas.x[i] + NinjaStats.legsOffsetX[Ninjas.type[i]], Ninjas.y[i], Graphics.BOTTOM | Graphics.HCENTER);
+                    g.drawImage(Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyX[i] + NinjaStats.bodyOffsetX[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyY[i], Graphics.BOTTOM | Graphics.HCENTER);
                 } else {
-                    g.drawRegion(Ninjas.legSprites[Ninjas.legsFrame[i]], 0, 0, Ninjas.legSprites[Ninjas.legsFrame[i]].getWidth(), Ninjas.legSprites[Ninjas.legsFrame[i]].getHeight(), 2, Ninjas.x[i] - NinjaStats.legsOffsetX[Ninjas.type[i]], Ninjas.y[i], 33);
-                    g.drawRegion(Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]], 0, 0, Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]].getWidth(), Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]].getHeight(), 2, Ninjas.bodyX[i] - NinjaStats.bodyOffsetX[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyY[i], 33);
+                    g.drawRegion(Ninjas.legSprites[Ninjas.legsFrame[i]], 0, 0, Ninjas.legSprites[Ninjas.legsFrame[i]].getWidth(), Ninjas.legSprites[Ninjas.legsFrame[i]].getHeight(), Sprite.TRANS_MIRROR, Ninjas.x[i] - NinjaStats.legsOffsetX[Ninjas.type[i]], Ninjas.y[i], Graphics.BOTTOM | Graphics.HCENTER);
+                    g.drawRegion(Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]], 0, 0, Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]].getWidth(), Ninjas.bodySprites[Ninjas.type[i]][Ninjas.bodyFrame[i]].getHeight(), Sprite.TRANS_MIRROR, Ninjas.bodyX[i] - NinjaStats.bodyOffsetX[Ninjas.type[i]][Ninjas.bodyFrame[i]], Ninjas.bodyY[i], Graphics.BOTTOM | Graphics.HCENTER);
                 }
 
                 if (Ninjas.healthBarTimer[i] != 0) {
@@ -237,10 +237,10 @@ public final class WorldRenderer {
         if (Dog.visible && Dog.x + 15 >= Camera.x && Dog.x - 15 <= Camera.x + Viewport.viewWidth && Dog.y >= Camera.y && Dog.y - 10 <= Camera.y + Viewport.viewHeight) {
             int dogFrame = GameState.tick % 8 > 3 ? 0 : 1;
             if (Dog.vx > 0) {
-                g.drawImage(Dog.sprites[dogFrame], Dog.x, Dog.y, 33);
+                g.drawImage(Dog.sprites[dogFrame], Dog.x, Dog.y, Graphics.BOTTOM | Graphics.HCENTER);
             } else {
                 // Quay trái dùng nhầm biến vòng lặp i thay cho dogFrame (giữ như bản gốc).
-                g.drawRegion(Dog.sprites[i], 0, 0, Dog.sprites[i].getWidth(), Dog.sprites[i].getHeight(), 2, Dog.x, Dog.y, 33);
+                g.drawRegion(Dog.sprites[i], 0, 0, Dog.sprites[i].getWidth(), Dog.sprites[i].getHeight(), Sprite.TRANS_MIRROR, Dog.x, Dog.y, Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
 
@@ -262,7 +262,7 @@ public final class WorldRenderer {
             }
 
             if (Classmates.x[0] + Player.halfWidth >= Camera.x && Classmates.x[0] - Player.halfWidth <= Camera.x + Viewport.viewWidth && Classmates.y[0] >= Camera.y && Classmates.y[0] - Player.height <= Camera.y + Viewport.viewHeight) {
-                if (Classmates.facing[0] == 1) {
+                if (Classmates.facing[0] == Facing.RIGHT) {
                     g.drawImage(Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]], Classmates.x[0] + Poses.classmatePoses[Classmates.pose[0]][0][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][0][2], 0);
                     g.drawImage(HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]], Classmates.x[0] + Poses.classmatePoses[Classmates.pose[0]][1][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][1][2], 0);
                     g.drawImage(HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]], Classmates.x[0] + Poses.classmatePoses[Classmates.pose[0]][2][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][2][2], 0);
@@ -270,11 +270,11 @@ public final class WorldRenderer {
                         g.drawImage(HeroSprites.slashEffects[Classmates.slashEffect[0]], Classmates.x[0] - Poses.slashOffsetX[Classmates.slashEffect[0]], Classmates.y[0] - Poses.slashOffsetY[Classmates.slashEffect[0]], 0);
                     }
                 } else {
-                    g.drawRegion(Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]], 0, 0, Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]].getWidth(), Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]].getHeight(), 2, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][0][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][0][2], 24);
-                    g.drawRegion(HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]], 0, 0, HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]].getWidth(), HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]].getHeight(), 2, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][1][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][1][2], 24);
-                    g.drawRegion(HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]], 0, 0, HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]].getWidth(), HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]].getHeight(), 2, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][2][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][2][2], 24);
+                    g.drawRegion(Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]], 0, 0, Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]].getWidth(), Classmates.heads[Classmates.skin[0]][Poses.classmatePoses[Classmates.pose[0]][0][0]].getHeight(), Sprite.TRANS_MIRROR, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][0][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][0][2], Graphics.TOP | Graphics.RIGHT);
+                    g.drawRegion(HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]], 0, 0, HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]].getWidth(), HeroSprites.legs[Poses.classmatePoses[Classmates.pose[0]][1][0]].getHeight(), Sprite.TRANS_MIRROR, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][1][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][1][2], Graphics.TOP | Graphics.RIGHT);
+                    g.drawRegion(HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]], 0, 0, HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]].getWidth(), HeroSprites.bodies[Poses.classmatePoses[Classmates.pose[0]][2][0]].getHeight(), Sprite.TRANS_MIRROR, Classmates.x[0] - Poses.classmatePoses[Classmates.pose[0]][2][1], Classmates.y[0] - Poses.classmatePoses[Classmates.pose[0]][2][2], Graphics.TOP | Graphics.RIGHT);
                     if (Classmates.slashEffect[0] != -1) {
-                        g.drawRegion(HeroSprites.slashEffects[Classmates.slashEffect[0]], 0, 0, HeroSprites.slashEffects[Classmates.slashEffect[0]].getWidth(), HeroSprites.slashEffects[Classmates.slashEffect[0]].getHeight(), 2, Classmates.x[0] + Poses.slashOffsetX[Classmates.slashEffect[0]], Classmates.y[0] - Poses.slashOffsetY[Classmates.slashEffect[0]], 24);
+                        g.drawRegion(HeroSprites.slashEffects[Classmates.slashEffect[0]], 0, 0, HeroSprites.slashEffects[Classmates.slashEffect[0]].getWidth(), HeroSprites.slashEffects[Classmates.slashEffect[0]].getHeight(), Sprite.TRANS_MIRROR, Classmates.x[0] + Poses.slashOffsetX[Classmates.slashEffect[0]], Classmates.y[0] - Poses.slashOffsetY[Classmates.slashEffect[0]], Graphics.TOP | Graphics.RIGHT);
                     }
                 }
             }
@@ -283,7 +283,7 @@ public final class WorldRenderer {
         Aura.draw(g);
 
         if (Girl.mapId == GameMap.id) {
-            if (Girl.facing == 1) {
+            if (Girl.facing == Facing.RIGHT) {
                 g.drawImage(Girl.heads[Poses.girlPoses[Girl.pose][0][0]], Girl.x + Poses.girlPoses[Girl.pose][0][1], Girl.y - Poses.girlPoses[Girl.pose][0][2], 0);
                 g.drawImage(Girl.legs[Poses.girlPoses[Girl.pose][1][0]], Girl.x + Poses.girlPoses[Girl.pose][1][1], Girl.y - Poses.girlPoses[Girl.pose][1][2], 0);
                 g.drawImage(Girl.bodies[Poses.girlPoses[Girl.pose][2][0]], Girl.x + Poses.girlPoses[Girl.pose][2][1], Girl.y - Poses.girlPoses[Girl.pose][2][2], 0);
@@ -291,18 +291,18 @@ public final class WorldRenderer {
                     g.drawImage(HeroSprites.slashEffects[Girl.slashEffect], Girl.x - Poses.slashOffsetX[Girl.slashEffect], Girl.y - Poses.slashOffsetY[Girl.slashEffect], 0);
                 }
             } else {
-                g.drawRegion(Girl.heads[Poses.girlPoses[Girl.pose][0][0]], 0, 0, Girl.heads[Poses.girlPoses[Girl.pose][0][0]].getWidth(), Girl.heads[Poses.girlPoses[Girl.pose][0][0]].getHeight(), 2, Girl.x - Poses.girlPoses[Girl.pose][0][1], Girl.y - Poses.girlPoses[Girl.pose][0][2], 24);
-                g.drawRegion(Girl.legs[Poses.girlPoses[Girl.pose][1][0]], 0, 0, Girl.legs[Poses.girlPoses[Girl.pose][1][0]].getWidth(), Girl.legs[Poses.girlPoses[Girl.pose][1][0]].getHeight(), 2, Girl.x - Poses.girlPoses[Girl.pose][1][1], Girl.y - Poses.girlPoses[Girl.pose][1][2], 24);
-                g.drawRegion(Girl.bodies[Poses.girlPoses[Girl.pose][2][0]], 0, 0, Girl.bodies[Poses.girlPoses[Girl.pose][2][0]].getWidth(), Girl.bodies[Poses.girlPoses[Girl.pose][2][0]].getHeight(), 2, Girl.x - Poses.girlPoses[Girl.pose][2][1], Girl.y - Poses.girlPoses[Girl.pose][2][2], 24);
+                g.drawRegion(Girl.heads[Poses.girlPoses[Girl.pose][0][0]], 0, 0, Girl.heads[Poses.girlPoses[Girl.pose][0][0]].getWidth(), Girl.heads[Poses.girlPoses[Girl.pose][0][0]].getHeight(), Sprite.TRANS_MIRROR, Girl.x - Poses.girlPoses[Girl.pose][0][1], Girl.y - Poses.girlPoses[Girl.pose][0][2], Graphics.TOP | Graphics.RIGHT);
+                g.drawRegion(Girl.legs[Poses.girlPoses[Girl.pose][1][0]], 0, 0, Girl.legs[Poses.girlPoses[Girl.pose][1][0]].getWidth(), Girl.legs[Poses.girlPoses[Girl.pose][1][0]].getHeight(), Sprite.TRANS_MIRROR, Girl.x - Poses.girlPoses[Girl.pose][1][1], Girl.y - Poses.girlPoses[Girl.pose][1][2], Graphics.TOP | Graphics.RIGHT);
+                g.drawRegion(Girl.bodies[Poses.girlPoses[Girl.pose][2][0]], 0, 0, Girl.bodies[Poses.girlPoses[Girl.pose][2][0]].getWidth(), Girl.bodies[Poses.girlPoses[Girl.pose][2][0]].getHeight(), Sprite.TRANS_MIRROR, Girl.x - Poses.girlPoses[Girl.pose][2][1], Girl.y - Poses.girlPoses[Girl.pose][2][2], Graphics.TOP | Graphics.RIGHT);
                 if (Girl.slashEffect != -1) {
-                    g.drawRegion(HeroSprites.slashEffects[Girl.slashEffect], 0, 0, HeroSprites.slashEffects[Girl.slashEffect].getWidth(), HeroSprites.slashEffects[Girl.slashEffect].getHeight(), 2, Girl.x + Poses.slashOffsetX[Girl.slashEffect], Girl.y - Poses.slashOffsetY[Girl.slashEffect], 24);
+                    g.drawRegion(HeroSprites.slashEffects[Girl.slashEffect], 0, 0, HeroSprites.slashEffects[Girl.slashEffect].getWidth(), HeroSprites.slashEffects[Girl.slashEffect].getHeight(), Sprite.TRANS_MIRROR, Girl.x + Poses.slashOffsetX[Girl.slashEffect], Girl.y - Poses.slashOffsetY[Girl.slashEffect], Graphics.TOP | Graphics.RIGHT);
                 }
             }
         }
 
         HeroSprites.drawPlayer(g);
         if (QuestItem.state != 0) {
-            g.drawImage(QuestItem.icon, QuestItem.x, QuestItem.y, 33);
+            g.drawImage(QuestItem.icon, QuestItem.x, QuestItem.y, Graphics.BOTTOM | Graphics.HCENTER);
         }
 
         Blood.draw(g);
@@ -312,7 +312,7 @@ public final class WorldRenderer {
 
         for(i = 0; i < Darts.count; ++i) {
             if (Darts.state[i] != Darts.STATE_FREE) {
-                g.drawImage(Darts.sprites[Darts.frame[i]], Darts.x[i], Darts.y[i], 3);
+                g.drawImage(Darts.sprites[Darts.frame[i]], Darts.x[i], Darts.y[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
 
@@ -321,7 +321,7 @@ public final class WorldRenderer {
         TileRenderer.drawForegroundTiles(g);
         FloatingText.draw(g);
         if (GuideMarker.map == GameMap.id) {
-            g.drawImage(Hud.arrowIcons[GuideMarker.arrowFrame], GuideMarker.arrowX, GuideMarker.arrowY, 3);
+            g.drawImage(Hud.arrowIcons[GuideMarker.arrowFrame], GuideMarker.arrowX, GuideMarker.arrowY, Graphics.VCENTER | Graphics.HCENTER);
         }
 
         Hud.drawOverlay(g);

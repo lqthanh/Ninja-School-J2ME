@@ -19,7 +19,7 @@ public final class Signs {
     /** Đặt biển chữ cho map. */
     public static void setup(int map) {
         count = 0;
-        if (map == 0) {
+        if (map == MapId.HIROSAKI_SCHOOL) {
             count = 16;
             alloc();
             place(0, "Bộ môn Khí", 1044, 336);
@@ -38,12 +38,12 @@ public final class Signs {
             place(13, "* Khu luyện tập", 72, 341);
             place(14, "Cổng /", 1860, 317);
             place(15, "Bán HP-MP", 612, 341);
-        } else if (map == 1) {
+        } else if (map == MapId.TRAINING_GROUND) {
             count = 2;
             alloc();
             place(0, "Trường /", 1356, 173);
             place(1, "* Thác nước", 48, 173);
-        } else if (map == 2) {
+        } else if (map == MapId.KENSHIN_VILLAGE) {
             count = 4;
             alloc();
             place(0, "* Lối vào", 60, 245);
@@ -51,29 +51,29 @@ public final class Signs {
             place(2, "Lối ra /", 420, 245);
             place(2, "Mua đồ tiền thật", 552, 245);
             place(3, "đường hoa đào /", 1356, 221);
-        } else if (map == 3) {
+        } else if (map == MapId.SAKURA_FOREST) {
             count = 2;
             alloc();
             place(0, "* Ngôi làng", 48, 173);
             place(1, "Rừng trúc /", 2808, 173);
-        } else if (map == 4) {
+        } else if (map == MapId.URA_BAMBOO_FOREST) {
             count = 2;
             alloc();
             place(0, "* Vườn đào", 48, 101);
             place(1, "Rừng tối", 1704, 245);
-        } else if (map == 5) {
+        } else if (map == MapId.KITAJIMA_FALLS) {
             count = 2;
             alloc();
             place(0, "Trường /", 420, 77);
             place(1, "Rừng tối /", 408, 1829);
-        } else if (map == 6) {
+        } else if (map == MapId.MISHIMA_FIELD) {
             count = 3;
             alloc();
             place(0, "* Thác nước", 72, 101);
             place(1, "Rừng tối /", 504, 53);
             place(2, "Sông Watamoro /", 5916, 197);
         } else {
-            if (map == 99) {
+            if (map == MapId.PROLOGUE) {
                 count = 1;
                 alloc();
                 place(0, "Trường Hirosaki", 744, 173);
@@ -93,7 +93,7 @@ public final class Signs {
     public static void draw(Graphics g, int cameraX, int cameraY) {
         for(int i = 0; i < count; ++i) {
             if (x[i] + width[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] - 14 <= cameraY + Viewport.viewHeight) {
-                FontGraph.drawBold(g, texts[i], x[i], y[i], 0);
+                FontGraph.drawBold(g, texts[i], x[i], y[i], FontGraph.ALIGN_LEFT);
             }
         }
 

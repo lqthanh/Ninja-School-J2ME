@@ -5,6 +5,19 @@ import sys, os
 def read(p):
     return open(p).read() if os.path.exists(p) else ''
 
+def dump(p):
+    """state dump -> {field: value}"""
+    r = {}
+    for l in read(p).splitlines():
+        if ' = ' in l:
+            k, v = l.split(' = ', 1); r[k] = v
+    return r
+
+
+def common(fa, fb):
+    """fields present in both dumps whose values differ"""
+    return [(k, fa[k], fb[k]) for k in sorted(fa.keys() & fb.keys()) if fa[k] != fb[k]]
+
 a, b = sys.argv[1:3]
 ok = True
 for sc in sys.argv[3:]:
@@ -22,7 +35,12 @@ for sc in sys.argv[3:]:
     if first is None and len(ta) != len(tb):
         first = (f'len {len(ta)}', f'len {len(tb)}')
     dumps = [d for d in ('end.txt', 'saved.txt', 'loaded.txt') if os.path.exists(f'{a}/{n}/{d}')]
-    dd = [d for d in dumps if sorted(read(f'{a}/{n}/{d}').split('\n')) != sorted(read(f'{b}/{n}/{d}').split('\n'))]
+    # a field that exists in only one build (added / removed) is reported, not counted as a difference
+    only = set()
+    for d in dumps:
+        fa, fb = dump(f'{a}/{n}/{d}'), dump(f'{b}/{n}/{d}')
+        only |= {'-' + k for k in fa.keys() - fb.keys()} | {'+' + k for k in fb.keys() - fa.keys()}
+    dd = [d for d in dumps if common(dump(f'{a}/{n}/{d}'), dump(f'{b}/{n}/{d}'))]
     same = first is None and ea == eb and not dd and ta
     ok &= bool(same)
     print(f'{n:18} {"SAME" if same else "DIFF"} frames={len(ta)}/{len(tb)} {ea[-1] if ea else "?"}')
@@ -34,7 +52,9 @@ for sc in sys.argv[3:]:
         print('    first diff frame', x.split()[0], 'classes:', [k for k in fx if fx.get(k) != fy.get(k)][:12])
     if ea != eb:
         print('    log A:', ea[:3]); print('    log B:', eb[:3])
+    if only:
+        print('    fields only in one build (ignored):', ' '.join(sorted(only)))
     for d in dd:
-        A = set(read(f'{a}/{n}/{d}').split('\n')); B = set(read(f'{b}/{n}/{d}').split('\n'))
-        print('   ', d, 'A-only:', [l[:100] for l in sorted(A - B)][:5]); print('   ', d, 'B-only:', [l[:100] for l in sorted(B - A)][:5])
+        diff = common(dump(f'{a}/{n}/{d}'), dump(f'{b}/{n}/{d}'))
+        print('   ', d, 'differs:', [f'{k}: {va[:40]} / {vb[:40]}' for k, va, vb in diff][:5])
 print('ALL SAME' if ok else 'DIFFERENCES FOUND')

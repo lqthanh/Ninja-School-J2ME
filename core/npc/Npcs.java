@@ -2,6 +2,7 @@ package core.npc;
 
 import assets.Npc;
 import core.map.GameMap;
+import core.map.MapId;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -47,7 +48,7 @@ public final class Npcs {
     /** Đặt NPC cho map. */
     public static void setup(int map) {
         count = 0;
-        if (map == 0) {
+        if (map == MapId.HIROSAKI_SCHOOL) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -71,7 +72,7 @@ public final class Npcs {
             place(6, TYPE_GUARD, 25, 17);
         }
 
-        if (map == 1) {
+        if (map == MapId.TRAINING_GROUND) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -84,7 +85,7 @@ public final class Npcs {
             place(0, TYPE_GUARD, 54, 9);
         }
 
-        if (map == 2) {
+        if (map == MapId.KENSHIN_VILLAGE) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -97,7 +98,7 @@ public final class Npcs {
             place(0, TYPE_GUARD, 23, 12);
         }
 
-        if (map == 5) {
+        if (map == MapId.KITAJIMA_FALLS) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -110,7 +111,7 @@ public final class Npcs {
             place(0, TYPE_GUARD, 12, 5);
         }
 
-        if (map == 6) {
+        if (map == MapId.MISHIMA_FIELD) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -123,7 +124,7 @@ public final class Npcs {
             place(0, TYPE_GUARD, 14, 9);
         }
 
-        if (map == 99 || map == 101) {
+        if (map == MapId.PROLOGUE || map == MapId.TUTORIAL) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -136,7 +137,7 @@ public final class Npcs {
             place(0, TYPE_SHURIKEN_TEACHER, 3, 12);
         }
 
-        if (map == 94) {
+        if (map == MapId.GRADUATION) {
             sprites = Npc.createSpriteTable();
 
             try {
@@ -170,8 +171,8 @@ public final class Npcs {
     public static void draw(Graphics g, int cameraX, int cameraY, int tick) {
         for(int i = 0; i < count; ++i) {
             if (x[i] + 10 >= cameraX && x[i] - 10 <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] - 32 <= cameraY + Viewport.viewHeight) {
-                g.drawImage(sprites[types[i]][Npc.PART_LEGS], x[i], y[i], 33);
-                g.drawImage(sprites[types[i]][Npc.PART_BODY], x[i], y[i] - bodyOffsetY[types[i]] + (tick % (15 + types[i]) > 4 ? 0 : 1), 33);
+                g.drawImage(sprites[types[i]][Npc.PART_LEGS], x[i], y[i], Graphics.BOTTOM | Graphics.HCENTER);
+                g.drawImage(sprites[types[i]][Npc.PART_BODY], x[i], y[i] - bodyOffsetY[types[i]] + (tick % (15 + types[i]) > 4 ? 0 : 1), Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
 

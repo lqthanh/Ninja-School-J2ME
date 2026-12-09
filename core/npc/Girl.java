@@ -35,7 +35,7 @@ public final class Girl {
     public static int runTimer;
     /** Hiệu ứng chém đang vẽ, -1 nếu không có. */
     public static int slashEffect;
-    /** Vũ khí của đòn đang đánh: 0 kiếm, 1 phi tiêu. */
+    /** Vũ khí của đòn đang đánh (Player.WEAPON_*). */
     public static int weapon;
     /** Hộp va chạm. */
     public static int width;
@@ -69,21 +69,21 @@ public final class Girl {
             slashEffect = -1;
             if (bodies == null) {
                 try {
-                    bodies = new Image[8];
+                    bodies = new Image[Character.GIRL_BODY_COUNT];
 
-                    for(int i = 0; i < 8; ++i) {
+                    for(int i = 0; i < Character.GIRL_BODY_COUNT; ++i) {
                         bodies[i] = Character.loadGirlBody(i);
                     }
 
-                    heads = new Image[3];
+                    heads = new Image[Character.GIRL_HEAD_COUNT];
 
-                    for(int i = 0; i < 3; ++i) {
+                    for(int i = 0; i < Character.GIRL_HEAD_COUNT; ++i) {
                         heads[i] = Character.loadGirlHead(i);
                     }
 
-                    legs = new Image[9];
+                    legs = new Image[Character.GIRL_LEGS_COUNT];
 
-                    for(int i = 0; i < 9; ++i) {
+                    for(int i = 0; i < Character.GIRL_LEGS_COUNT; ++i) {
                         legs[i] = Character.loadGirlLegs(i);
                     }
                 } catch (Exception e) {

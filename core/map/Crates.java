@@ -42,28 +42,28 @@ public final class Crates {
     /** Đặt thùng cho map. */
     public static final void setup(int mapId) {
         count = 0;
-        if (mapId == 1) {
+        if (mapId == MapId.TRAINING_GROUND) {
             count = 2;
             alloc();
             place(0, 21, 9);
             place(1, 13, 8);
         }
 
-        if (mapId == 11) {
+        if (mapId == MapId.YAZAKA_SHRINE) {
             count = 2;
             alloc();
             place(0, 33, 7);
             place(1, 44, 10);
         }
 
-        if (mapId == 5) {
+        if (mapId == MapId.KITAJIMA_FALLS) {
             count = 2;
             alloc();
             place(0, 5, 46);
             place(1, 15, 46);
         }
 
-        if (mapId == 97) {
+        if (mapId == MapId.RIVER_MONSTER) {
             count = 4;
             alloc();
             place(0, 3, 6);

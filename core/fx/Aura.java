@@ -20,9 +20,9 @@ public final class Aura {
 
     public static void init() {
         if (sprites == null) {
-            sprites = new Image[2];
+            sprites = new Image[Effect.AURA_FRAME_COUNT];
 
-            for (int i = 0; i < 2; ++i) {
+            for (int i = 0; i < Effect.AURA_FRAME_COUNT; ++i) {
                 try {
                     sprites[i] = Effect.loadAura(i);
                 } catch (IOException ex) {
@@ -47,7 +47,7 @@ public final class Aura {
     public static void draw(Graphics g) {
         int frame;
         if (timer != 0 && (frame = timer % 3) < 2) {
-            g.drawImage(sprites[frame], x, y, 17);
+            g.drawImage(sprites[frame], x, y, Graphics.TOP | Graphics.HCENTER);
         }
     }
 }

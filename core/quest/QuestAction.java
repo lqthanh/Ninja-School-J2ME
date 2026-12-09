@@ -2,6 +2,8 @@ package core.quest;
 
 import assets.Effect;
 import core.item.Inventory;
+import core.map.MapId;
+import core.monster.Monsters;
 import core.npc.Girl;
 import core.player.Darts;
 import core.player.PlayerAction;
@@ -10,6 +12,7 @@ import core.ui.Dialogue;
 import core.ui.GuideMarker;
 import core.ui.Hud;
 import core.ui.Notice;
+import core.util.Facing;
 
 /**
  * Hành động chạy khi đọc hết một đoạn hội thoại (Dialogue.finishAction, xử lý ở
@@ -94,7 +97,7 @@ public final class QuestAction {
                 break;
             case START_FIND_BURROW_SCROLL:
                 QuestState.current = Quest.FIND_BURROW_SCROLL;
-                QuestState.dropMonster = QuestState.DROP_MONSTER_BASE + 3;
+                QuestState.dropMonster = QuestState.DROP_MONSTER_BASE + Monsters.TYPE_ONE_LEGGED_DEMON;
                 QuestState.dropChance = 2;
                 QuestState.itemFound = false;
                 Notice.show("NV: Tìm bí kíp");
@@ -109,10 +112,10 @@ public final class QuestAction {
                 break;
             case START_ESCORT_AYUMI_SISTER:
                 QuestState.current = Quest.ESCORT_AYUMI_SISTER;
-                Girl.mapId = 3;
+                Girl.mapId = MapId.SAKURA_FOREST;
                 Girl.x = 2808;
                 Girl.y = 216;
-                Girl.facing = -1;
+                Girl.facing = Facing.LEFT;
                 Girl.action = PlayerAction.STAND;
                 Girl.vx = 5;
                 break;
@@ -233,7 +236,7 @@ public final class QuestAction {
             case START_KILL_FLOWER_DEMONS:
                 QuestState.current = Quest.KILL_FLOWER_DEMONS;
                 QuestState.progress = 0;
-                // Mục tiêu thực tế là "Quỷ hoa" (Quest.TARGET_MONSTER = 18), thông báo ghi "quỷ hoa đỏ" (giữ như bản gốc).
+                // Mục tiêu thực tế là "Quỷ hoa" (Quest.TARGET_MONSTER = Monsters.TYPE_FLOWER_DEMON), thông báo ghi "quỷ hoa đỏ" (giữ như bản gốc).
                 Notice.show("NV: đánh 15 quỷ hoa đỏ");
                 break;
             case REWARD_SPRINT:

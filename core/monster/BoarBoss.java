@@ -2,6 +2,7 @@ package core.monster;
 
 import assets.Mob;
 import core.map.GameMap;
+import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -61,7 +62,7 @@ public final class BoarBoss {
         // Map không có boss lợn rừng: xóa trạng thái boss cũ (bản gốc giữ nguyên state, nên
         // sự kiện map khác kiểm tra state == 22 vẫn thấy boss "vừa bị hạ").
         state = STATE_NONE;
-        if (mapId == 4) {
+        if (mapId == MapId.URA_BAMBOO_FOREST) {
             active = true;
             sprites = Mob.ensureBoss0(sprites);
 
@@ -74,7 +75,7 @@ public final class BoarBoss {
             frame = 0;
         }
 
-        if (mapId == 5) {
+        if (mapId == MapId.KITAJIMA_FALLS) {
             active = true;
             sprites = Mob.ensureBoss0(sprites);
 

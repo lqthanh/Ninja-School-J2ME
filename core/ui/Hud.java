@@ -27,7 +27,6 @@ public final class Hud {
     public static String rightSoftKeyLabel;
 
     /** Vị trí và kích thước khung trạng thái (pixel màn hình). */
-    public static int x;
     public static int y;
     public static int width;
     public static int height;
@@ -72,9 +71,9 @@ public final class Hud {
     /** Nạp ảnh mũi tên chỉ đường (một lần). */
     public static void loadArrowIcons() {
         if (arrowIcons == null) {
-            arrowIcons = new Image[4];
+            arrowIcons = new Image[Ui.ARROW_COUNT];
 
-            for(int i = 0; i < 4; ++i) {
+            for(int i = 0; i < Ui.ARROW_COUNT; ++i) {
                 try {
                     arrowIcons[i] = Ui.loadArrow(i);
                 } catch (Exception e) {
@@ -90,9 +89,9 @@ public final class Hud {
         if (panelVisible) {
             try {
                 if (frames == null) {
-                    frames = new Image[2];
+                    frames = new Image[Ui.HUD_COUNT];
 
-                    for(int i = 0; i < 2; ++i) {
+                    for(int i = 0; i < Ui.HUD_COUNT; ++i) {
                         frames[i] = Ui.loadHud(i);
                     }
                 }
@@ -117,8 +116,8 @@ public final class Hud {
                 markerIcon = Ui.loadMarker();
             }
 
-            (weaponIcons = new Image[2])[1] = Ui.loadDartIcon();
-            weaponIcons[0] = Ui.loadSwordIcon(Inventory.swordLevel);
+            (weaponIcons = new Image[2])[Player.WEAPON_DART] = Ui.loadDartIcon();
+            weaponIcons[Player.WEAPON_SWORD] = Ui.loadSwordIcon(Inventory.swordLevel);
         } catch (Exception e) {
         }
     }
@@ -147,8 +146,8 @@ public final class Hud {
             g.fillRect(24, 15, barWidth, 2);
             g.setColor(19506);
             g.fillRect(barWidth + 24, 15, barMaxWidth - barWidth, 2);
-            FontGraph.drawSmall(g, "lv:" + PlayerStats.level, 2, levelX, 7, 0);
-            FontGraph.drawSmall(g, Inventory.money + "$", 1, moneyX, 7, 0);
+            FontGraph.drawSmall(g, "lv:" + PlayerStats.level, FontGraph.SMALL_GREEN, levelX, 7, FontGraph.ALIGN_LEFT);
+            FontGraph.drawSmall(g, Inventory.money + "$", FontGraph.SMALL_YELLOW, moneyX, 7, FontGraph.ALIGN_LEFT);
         }
     }
 
@@ -160,12 +159,12 @@ public final class Hud {
         g.setColor(0);
         if (!panelVisible) {
             g.fillRect(0, y, width, 15);
-            FontGraph.drawBold(g, leftSoftKeyLabel, 3, y + 3, 0);
-            FontGraph.drawBold(g, rightSoftKeyLabel, width - 3, y + 3, 1);
+            FontGraph.drawBold(g, leftSoftKeyLabel, 3, y + 3, FontGraph.ALIGN_LEFT);
+            FontGraph.drawBold(g, rightSoftKeyLabel, width - 3, y + 3, FontGraph.ALIGN_RIGHT);
         } else {
             g.fillRect(0, y + 33, width, 15);
-            FontGraph.drawBold(g, leftSoftKeyLabel, 3, y + 36, 0);
-            FontGraph.drawBold(g, rightSoftKeyLabel, width - 3, y + 36, 1);
+            FontGraph.drawBold(g, leftSoftKeyLabel, 3, y + 36, FontGraph.ALIGN_LEFT);
+            FontGraph.drawBold(g, rightSoftKeyLabel, width - 3, y + 36, FontGraph.ALIGN_RIGHT);
             g.setColor(4352);
             g.fillRect(leftFrameWidth, y, stripWidth, 1);
             g.fillRect(leftFrameWidth, y + 35, stripWidth, 1);
@@ -199,7 +198,7 @@ public final class Hud {
             g.fillRect(leftFrameWidth, y + 25, stripWidth, 1);
             g.fillRect(leftFrameWidth, y + 13, stripWidth, 1);
             g.drawImage(frames[0], 0, y, 0);
-            g.drawImage(frames[1], 0 + width, y, 24);
+            g.drawImage(frames[1], 0 + width, y, Graphics.TOP | Graphics.RIGHT);
             int barWidth = PlayerStats.hpBarWidth(barMaxWidth);
             g.setColor(7798784);
             g.fillRect(barX, barY, barWidth, 2);
@@ -210,16 +209,16 @@ public final class Hud {
             g.fillRect(barX, barY + 12, barWidth, 2);
             g.setColor(204);
             g.fillRect(barX, barY + 14, barWidth, mpBarHeight - 2);
-            FontGraph.drawSmall(g, "" + Inventory.money, 1, width - 18, y + 6, 2);
+            FontGraph.drawSmall(g, "" + Inventory.money, FontGraph.SMALL_YELLOW, width - 18, y + 6, FontGraph.ALIGN_CENTER);
             barWidth = Leveling.expBarWidth(expBarMaxWidth);
             g.setColor(94373);
             g.fillRect(31, y + 31, barWidth, 1);
             g.setColor(65535);
             g.fillRect(31, y + 32, barWidth, 1);
-            FontGraph.drawSmall(g, "" + PlayerStats.level, 2, 26, y + 11, 2);
-            g.drawImage(weaponIcons[Player.weapon], 43, y + 16, 3);
-            FontGraph.drawSmall(g, "" + (Inventory.potionCounts[0] + Inventory.potionCounts[1] + Inventory.potionCounts[2]), 2, width - 29, y + 19, 2);
-            FontGraph.drawSmall(g, "" + (Inventory.potionCounts[3] + Inventory.potionCounts[4] + Inventory.potionCounts[5]), 2, width - 9, y + 19, 2);
+            FontGraph.drawSmall(g, "" + PlayerStats.level, FontGraph.SMALL_GREEN, 26, y + 11, FontGraph.ALIGN_CENTER);
+            g.drawImage(weaponIcons[Player.weapon], 43, y + 16, Graphics.VCENTER | Graphics.HCENTER);
+            FontGraph.drawSmall(g, "" + (Inventory.potionCounts[Inventory.POTION_HP_SMALL] + Inventory.potionCounts[Inventory.POTION_HP_MEDIUM] + Inventory.potionCounts[Inventory.POTION_HP_LARGE]), FontGraph.SMALL_GREEN, width - 29, y + 19, FontGraph.ALIGN_CENTER);
+            FontGraph.drawSmall(g, "" + (Inventory.potionCounts[Inventory.POTION_MP_SMALL] + Inventory.potionCounts[Inventory.POTION_MP_MEDIUM] + Inventory.potionCounts[Inventory.POTION_MP_LARGE]), FontGraph.SMALL_GREEN, width - 9, y + 19, FontGraph.ALIGN_CENTER);
         }
     }
 }

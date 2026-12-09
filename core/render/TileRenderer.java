@@ -9,6 +9,7 @@ import core.map.MapConfig;
 import core.map.TileFlags;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Vẽ nền tile của map (thác nước, mặt nước, bụi cây phía trước) theo vùng đang nhìn thấy. */
 public final class TileRenderer {
@@ -28,13 +29,15 @@ public final class TileRenderer {
     public static Image waterSurfaceImage;
     private static Image bushImage;
 
-    /** Biến tạm khi tính vị trí parallax của nhà / lớp phía trước. */
-    public static int parallaxScreenX;
-    public static int parallaxFromCenter;
-    public static int parallaxDrawX;
-    public static int parallaxScaled;
-
     private TileRenderer() {
+    }
+
+    /**
+     * Vị trí vẽ (tính từ mép trái view) của vật ở {@code screenX}, kéo về phía giữa view theo
+     * tỉ lệ (TILE_SIZE - shrink) / TILE_SIZE để tạo cảm giác parallax.
+     */
+    public static int parallaxX(int screenX, int shrink) {
+        return (GameMap.TILE_SIZE - shrink) * (screenX - Viewport.viewCenterX) / GameMap.TILE_SIZE + Viewport.viewCenterX;
     }
 
     /** Vẽ bầu trời và mây. */
@@ -75,29 +78,29 @@ public final class TileRenderer {
             for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
                 int tile;
                 if ((tile = GameMap.tiles[row * GameMap.width + col] - 1) != -1) {
-                    g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                    g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                 }
 
                 if ((GameMap.flagsAt(col, row) & TileFlags.WATERFALL) == TileFlags.WATERFALL) {
-                    g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                    g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                 } else if ((GameMap.flagsAt(col, row) & TileFlags.WATER) == TileFlags.WATER) {
                     if ((GameMap.flagsAt(col, row - 1) & TileFlags.WATERFALL) == TileFlags.WATERFALL) {
-                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row - 1) & TileFlags.DIGGABLE) == TileFlags.DIGGABLE) {
-                        g.drawRegion(tilesetImage, 0, 504, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(tilesetImage, 0, 504, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     }
 
-                    g.drawRegion(waterSurfaceImage, 0, (GameState.tick % 8 >> 2) * 24, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                    g.drawRegion(waterSurfaceImage, 0, (GameState.tick % 8 >> 2) * 24, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                 }
 
                 if ((GameMap.flagsAt(col, row) & TileFlags.DEEP_WATER) == TileFlags.DEEP_WATER) {
                     if ((GameMap.flagsAt(col, row - 1) & TileFlags.WATERFALL) == TileFlags.WATERFALL) {
-                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row - 1) & TileFlags.DIGGABLE) == TileFlags.DIGGABLE) {
-                        g.drawRegion(tilesetImage, 0, 504, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(tilesetImage, 0, 504, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     }
 
-                    g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                    g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                 }
             }
         }
@@ -110,22 +113,20 @@ public final class TileRenderer {
             for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
                 int tile = GameMap.tiles[row * GameMap.width + col] - 1;
                 if ((GameMap.flagsAt(col, row) & TileFlags.PARALLAX) == TileFlags.PARALLAX) {
-                    parallaxFromCenter = (parallaxScreenX = col * GameMap.TILE_SIZE - Camera.x) - Viewport.viewCenterX;
-                    parallaxDrawX = (parallaxScaled = (GameMap.TILE_SIZE - 2) * parallaxFromCenter / GameMap.TILE_SIZE) + Viewport.viewCenterX;
-                    g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, 0, parallaxDrawX + Camera.x, row * GameMap.TILE_SIZE, 0);
+                    g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, parallaxX(col * GameMap.TILE_SIZE - Camera.x, 2) + Camera.x, row * GameMap.TILE_SIZE, 0);
                 } else if ((GameMap.flagsAt(col, row) & TileFlags.FOREGROUND_BUSH) != TileFlags.FOREGROUND_BUSH && (GameMap.flagsAt(col, row) & TileFlags.FOREGROUND) != TileFlags.FOREGROUND) {
                     if ((GameMap.flagsAt(col, row) & TileFlags.WATERFALL) == TileFlags.WATERFALL) {
-                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row) & TileFlags.WATER) != TileFlags.WATER && (GameMap.flagsAt(col, row) & TileFlags.DEEP_WATER) != TileFlags.DEEP_WATER) {
                         if ((GameMap.flagsAt(col, row) & TileFlags.BRIDGE_PRESSED) == TileFlags.BRIDGE_PRESSED) {
-                            g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE + 1, 0);
+                            g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE + 1, 0);
                         } else if (tile != -1) {
-                            g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                            g.drawRegion(tilesetImage, 0, tile * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                         }
                     } else if ((GameMap.flagsAt(col, row - 1) & TileFlags.WATERFALL) == TileFlags.WATERFALL) {
-                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(waterfallImage, 0, 24 * (GameState.tick % 4), 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row - 1) & TileFlags.DIGGABLE) == TileFlags.DIGGABLE) {
-                        g.drawRegion(tilesetImage, 0, 504, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(tilesetImage, 0, 504, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     }
                 }
             }
@@ -139,19 +140,17 @@ public final class TileRenderer {
             for(int col = firstVisibleCol; col < lastVisibleCol; ++col) {
                 for(int row = firstVisibleRow; row < lastVisibleRow; ++row) {
                     if ((GameMap.flagsAt(col, row) & TileFlags.WATER) == TileFlags.WATER) {
-                        g.drawRegion(waterSurfaceImage, 0, (GameState.tick % 8 >> 2) * 24, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(waterSurfaceImage, 0, (GameState.tick % 8 >> 2) * 24, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     } else if ((GameMap.flagsAt(col, row) & TileFlags.FOREGROUND_BUSH) == TileFlags.FOREGROUND_BUSH) {
-                        parallaxFromCenter = (parallaxScreenX = col * GameMap.TILE_SIZE - Camera.x) - Viewport.viewCenterX;
-                        parallaxDrawX = (parallaxScaled = (GameMap.TILE_SIZE - 1) * parallaxFromCenter / GameMap.TILE_SIZE) + Viewport.viewCenterX;
-                        g.drawImage(bushImage, parallaxDrawX + Camera.x - 2 + (col + row) % 5, row * GameMap.TILE_SIZE - 3 + row % 5, 0);
+                        g.drawImage(bushImage, parallaxX(col * GameMap.TILE_SIZE - Camera.x, 1) + Camera.x - 2 + (col + row) % 5, row * GameMap.TILE_SIZE - 3 + row % 5, 0);
                     }
 
                     if ((GameMap.flagsAt(col, row) & TileFlags.FOREGROUND) == TileFlags.FOREGROUND) {
-                        g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE + 2, 0);
+                        g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE + 2, 0);
                     }
 
                     if ((GameMap.flagsAt(col, row) & TileFlags.DEEP_WATER) == TileFlags.DEEP_WATER) {
-                        g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, 0, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
+                        g.drawRegion(tilesetImage, 0, (GameMap.tiles[row * GameMap.width + col] - 1) * GameMap.TILE_SIZE, 24, 24, Sprite.TRANS_NONE, col * GameMap.TILE_SIZE, row * GameMap.TILE_SIZE, 0);
                     }
                 }
             }

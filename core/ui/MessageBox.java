@@ -109,7 +109,7 @@ public final class MessageBox {
         UiFrame.drawPanel(g, y, leftLabel, rightLabel);
 
         for (int i = 0; i < lines.length; ++i) {
-            FontGraph.drawBold(g, lines[i], Viewport.screenCenterX, y + i * 18, 2);
+            FontGraph.drawBold(g, lines[i], Viewport.screenCenterX, y + i * 18, FontGraph.ALIGN_CENTER);
         }
 
         UiFrame.drawCorners(g, y);

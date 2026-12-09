@@ -1,5 +1,6 @@
 package core.item;
 
+import assets.FontGraph;
 import assets.Item;
 import core.fx.FloatingText;
 import core.map.GameMap;
@@ -8,6 +9,7 @@ import core.player.PlayerStats;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Bình thuốc rơi ra khi hạ quái: nảy trên nền, chạm vào là hồi HP/MP ngay (tối đa 5). */
 public final class PotionDrops {
@@ -53,10 +55,8 @@ public final class PotionDrops {
         kind = new int[count];
     }
 
-    /**
-     * @param unused tham số không dùng (bản gốc luôn cho vận tốc y ban đầu là -5)
-     */
-    public static void spawn(int px, int py, int speedX, int unused, int restoreAmount, int potionKind) {
+    /** Thả một bình thuốc tại (px, py), bật lên với vận tốc y ban đầu -5. */
+    public static void spawn(int px, int py, int speedX, int restoreAmount, int potionKind) {
         int slot;
         for (slot = 0; slot < count && age[slot] != FREE; ++slot) {
         }
@@ -88,10 +88,10 @@ public final class PotionDrops {
                 if (abs(playerY - (playerHeight >> 1) - (y[i] - 7)) < 10 && abs(playerX - x[i]) < 10) {
                     if (kind[i] == Item.POTION_HP) {
                         PlayerStats.restoreHp(amount[i]);
-                        FloatingText.spawn("+" + amount[i], 0, x[i], y[i] - 15, 0, -1);
+                        FloatingText.spawn("+" + amount[i], FontGraph.SMALL_RED, x[i], y[i] - 15, -1);
                     } else {
                         PlayerStats.restoreMp(amount[i]);
-                        FloatingText.spawn("+" + amount[i], 2, x[i], y[i] - 15, 0, -1);
+                        FloatingText.spawn("+" + amount[i], FontGraph.SMALL_GREEN, x[i], y[i] - 15, -1);
                     }
 
                     picked = true;
@@ -139,7 +139,7 @@ public final class PotionDrops {
     public static void draw(Graphics g, int cameraX, int cameraY) {
         for (int i = 0; i < count; ++i) {
             if (age[i] != FREE && x[i] >= cameraX - 10 && x[i] <= cameraX + Viewport.viewWidth + 10 && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight + 20) {
-                g.drawRegion(sprites[kind[i]], 0, size[i] * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, 0, x[i], y[i], 33);
+                g.drawRegion(sprites[kind[i]], 0, size[i] * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, Sprite.TRANS_NONE, x[i], y[i], Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
     }

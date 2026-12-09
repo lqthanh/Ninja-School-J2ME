@@ -2,6 +2,7 @@ package core.monster;
 
 import assets.Character;
 import assets.Mob;
+import core.map.MapId;
 import core.quest.Story;
 import javax.microedition.lcdui.Image;
 
@@ -76,7 +77,7 @@ public final class FinalBoss {
 
     public static void setup(int mapId) {
         active = false;
-        if (mapId == 95 && !Story.sakuraFound) {
+        if (mapId == MapId.FINAL_BOSS && !Story.sakuraFound) {
             active = true;
             sprites = new Image[6];
 

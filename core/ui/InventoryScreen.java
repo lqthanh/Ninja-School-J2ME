@@ -10,6 +10,7 @@ import core.player.PlayerStats;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Túi đồ (trạng thái GameState.INVENTORY): chọn bình thuốc để dùng. */
 public final class InventoryScreen {
@@ -75,12 +76,12 @@ public final class InventoryScreen {
     private static void draw(Graphics g, Image[] potionImages) {
         g.setClip(0, 0, Viewport.screenWidth, Viewport.screenHeight);
         UiFrame.drawPanel(g, y, "Sử dụng", "Quay lại");
-        FontGraph.drawBold(g, "Sử dụng Item", Viewport.viewCenterX, y - 8, 2);
+        FontGraph.drawBold(g, "Sử dụng Item", Viewport.viewCenterX, y - 8, FontGraph.ALIGN_CENTER);
         drawPotionSlots(g, potionImages, x, y);
         g.setColor(blinkColors[blink]);
         g.drawRect(x - 10 + cursor * 20, y + 10, 20, 20);
-        FontGraph.drawBold(g, Inventory.potionNames[cursor], Viewport.viewCenterX, y + 40, 2);
-        FontGraph.drawBold(g, "Số lượng: " + Inventory.potionCounts[cursor], Viewport.viewCenterX, y + 55, 2);
+        FontGraph.drawBold(g, Inventory.potionNames[cursor], Viewport.viewCenterX, y + 40, FontGraph.ALIGN_CENTER);
+        FontGraph.drawBold(g, "Số lượng: " + Inventory.potionCounts[cursor], Viewport.viewCenterX, y + 55, FontGraph.ALIGN_CENTER);
         UiFrame.drawCorners(g, y);
     }
 
@@ -93,8 +94,8 @@ public final class InventoryScreen {
             g.setColor(4856064);
             g.drawRect(x - 10 + i * 20, y + 10, 20, 20);
             g.drawRect(x + 50 + i * 20, y + 10, 20, 20);
-            g.drawRegion(potionImages[Item.POTION_HP], 0, i * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, 0, x + i * 20, y + 20, 3);
-            g.drawRegion(potionImages[Item.POTION_MP], 0, i * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, 0, x + 60 + i * 20, y + 20, 3);
+            g.drawRegion(potionImages[Item.POTION_HP], 0, i * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, Sprite.TRANS_NONE, x + i * 20, y + 20, Graphics.VCENTER | Graphics.HCENTER);
+            g.drawRegion(potionImages[Item.POTION_MP], 0, i * Item.FRAME_HEIGHT, Item.POTION_WIDTH, Item.FRAME_HEIGHT, Sprite.TRANS_NONE, x + 60 + i * 20, y + 20, Graphics.VCENTER | Graphics.HCENTER);
         }
     }
 

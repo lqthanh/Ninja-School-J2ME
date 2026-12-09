@@ -2,6 +2,7 @@ package core.fx;
 
 import assets.Effect;
 import core.app.Settings;
+import core.util.Facing;
 import java.io.IOException;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -12,7 +13,7 @@ import javax.microedition.lcdui.Image;
  */
 public final class Dust {
     public static final int FREE = -1;
-    public static final int FRAME_COUNT = 5;
+    public static final int FRAME_COUNT = Effect.DUST_FRAME_COUNT;
     public static final int SLOT_LEFT = 0;
     public static final int SLOT_RIGHT = 1;
 
@@ -29,9 +30,9 @@ public final class Dust {
     public static void init() {
         if (!Settings.lowGraphics) {
             if (sprites == null) {
-                sprites = new Image[2][FRAME_COUNT];
+                sprites = new Image[Effect.DUST_DIR_COUNT][FRAME_COUNT];
 
-                for (int slot = 0; slot < 2; ++slot) {
+                for (int slot = 0; slot < Effect.DUST_DIR_COUNT; ++slot) {
                     for (int f = 0; f < FRAME_COUNT; ++f) {
                         try {
                             sprites[slot][f] = Effect.loadDust(slot, f);
@@ -56,7 +57,7 @@ public final class Dust {
             return false;
         }
 
-        int slot = facing == 1 ? SLOT_LEFT : SLOT_RIGHT;
+        int slot = facing == Facing.RIGHT ? SLOT_LEFT : SLOT_RIGHT;
         if (frame[slot] != FREE) {
             return false;
         }
@@ -97,7 +98,7 @@ public final class Dust {
 
         for (int i = 0; i < 2; ++i) {
             if (frame[i] != FREE) {
-                g.drawImage(sprites[i][frame[i]], x[i], y[i], 3);
+                g.drawImage(sprites[i][frame[i]], x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
     }

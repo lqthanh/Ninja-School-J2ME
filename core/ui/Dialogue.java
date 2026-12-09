@@ -89,21 +89,21 @@ public final class Dialogue {
         }
 
         for(int line = 0; line < shownLines; ++line) {
-            FontGraph.drawRegular(g, pages[page][line], boxX + (boxWidth >> 1), boxY + (line << 4), 2);
+            FontGraph.drawRegular(g, pages[page][line], boxX + (boxWidth >> 1), boxY + (line << 4));
         }
 
         if (shownLines < pages[page].length) {
-            FontGraph.drawRegular(g, pages[page][shownLines].substring(0, shownChars), boxX + (boxWidth >> 1), boxY + (shownLines << 4), 2);
+            FontGraph.drawRegular(g, pages[page][shownLines].substring(0, shownChars), boxX + (boxWidth >> 1), boxY + (shownLines << 4));
         }
 
         g.setColor(0);
         g.fillRect(0, Hud.y + 33, Hud.width, 15);
         if (boxBelowSpeaker && Dialogue.speakerX > Camera.x + 10 && Dialogue.speakerX < Camera.x + Viewport.viewWidth - 10) {
-            g.drawImage(Hud.markerIcon, Dialogue.speakerX - Camera.x, Dialogue.speakerY - Camera.y + 2, 17);
+            g.drawImage(Hud.markerIcon, Dialogue.speakerX - Camera.x, Dialogue.speakerY - Camera.y + 2, Graphics.TOP | Graphics.HCENTER);
         }
 
         if (GameState.tick % 10 < 8) {
-            FontGraph.drawBold(g, "Tiếp tục", Viewport.viewCenterX, Viewport.screenHeight - 13, 2);
+            FontGraph.drawBold(g, "Tiếp tục", Viewport.viewCenterX, Viewport.screenHeight - 13, FontGraph.ALIGN_CENTER);
         }
 
     }

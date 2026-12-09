@@ -53,10 +53,15 @@ public final class TestHook {
     private static final Set<String> NO_TRACE = new HashSet<String>(Arrays.asList(
             "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu"));
 
-    /** Fields written by paint() on the UI thread (racy w.r.t. the game thread) or from the wall clock. */
+    /**
+     * Fields written by paint() on the UI thread (racy w.r.t. the game thread) or from the wall clock,
+     * plus fields removed from later builds (kept here so older builds can still be compared).
+     */
     private static final Set<String> NO_TRACE_FIELDS = new HashSet<String>(Arrays.asList(
             "Hud.dirty", "TileRenderer.parallaxScreenX", "TileRenderer.parallaxFromCenter", "TileRenderer.parallaxDrawX",
-            "TileRenderer.parallaxScaled"));
+            "TileRenderer.parallaxScaled",
+            // unused, removed in clean-code step 1
+            "GameCanvas.unusedFontLineHeight"));
 
     public static int seed() {
         return 123;

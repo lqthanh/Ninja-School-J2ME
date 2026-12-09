@@ -35,7 +35,7 @@ public final class Letterbox {
 
         if (captionVisible) {
             for(int i = 0; i < captionLines.length; ++i) {
-                FontGraph.drawBold(g, captionLines[i], Viewport.viewCenterX, captionY + (i << 4), 2);
+                FontGraph.drawBold(g, captionLines[i], Viewport.viewCenterX, captionY + (i << 4), FontGraph.ALIGN_CENTER);
             }
         }
 

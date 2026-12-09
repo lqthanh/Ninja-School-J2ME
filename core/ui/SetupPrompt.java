@@ -75,15 +75,15 @@ public final class SetupPrompt {
             return;
         }
 
-        g.drawImage(image, Viewport.screenCenterX, Viewport.screenCenterY - 30, 3);
+        g.drawImage(image, Viewport.screenCenterX, Viewport.screenCenterY - 30, Graphics.VCENTER | Graphics.HCENTER);
         if (step == STEP_SOUND) {
-            FontGraph.drawBold(g, "Bật âm thanh?", Viewport.screenCenterX, Viewport.screenCenterY + 15, 2);
-            FontGraph.drawBold(g, "Bật", 4, Viewport.screenHeight - 14, 0);
-            FontGraph.drawBold(g, "Tắt", Viewport.screenWidth - 4, Viewport.screenHeight - 14, 1);
+            FontGraph.drawBold(g, "Bật âm thanh?", Viewport.screenCenterX, Viewport.screenCenterY + 15, FontGraph.ALIGN_CENTER);
+            FontGraph.drawBold(g, "Bật", 4, Viewport.screenHeight - 14, FontGraph.ALIGN_LEFT);
+            FontGraph.drawBold(g, "Tắt", Viewport.screenWidth - 4, Viewport.screenHeight - 14, FontGraph.ALIGN_RIGHT);
         } else {
-            FontGraph.drawBold(g, "Chất lượng hình ảnh?", Viewport.screenCenterX, Viewport.screenCenterY + 15, 2);
-            FontGraph.drawBold(g, "Cao", 4, Viewport.screenHeight - 14, 0);
-            FontGraph.drawBold(g, "Thấp", Viewport.screenWidth - 4, Viewport.screenHeight - 14, 1);
+            FontGraph.drawBold(g, "Chất lượng hình ảnh?", Viewport.screenCenterX, Viewport.screenCenterY + 15, FontGraph.ALIGN_CENTER);
+            FontGraph.drawBold(g, "Cao", 4, Viewport.screenHeight - 14, FontGraph.ALIGN_LEFT);
+            FontGraph.drawBold(g, "Thấp", Viewport.screenWidth - 4, Viewport.screenHeight - 14, FontGraph.ALIGN_RIGHT);
         }
     }
 }

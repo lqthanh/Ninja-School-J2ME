@@ -1,8 +1,10 @@
 package core.npc;
 
 import assets.Character;
+import core.map.MapId;
 import core.quest.Skills;
 import core.text.DialogueText;
+import core.util.Facing;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -84,7 +86,7 @@ public final class Classmates {
     public static void setup(int mapId) {
         count = 0;
         gathering = false;
-        if (mapId == 0) {
+        if (mapId == MapId.HIROSAKI_SCHOOL) {
             count = 7;
             alloc();
             place(0, 0, 14, 17, 130, 11, 22, DialogueText.schoolClassmate0);
@@ -102,7 +104,7 @@ public final class Classmates {
             loadHeads(7);
         }
 
-        if (mapId == 1) {
+        if (mapId == MapId.TRAINING_GROUND) {
             count = 3;
             alloc();
             place(0, 5, 35, 9, 40, 33, 36, DialogueText.trainingClassmate0);
@@ -116,7 +118,7 @@ public final class Classmates {
             loadHeads(7);
         }
 
-        if (mapId == 2) {
+        if (mapId == MapId.KENSHIN_VILLAGE) {
             count = 7;
             alloc();
             place(0, 3, 16, 12, 60, 14, 21, DialogueText.villageClassmate0);
@@ -135,7 +137,7 @@ public final class Classmates {
         }
 
         String[] sharedLines;
-        if (mapId == 99 || mapId == 101) {
+        if (mapId == MapId.PROLOGUE || mapId == MapId.TUTORIAL) {
             count = 7;
             alloc();
             sharedLines = DialogueText.tutorialClassmates;
@@ -149,7 +151,7 @@ public final class Classmates {
             loadHeads(7);
         }
 
-        if (mapId == 94) {
+        if (mapId == MapId.GRADUATION) {
             count = 7;
             alloc();
             sharedLines = DialogueText.graduationClassmates;
@@ -186,10 +188,10 @@ public final class Classmates {
 
     static void loadHeads(int skinCount) {
         if (heads == null) {
-            heads = new Image[skinCount][2];
+            heads = new Image[skinCount][Character.CLASSMATE_HEAD_FRAME_COUNT];
 
             for(int s = 0; s < skinCount; ++s) {
-                for(int f = 0; f < 2; ++f) {
+                for(int f = 0; f < Character.CLASSMATE_HEAD_FRAME_COUNT; ++f) {
                     try {
                         heads[s][f] = Character.loadClassmateHead(s, f);
                     } catch (Exception e) {
@@ -210,7 +212,7 @@ public final class Classmates {
         vx[i] = 0;
         vy[i] = 0;
         state[i] = STATE_IDLE;
-        facing[i] = -1;
+        facing[i] = Facing.LEFT;
         animTimer[i] = 0;
         target[i] = (i + 1) * 20 + i;
         pose[i] = 0;

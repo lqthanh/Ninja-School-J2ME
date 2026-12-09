@@ -16,7 +16,6 @@ import core.story.*;
 import core.ui.*;
 
 import javax.microedition.lcdui.Canvas;
-import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Graphics;
 
 /**
@@ -30,8 +29,6 @@ import javax.microedition.lcdui.Graphics;
 public final class GameCanvas extends Canvas implements Runnable {
     private static int frameDurationMs = 40;
     private static GameCanvas instance;
-    private static Font unusedFont;
-    private static int unusedFontLineHeight;
 
     static {
         RiverMonster.part2OffsetX = -22;
@@ -70,12 +67,6 @@ public final class GameCanvas extends Canvas implements Runnable {
         RiverMonster.width = 50;
         Dialogue.visible = false;
         Monsters.groupSpriteSets = null;
-        // Bảng thoại không được dùng ở đâu (còn sót lại trong bản gốc).
-        String[][] unusedBusyLines = new String[][]{{"Ta đang bận."}, 
-            {"Ngươi đã học được chiêu shuriken cuối cùng, ta ko còn gì dạy ngươi nữa. Đi đi."}};
-        unusedFont = Font.getFont(0, 0, 0);
-        unusedFontLineHeight = unusedFont.getHeight() + 6;
-
     }
 
     private static void updateTutorial() {
@@ -153,7 +144,7 @@ public final class GameCanvas extends Canvas implements Runnable {
                 case GameState.LOADING:
                     g.setColor(0);
                     g.fillRect(0, 0, Viewport.screenWidth, 21);
-                    FontGraph.drawBold(g, "Loading... " + LoadingScreen.progress + "%", Viewport.screenWidth >> 1, 4, 2);
+                    FontGraph.drawBold(g, "Loading... " + LoadingScreen.progress + "%", Viewport.screenWidth >> 1, 4, FontGraph.ALIGN_CENTER);
                     return;
                 case GameState.MAIN_MENU:
                     MainMenu.draw(g);
@@ -192,22 +183,6 @@ public final class GameCanvas extends Canvas implements Runnable {
             e.printStackTrace();
         }
 
-    }
-
-    protected final void pointerDragged(int x, int y) {
-        Input.pointerX = x;
-        Input.pointerY = y;
-    }
-
-    protected final void pointerPressed(int x, int y) {
-        Input.pointerX = x;
-        Input.pointerY = y;
-    }
-
-    protected final void pointerReleased(int x, int y) {
-        Input.pointerReleased = true;
-        Input.pointerX = x;
-        Input.pointerY = y;
     }
 
     public final void run() {

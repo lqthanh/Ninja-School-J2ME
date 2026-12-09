@@ -1,6 +1,7 @@
 package core.render;
 
 import assets.Background;
+import core.map.MapId;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
@@ -61,7 +62,7 @@ public final class Sky {
         }
 
         parallaxVisible = false;
-        if (mapId != 0 && !lowGraphics) {
+        if (mapId != MapId.HIROSAKI_SCHOOL && !lowGraphics) {
             parallaxVisible = true;
             skyHeight = viewHeight - (layers[0].getHeight() + layers[1].getHeight() + layers[2].getHeight()) + 11;
             layer2Y = (layer1Y = (layer0Y = viewHeight - layers[0].getHeight()) - layers[1].getHeight()) - layers[2].getHeight();
@@ -117,10 +118,10 @@ public final class Sky {
                 g.drawImage(layers[3], x, layer3Y, 0);
             }
 
-            g.drawImage(sun, sunX, sunY, 3);
+            g.drawImage(sun, sunX, sunY, Graphics.VCENTER | Graphics.HCENTER);
 
             for(x = 0; x < 2; ++x) {
-                g.drawImage(cloud, cloudX[x], cloudY[x], 3);
+                g.drawImage(cloud, cloudX[x], cloudY[x], Graphics.VCENTER | Graphics.HCENTER);
             }
 
             for(x = -((cameraX >> 3) % 192); x < viewWidth; x += 192) {
@@ -131,10 +132,10 @@ public final class Sky {
             g.setColor(skyColor);
             g.fillRect(0, 0, viewWidth, viewHeight);
             if (!lowGraphics) {
-                g.drawImage(sun, sunX, sunY, 3);
+                g.drawImage(sun, sunX, sunY, Graphics.VCENTER | Graphics.HCENTER);
 
                 for(x = 0; x < 2; ++x) {
-                    g.drawImage(cloud, cloudX[x], cloudY[x], 3);
+                    g.drawImage(cloud, cloudX[x], cloudY[x], Graphics.VCENTER | Graphics.HCENTER);
                 }
 
             }

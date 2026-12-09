@@ -4,12 +4,13 @@ import assets.Effect;
 import java.io.IOException;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Máu bắn ra khi trúng đòn (2 ô). */
 public final class Blood {
     public static final int CAPACITY = 2;
     public static final int FREE = -1;
-    public static final int FRAME_COUNT = 3;
+    public static final int FRAME_COUNT = Effect.BLOOD_FRAME_COUNT;
     /** Số frame hiển thị. */
     public static final int LIFETIME = 6;
 
@@ -79,9 +80,9 @@ public final class Blood {
             if (timer[i] != FREE) {
                 Image image = sprites[frame[i]];
                 if (direction[i] == 1) {
-                    g.drawImage(image, x[i], y[i], 3);
+                    g.drawImage(image, x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
                 } else {
-                    g.drawRegion(image, 0, 0, image.getWidth(), image.getHeight(), 2, x[i], y[i], 3);
+                    g.drawRegion(image, 0, 0, image.getWidth(), image.getHeight(), Sprite.TRANS_MIRROR, x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
                 }
             }
         }

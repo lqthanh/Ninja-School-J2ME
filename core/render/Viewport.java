@@ -31,7 +31,6 @@ public final class Viewport {
             Hud.height = 50;
             viewHeight = screenHeight - Hud.height;
             Hud.width = viewWidth;
-            Hud.x = 0;
             Hud.y = viewHeight + 1;
         } else {
             Hud.height = 16;
@@ -39,7 +38,6 @@ public final class Viewport {
             Hud.panelVisible = false;
             Hud.height = 0;
             Hud.width = viewWidth;
-            Hud.x = 0;
             Hud.y = viewHeight + 1;
             Hud.levelX = (Hud.barMaxWidth = viewWidth / 3) + 29;
             Hud.moneyX = Hud.barMaxWidth + 50;

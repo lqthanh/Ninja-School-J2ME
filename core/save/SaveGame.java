@@ -536,8 +536,7 @@ public final class SaveGame {
 
     /** Ghép mảng byte (mỗi số 4 byte) thành mảng int. */
     public static int[] bytesToInts(byte[] bytes) {
-        int length;
-        int[] ints = new int[(length = bytes.length) >> 2];
+        int[] ints = new int[bytes.length >> 2];
 
         for(int i = 0; i < ints.length; ++i) {
             ints[i] = (bytes[i << 2] << 24) + ((bytes[(i << 2) + 1] & 255) << 16) + ((bytes[(i << 2) + 2] & 255) << 8) + (bytes[(i << 2) + 3] & 255);

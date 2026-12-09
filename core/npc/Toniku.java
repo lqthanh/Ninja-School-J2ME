@@ -1,6 +1,8 @@
 package core.npc;
 
+import core.map.MapId;
 import core.quest.Story;
+import core.util.Facing;
 
 /**
  * Trận đấu với Toniku ở map 96. Toniku dùng ô 0 của các mảng trong {@link Classmates}
@@ -24,7 +26,7 @@ public final class Toniku {
 
     public static void setup(int mapId) {
         active = false;
-        if (mapId == 96 && !Story.tonikuDefeated) {
+        if (mapId == MapId.TONIKU_ARENA && !Story.tonikuDefeated) {
             active = true;
             Classmates.count = 1;
             Classmates.alloc();
@@ -35,7 +37,7 @@ public final class Toniku {
             damage = 120;
             Classmates.count = 0;
             Classmates.state[0] = Classmates.STATE_TONIKU_WAITING;
-            Classmates.facing[0] = 1;
+            Classmates.facing[0] = Facing.RIGHT;
         }
 
     }

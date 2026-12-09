@@ -12,6 +12,7 @@ import core.map.Crates;
 import core.map.GameMap;
 import core.map.Houses;
 import core.map.MapExits;
+import core.map.MapId;
 import core.monster.BoarBoss;
 import core.monster.FinalBoss;
 import core.monster.Monsters;
@@ -44,6 +45,7 @@ import core.ui.Hud;
 import core.ui.Letterbox;
 import core.ui.MainMenu;
 import core.ui.Notice;
+import core.util.Facing;
 
 /**
  * Kịch bản cutscene. Mỗi cutscene là một dãy lệnh; lệnh thứ i có mã {@link #commands},
@@ -371,7 +373,7 @@ public final class Cutscene {
                             break;
                         case CMD_GIRL_STAY:
                             Girl.following = false;
-                            Girl.mapId = 0;
+                            Girl.mapId = MapId.HIROSAKI_SCHOOL;
                             Girl.x = 1080;
                             Girl.y = 408;
                             ++step;
@@ -501,7 +503,7 @@ public final class Cutscene {
                             QuestState.current = Quest.NONE;
                             Story.girlWaiting = false;
                             Story.girlOutingDone = true;
-                            Girl.mapId = 0;
+                            Girl.mapId = MapId.HIROSAKI_SCHOOL;
                             Girl.x = 648;
                             Girl.y = 288;
                             Girl.following = false;
@@ -535,7 +537,7 @@ public final class Cutscene {
                             Girl.following = true;
                             Girl.action = PlayerAction.RUN;
                             Girl.vx = -5;
-                            Girl.facing = -1;
+                            Girl.facing = Facing.LEFT;
                             Girl.runTimer = 8;
                             ++step;
                             break;

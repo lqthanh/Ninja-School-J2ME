@@ -2,6 +2,7 @@ package core.npc;
 
 import assets.Npc;
 import core.app.GameState;
+import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
 /** Con chó chạy qua lại ở map 0 (trường). */
@@ -20,7 +21,7 @@ public final class Dog {
 
     public static void setup(int mapId) {
         visible = false;
-        if (mapId == 0) {
+        if (mapId == MapId.HIROSAKI_SCHOOL) {
             sprites = Npc.ensureDog(sprites);
 
             visible = true;

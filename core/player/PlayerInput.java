@@ -6,6 +6,7 @@ import core.fx.WaterSplash;
 import core.input.Input;
 import core.item.Inventory;
 import core.map.GameMap;
+import core.map.MapId;
 import core.npc.Classmates;
 import core.npc.Girl;
 import core.npc.Npcs;
@@ -21,6 +22,7 @@ import core.ui.GameMenu;
 import core.ui.GuideMarker;
 import core.ui.Hud;
 import core.ui.ShopScreen;
+import core.util.Facing;
 import core.util.MathUtil;
 
 /** Xử lý phím khi đang chơi: di chuyển, tấn công, nói chuyện, dùng kỹ năng. */
@@ -39,12 +41,12 @@ public final class PlayerInput {
             Input.clearHeld();
             Input.clearPressed();
         } else if (Input.pressed[Input.KEY_NUM0]) {
-            if (Player.weapon == 0) {
+            if (Player.weapon == Player.WEAPON_SWORD) {
                 if (Skills.darts) {
-                    Player.weapon = 1;
+                    Player.weapon = Player.WEAPON_DART;
                 }
             } else {
-                Player.weapon = 0;
+                Player.weapon = Player.WEAPON_SWORD;
             }
 
             Hud.dirty = true;
@@ -75,7 +77,7 @@ public final class PlayerInput {
             } else if (Input.pressed[Input.KEY_STAR]) {
                 Input.pressed[Input.KEY_STAR] = false;
                 if (!PlayerStats.isHpFull()) {
-                    for(i = 0; i < 3; ++i) {
+                    for(i = Inventory.POTION_HP_SMALL; i <= Inventory.POTION_HP_LARGE; ++i) {
                         if (Inventory.potionCounts[i] > 0) {
                             Inventory.potionCounts[i]--;
                             PlayerStats.restoreHp(Inventory.potionRestoreAmounts[i]);
@@ -88,7 +90,7 @@ public final class PlayerInput {
             } else if (Input.pressed[Input.KEY_POUND]) {
                 Input.pressed[Input.KEY_POUND] = false;
                 if (!PlayerStats.isMpFull()) {
-                    for(i = 3; i < 6; ++i) {
+                    for(i = Inventory.POTION_MP_SMALL; i <= Inventory.POTION_MP_LARGE; ++i) {
                         if (Inventory.potionCounts[i] > 0) {
                             Inventory.potionCounts[i]--;
                             PlayerStats.restoreMp(Inventory.potionRestoreAmounts[i]);
@@ -140,7 +142,7 @@ public final class PlayerInput {
                                     if (QuestState.progress < Quest.TARGET_COUNT[Quest.KILL_SNAILS]) {
                                         Dialogue.open(DialogueText.questReminderLines[0], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                                     } else {
-                                        GuideMarker.pendingMap = 0;
+                                        GuideMarker.pendingMap = MapId.HIROSAKI_SCHOOL;
                                         GuideMarker.pendingNpc = 4;
                                         GuideMarker.pendingX = 1044;
                                         GuideMarker.pendingY = 240;
@@ -331,7 +333,7 @@ public final class PlayerInput {
                         case Npcs.TYPE_SHURIKEN_TEACHER:
                             if (Story.sakuraEscorting) {
                                 Dialogue.open(DialogueText.idleLines[8], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
-                            } else if (GameMap.id == 99) {
+                            } else if (GameMap.id == MapId.PROLOGUE) {
                                 Dialogue.open(DialogueText.questGiveLines[7], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                             } else if (!Skills.lightness) {
                                 Dialogue.open(DialogueText.questGiveLines[4], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
@@ -397,7 +399,7 @@ public final class PlayerInput {
                             }
                             break;
                         case Npcs.TYPE_GUARD:
-                            if (GameMap.id == 0) {
+                            if (GameMap.id == MapId.HIROSAKI_SCHOOL) {
                                 if (j == 5) {
                                     Dialogue.open(DialogueText.guardLines[0], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                                 }
@@ -407,19 +409,19 @@ public final class PlayerInput {
                                 }
                             }
 
-                            if (GameMap.id == 2 && j == 0) {
+                            if (GameMap.id == MapId.KENSHIN_VILLAGE && j == 0) {
                                 ShopScreen.enter(ShopScreen.MODE_SMS);
                             }
 
-                            if (GameMap.id == 1 && j == 0) {
+                            if (GameMap.id == MapId.TRAINING_GROUND && j == 0) {
                                 Dialogue.open(DialogueText.guardLines[1], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                             }
 
-                            if (GameMap.id == 5 && j == 0) {
+                            if (GameMap.id == MapId.KITAJIMA_FALLS && j == 0) {
                                 Dialogue.open(DialogueText.guardLines[2], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                             }
 
-                            if (GameMap.id == 6 && j == 0) {
+                            if (GameMap.id == MapId.MISHIMA_FIELD && j == 0) {
                                 Dialogue.open(DialogueText.guardLines[3], Dialogue.NO_ACTION, Npcs.x[j], Npcs.y[j] - 40);
                             }
                     }
@@ -474,8 +476,8 @@ public final class PlayerInput {
                     Hud.rightSoftKeyLabel = " ";
                     Hud.dirty = true;
                 } else if (Input.held[Input.KEY_LEFT]) {
-                    if (Player.facing == 1) {
-                        Player.facing = -1;
+                    if (Player.facing == Facing.RIGHT) {
+                        Player.facing = Facing.LEFT;
                     } else {
                         Player.action = PlayerAction.RUN;
                         Player.vx = -Player.moveSpeed;
@@ -486,8 +488,8 @@ public final class PlayerInput {
                     Hud.rightSoftKeyLabel = " ";
                     Hud.dirty = true;
                 } else if (Input.held[Input.KEY_RIGHT]) {
-                    if (Player.facing == -1) {
-                        Player.facing = 1;
+                    if (Player.facing == Facing.LEFT) {
+                        Player.facing = Facing.RIGHT;
                     } else {
                         Player.action = PlayerAction.RUN;
                         Player.vx = Player.moveSpeed;
@@ -508,7 +510,7 @@ public final class PlayerInput {
                         Player.vy = -8;
                     }
 
-                    Player.facing = -1;
+                    Player.facing = Facing.LEFT;
                     Player.vx = -4;
                     Player.action = PlayerAction.JUMP;
                     Player.crate = -1;
@@ -524,7 +526,7 @@ public final class PlayerInput {
                         Player.vy = -8;
                     }
 
-                    Player.facing = 1;
+                    Player.facing = Facing.RIGHT;
                     Player.vx = 4;
                     Player.action = PlayerAction.JUMP;
                     Player.crate = -1;
@@ -559,14 +561,14 @@ public final class PlayerInput {
                 Player.action = PlayerAction.JUMP;
                 Player.actionTimer = 0;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.moveSpeed + Player.sprintBonus;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.moveSpeed + Player.sprintBonus;
                 }
@@ -590,28 +592,28 @@ public final class PlayerInput {
                 Player.action = PlayerAction.JUMP;
                 Player.actionTimer = 0;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.runOnWaterSpeed + Player.sprintBonus;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.runOnWaterSpeed + Player.sprintBonus;
                 }
             }
         } else if (Player.action == PlayerAction.JUMP) {
             if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.moveSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.moveSpeed;
                 }
@@ -636,14 +638,14 @@ public final class PlayerInput {
             }
         } else if (Player.action == PlayerAction.FALL) {
             if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.moveSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.moveSpeed;
                 }
@@ -657,14 +659,14 @@ public final class PlayerInput {
             }
         } else if (Player.action == PlayerAction.ATTACK) {
             if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.moveSpeed + 2;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.moveSpeed - 2;
                 }
@@ -681,9 +683,9 @@ public final class PlayerInput {
                 Player.actionTimer = 10;
                 Player.crate = -1;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
-                    Motorbikes.facing[Player.motorbike] = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
+                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
                 } else {
                     Player.actionTimer = 1;
                     Player.action = PlayerAction.MOTORBIKE_RIDE;
@@ -691,9 +693,9 @@ public final class PlayerInput {
                     Player.vx = -Player.motorbikeSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
-                    Motorbikes.facing[Player.motorbike] = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
+                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
                 } else {
                     Player.action = PlayerAction.MOTORBIKE_RIDE;
                     Player.actionTimer = 10;
@@ -710,48 +712,48 @@ public final class PlayerInput {
                 Player.crate = -1;
                 Player.actionTimer = 10;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
-                    Motorbikes.facing[Player.motorbike] = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
+                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
                 } else {
                     Player.vx = -Player.motorbikeSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
-                    Motorbikes.facing[Player.motorbike] = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
+                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
                 } else {
                     Player.vx = Player.motorbikeSpeed;
                 }
             }
         } else if (Player.action == PlayerAction.MOTORBIKE_JUMP) {
             if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
-                    Motorbikes.facing[Player.motorbike] = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
+                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
                 } else {
                     Player.vx = -Player.motorbikeSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
-                    Motorbikes.facing[Player.motorbike] = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
+                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
                 } else {
                     Player.vx = Player.motorbikeSpeed;
                 }
             }
         } else if (Player.action == PlayerAction.MOTORBIKE_FALL) {
             if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
-                    Motorbikes.facing[Player.motorbike] = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
+                    Motorbikes.facing[Player.motorbike] = Facing.LEFT;
                 } else {
                     Player.vx = -Player.motorbikeSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
-                    Motorbikes.facing[Player.motorbike] = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
+                    Motorbikes.facing[Player.motorbike] = Facing.RIGHT;
                 } else {
                     Player.vx = Player.motorbikeSpeed;
                 }
@@ -763,15 +765,15 @@ public final class PlayerInput {
                 Player.slashEffect = -1;
                 Player.actionTimer = 0;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.action = PlayerAction.UNDERWATER_WALK;
                     Player.vx = -Player.underwaterSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.action = PlayerAction.UNDERWATER_WALK;
                     Player.vx = Player.underwaterSpeed;
@@ -784,14 +786,14 @@ public final class PlayerInput {
                 Player.slashEffect = -1;
                 Player.actionTimer = 0;
             } else if (Input.held[Input.KEY_LEFT]) {
-                if (Player.facing == 1) {
-                    Player.facing = -1;
+                if (Player.facing == Facing.RIGHT) {
+                    Player.facing = Facing.LEFT;
                 } else {
                     Player.vx = -Player.underwaterSpeed;
                 }
             } else if (Input.held[Input.KEY_RIGHT]) {
-                if (Player.facing == -1) {
-                    Player.facing = 1;
+                if (Player.facing == Facing.LEFT) {
+                    Player.facing = Facing.RIGHT;
                 } else {
                     Player.vx = Player.underwaterSpeed;
                 }
@@ -805,9 +807,9 @@ public final class PlayerInput {
             }
         } else if (Player.action == PlayerAction.BURROWED) {
             if (Input.held[Input.KEY_LEFT]) {
-                Player.facing = -1;
+                Player.facing = Facing.LEFT;
             } else if (Input.held[Input.KEY_RIGHT]) {
-                Player.facing = 1;
+                Player.facing = Facing.RIGHT;
             } else if (Input.held[Input.KEY_UP]) {
                 Player.action = PlayerAction.BURROW_EXIT;
             }

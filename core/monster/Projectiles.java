@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Effect;
+import core.map.MapId;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -44,7 +45,7 @@ public final class Projectiles {
 
     public static void init(int mapId) {
         count = 0;
-        if (mapId == 0) {
+        if (mapId == MapId.HIROSAKI_SCHOOL) {
             count = 0;
         } else {
             sprites = Effect.ensureProjectiles(sprites);
@@ -120,7 +121,7 @@ public final class Projectiles {
     public static void draw(Graphics g) {
         for (int i = 0; i < count; ++i) {
             if (state[i] != FREE) {
-                g.drawImage(sprites[type[i]][vx[i] > 0 ? Effect.PROJECTILE_DIR_RIGHT : Effect.PROJECTILE_DIR_LEFT], x[i], y[i], 3);
+                g.drawImage(sprites[type[i]][vx[i] > 0 ? Effect.PROJECTILE_DIR_RIGHT : Effect.PROJECTILE_DIR_LEFT], x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
     }

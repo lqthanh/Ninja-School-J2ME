@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -15,7 +16,7 @@ public final class MonsterSpawns {
         Monsters.count = 0;
         int start;
         switch (mapId) {
-            case 0:
+            case MapId.HIROSAKI_SCHOOL:
                 Monsters.groupSpriteSets = new int[]{7};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{68, 71, 74, 64};
@@ -24,7 +25,7 @@ public final class MonsterSpawns {
                 Monsters.init(2);
                 Monsters.spawnScarecrows(0, 2);
                 break;
-            case 1:
+            case MapId.TRAINING_GROUND:
                 Monsters.groupSpriteSets = new int[]{1, 7, 0};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{44, 40, 42, 39, 41, 39, 34};
@@ -39,7 +40,7 @@ public final class MonsterSpawns {
                 Monsters.spawnScarecrows(1, 1);
                 Monsters.spawnOneEyedGhosts(2, 3);
                 break;
-            case 2:
+            case MapId.KENSHIN_VILLAGE:
                 Monsters.groupSpriteSets = new int[]{1, 6};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{32, 41, 44, 48};
@@ -51,7 +52,7 @@ public final class MonsterSpawns {
                 Monsters.spawnSnails(0, 2);
                 Monsters.spawnBees(1, 2);
                 break;
-            case 3:
+            case MapId.SAKURA_FOREST:
                 Monsters.groupSpriteSets = new int[]{1, 6, 0};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{6, 10, 17, 26, 42, 83, 96};
@@ -66,7 +67,7 @@ public final class MonsterSpawns {
                 Monsters.spawnBees(1, 8);
                 Monsters.spawnOneEyedGhosts(2, 8);
                 break;
-            case 4:
+            case MapId.URA_BAMBOO_FOREST:
                 Monsters.groupSpriteSets = new int[]{6, 0, 4, 9, 1};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{29, 26, 37, 43, 58, 67, 11, 74, 57};
@@ -87,7 +88,7 @@ public final class MonsterSpawns {
                 Monsters.spawnWindNinjas(3, 2);
                 Monsters.spawnSnails(4, 2);
                 break;
-            case 5:
+            case MapId.KITAJIMA_FALLS:
                 Monsters.groupSpriteSets = new int[]{0, 3, 4};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{7, 14, 7, 14, 7, 6, 15, 9};
@@ -123,7 +124,7 @@ public final class MonsterSpawns {
 
                 Monsters.spawnGreenToads(2, 6);
                 break;
-            case 6:
+            case MapId.MISHIMA_FIELD:
                 Monsters.groupSpriteSets = new int[]{9, 2, 5};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{42, 47, 72, 82, 85, 93, 104, 130, 139, 151, 165, 182, 189, 200, 207, 214, 225, 225, 237};
@@ -158,7 +159,7 @@ public final class MonsterSpawns {
                     }
                 }
                 break;
-            case 7:
+            case MapId.WATAMARO_RIVER:
                 Monsters.groupSpriteSets = new int[]{9, 8, 10};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{38, 39, 47, 52, 56, 61, 66, 73, 71};
@@ -173,7 +174,7 @@ public final class MonsterSpawns {
                 Monsters.spawnTigerFish(1, 10);
                 Monsters.spawnRedTigerFish(2, 6);
                 break;
-            case 8:
+            case MapId.IZUKO_GRAVEYARD:
                 Monsters.groupSpriteSets = new int[]{11, 8, 10, 2};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{12, 29, 6, 12, 24, 18, 37, 50, 65, 72, 47};
@@ -212,7 +213,7 @@ public final class MonsterSpawns {
                 Monsters.spawnRedTigerFish(2, 3);
                 Monsters.spawnDemonBats(3, 5);
                 break;
-            case 9:
+            case MapId.KOJIN_SHRINE:
                 Monsters.groupSpriteSets = new int[]{13};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{10, 37, 23, 65};
@@ -221,7 +222,7 @@ public final class MonsterSpawns {
                 Monsters.init(3);
                 Monsters.spawnGoldenBats(0, 3);
                 break;
-            case 10:
+            case MapId.KAMO_SHRINE:
                 Monsters.groupSpriteSets = new int[]{13};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{31, 12, 25, 12};
@@ -230,7 +231,7 @@ public final class MonsterSpawns {
                 Monsters.init(3);
                 Monsters.spawnGoldenBats(0, 3);
                 break;
-            case 11:
+            case MapId.YAZAKA_SHRINE:
                 Monsters.groupSpriteSets = new int[]{14, 8};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{15, 16, 17, 31, 32, 33, 68, 69, 72};
@@ -263,7 +264,7 @@ public final class MonsterSpawns {
 
                 Monsters.spawnTigerFish(1, 3);
                 break;
-            case 12:
+            case MapId.KOUJI_FOREST:
                 Monsters.groupSpriteSets = new int[]{15, 16, 10};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{11, 18, 20, 9, 9, 17, 18, 22, 31};
@@ -278,7 +279,7 @@ public final class MonsterSpawns {
                 Monsters.spawnRedBees(1, 8);
                 Monsters.spawnRedTigerFish(2, 4);
                 break;
-            case 13:
+            case MapId.HAKATA_SPIKE_FOREST:
                 Monsters.groupSpriteSets = new int[]{18, 15, 13};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{6, 12, 30, 34, 34, 43, 54, 53, 70, 76};
@@ -293,7 +294,7 @@ public final class MonsterSpawns {
                 Monsters.spawnNatives(1, 6);
                 Monsters.spawnGoldenBats(2, 4);
                 break;
-            case 14:
+            case MapId.ITO_CLIFF:
                 Monsters.groupSpriteSets = new int[]{12, 17, 16};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{7, 12, 16, 25, 28, 45, 50};
@@ -308,7 +309,7 @@ public final class MonsterSpawns {
                 Monsters.spawnScorpions(1, 7);
                 Monsters.spawnRedBees(2, 6);
                 break;
-            case 15:
+            case MapId.TAIRA_VALLEY:
                 Monsters.groupSpriteSets = new int[]{19, 18, 17};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{22, 7, 19, 32};
@@ -323,7 +324,7 @@ public final class MonsterSpawns {
                 Monsters.spawnFlowerDemons(1, 5);
                 Monsters.spawnScorpions(2, 6);
                 break;
-            case 16:
+            case MapId.SANZU_HAMLET:
                 Monsters.groupSpriteSets = new int[]{19, 13};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{15, 33, 53};
@@ -335,7 +336,7 @@ public final class MonsterSpawns {
                 Monsters.spawnPurpleFlowerDemons(0, 3);
                 Monsters.spawnGoldenBats(1, 3);
                 break;
-            case 17:
+            case MapId.OROCHI_ENTRANCE:
                 Monsters.groupSpriteSets = new int[]{12};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{8, 14, 39, 45};
@@ -344,7 +345,7 @@ public final class MonsterSpawns {
                 Monsters.init(4);
                 Monsters.spawnDesertCentipedes(0, 4);
                 break;
-            case 95:
+            case MapId.FINAL_BOSS:
                 Monsters.groupSpriteSets = new int[]{13};
                 Monsters.allocGroups();
                 Monsters.spawnX[0] = new int[]{7, 10, 14, 18};

@@ -3,7 +3,9 @@ package core.player;
 import assets.Effect;
 import core.app.GameState;
 import core.map.GameMap;
+import core.map.MapId;
 import core.map.TileFlags;
+import core.util.Facing;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -31,7 +33,7 @@ public final class Motorbikes {
     public static final void setup(int mapId) {
         count = 0;
         int riding = Player.motorbike == -1 ? 0 : 1;
-        if ((mapId == 0 || mapId == 1 || mapId == 7 || mapId == 5 || mapId == 18 || mapId >= 94) && riding == 1) {
+        if ((mapId == MapId.HIROSAKI_SCHOOL || mapId == MapId.TRAINING_GROUND || mapId == MapId.WATAMARO_RIVER || mapId == MapId.KITAJIMA_FALLS || mapId == MapId.OROCHI_TEMPLE || mapId >= MapId.FIRST_SPECIAL) && riding == 1) {
             count = 1;
             alloc();
             place(0, Player.x, Player.y);
@@ -39,59 +41,59 @@ public final class Motorbikes {
             facing[Player.motorbike] = Player.facing;
         }
 
-        if (mapId == 2) {
+        if (mapId == MapId.KENSHIN_VILLAGE) {
             setupWithRidden(riding, 18, 12);
         }
 
-        if (mapId == 3) {
+        if (mapId == MapId.SAKURA_FOREST) {
             setupWithRidden(riding, 2, 9);
         }
 
-        if (mapId == 4) {
+        if (mapId == MapId.URA_BAMBOO_FOREST) {
             setupWithRidden(riding, 3, 6);
         }
 
-        if (mapId == 6) {
+        if (mapId == MapId.MISHIMA_FIELD) {
             setupWithRidden(riding, 12, 9);
         }
 
-        if (mapId == 8) {
+        if (mapId == MapId.IZUKO_GRAVEYARD) {
             setupWithRidden(riding, 3, 12);
         }
 
-        if (mapId == 9) {
+        if (mapId == MapId.KOJIN_SHRINE) {
             setupWithRidden(riding, 2, 11);
         }
 
-        if (mapId == 10) {
+        if (mapId == MapId.KAMO_SHRINE) {
             setupWithRidden(riding, 3, 12);
         }
 
-        if (mapId == 11) {
+        if (mapId == MapId.YAZAKA_SHRINE) {
             setupWithRidden(riding, 5, 6);
         }
 
-        if (mapId == 12) {
+        if (mapId == MapId.KOUJI_FOREST) {
             setupWithRidden(riding, 4, 8);
         }
 
-        if (mapId == 13) {
+        if (mapId == MapId.HAKATA_SPIKE_FOREST) {
             setupWithRidden(riding, 16, 11);
         }
 
-        if (mapId == 14) {
+        if (mapId == MapId.ITO_CLIFF) {
             setupWithRidden(riding, 18, 7);
         }
 
-        if (mapId == 15) {
+        if (mapId == MapId.TAIRA_VALLEY) {
             setupWithRidden(riding, 1, 11);
         }
 
-        if (mapId == 16) {
+        if (mapId == MapId.SANZU_HAMLET) {
             setupWithRidden(riding, 7, 11);
         }
 
-        if (mapId == 17) {
+        if (mapId == MapId.OROCHI_ENTRANCE) {
             setupWithRidden(riding, 14, 12);
         }
 
@@ -132,7 +134,7 @@ public final class Motorbikes {
         x[i] = tileX * GameMap.TILE_SIZE + 12;
         y[i] = tileY * GameMap.TILE_SIZE;
         frame[i] = 0;
-        facing[i] = 1;
+        facing[i] = Facing.RIGHT;
     }
 
     /** Xe máy: khung hình của xe đang chở nhân vật, xe đang rơi thì rơi tới khi chạm đất. */

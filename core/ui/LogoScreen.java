@@ -4,6 +4,7 @@ import assets.Ui;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.game.Sprite;
 
 /** Logo nhà phát hành lúc khởi động (GameState.LOGO): hiện dần, giữ, rồi mờ dần. */
 public final class LogoScreen {
@@ -51,7 +52,7 @@ public final class LogoScreen {
         g.setColor(0);
         g.fillRect(0, 0, Viewport.screenWidth, Viewport.screenHeight);
         if (image != null && frame >= 0) {
-            g.drawRegion(image, 0, frame * Ui.LOGO_FRAME_HEIGHT, 71, Ui.LOGO_FRAME_HEIGHT, 0, Viewport.screenWidth >> 1, Viewport.screenHeight >> 1, 3);
+            g.drawRegion(image, 0, frame * Ui.LOGO_FRAME_HEIGHT, 71, Ui.LOGO_FRAME_HEIGHT, Sprite.TRANS_NONE, Viewport.screenWidth >> 1, Viewport.screenHeight >> 1, Graphics.VCENTER | Graphics.HCENTER);
         }
     }
 }

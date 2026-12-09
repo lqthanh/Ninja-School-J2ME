@@ -1,5 +1,6 @@
 package core.npc;
 
+import assets.FontGraph;
 import core.app.GameState;
 import core.combat.Combat;
 import core.fx.Blood;
@@ -14,6 +15,7 @@ import core.player.PlayerAction;
 import core.player.PlayerStats;
 import core.ui.Dialogue;
 import core.ui.Hud;
+import core.util.Facing;
 import core.util.MathUtil;
 
 /** AI của bạn học (đi lại, đánh quái) và trận đấu với Toniku. */
@@ -22,7 +24,7 @@ public final class ClassmateAI {
     }
 
     /** Nhát chém của Toniku trúng nhân vật ở gần. */
-    private static void tonikuSlashPlayer(int unused) {
+    private static void tonikuSlashPlayer() {
         if (Classmates.y[0] == Player.y && MathUtil.abs(Classmates.x[0] + (Classmates.facing[0] << 5) - Player.x) < 25) {
             Combat.damagePlayer(Toniku.damage, Classmates.facing[0]);
         }
@@ -55,7 +57,7 @@ public final class ClassmateAI {
 
         if (!killed) {
             Blood.spawn(Monsters.x[monster], Monsters.y[monster] - (Monsters.height[monster] >> 1), Monsters.direction[monster]);
-            FloatingText.spawn("-" + damage, 0, Monsters.x[monster], Monsters.y[monster] - Monsters.height[monster], 0, -2);
+            FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Monsters.x[monster], Monsters.y[monster] - Monsters.height[monster], -2);
         }
     }
 
@@ -64,9 +66,9 @@ public final class ClassmateAI {
         for(int m = 0; m < Monsters.count; ++m) {
             if (Monsters.state[m] != Monsters.STATE_RESPAWN_WAIT && Monsters.y[m] == Classmates.y[i] && MathUtil.abs(Classmates.x[i] + (Classmates.facing[i] << 3) - Monsters.x[m]) < 20) {
                 if (Monsters.x[m] < Classmates.x[i]) {
-                    Classmates.facing[i] = -1;
+                    Classmates.facing[i] = Facing.LEFT;
                 } else {
-                    Classmates.facing[i] = 1;
+                    Classmates.facing[i] = Facing.RIGHT;
                 }
 
                 Classmates.state[i] = Classmates.STATE_ATTACK;
@@ -328,10 +330,10 @@ public final class ClassmateAI {
 
                 if (Classmates.x[0] < Classmates.minX[0] + 40) {
                     Classmates.vx[0] = 10;
-                    Classmates.facing[0] = -1;
+                    Classmates.facing[0] = Facing.LEFT;
                 } else if (Classmates.x[0] > Classmates.maxX[0] - 40) {
                     Classmates.vx[0] = -10;
-                    Classmates.facing[0] = 1;
+                    Classmates.facing[0] = Facing.RIGHT;
                 }
                 break;
             case Classmates.STATE_IDLE:
@@ -364,10 +366,10 @@ public final class ClassmateAI {
 
                     if (Classmates.x[0] < Classmates.minX[0] + 40) {
                         Classmates.vx[0] = 10;
-                        Classmates.facing[0] = -1;
+                        Classmates.facing[0] = Facing.LEFT;
                     } else if (Classmates.x[0] > Classmates.maxX[0] - 40) {
                         Classmates.vx[0] = -10;
-                        Classmates.facing[0] = 1;
+                        Classmates.facing[0] = Facing.RIGHT;
                     }
 
                     Classmates.animTimer[0] = Classmates.target[0] = 0;
@@ -521,7 +523,7 @@ public final class ClassmateAI {
                             case 6:
                                 Classmates.slashEffect[0] = 1;
                                 Classmates.pose[0] = 15;
-                                tonikuSlashPlayer(0);
+                                tonikuSlashPlayer();
                                 return;
                             case 7:
                                 Classmates.slashEffect[0] = 2;
@@ -567,7 +569,7 @@ public final class ClassmateAI {
                             case 6:
                                 Classmates.slashEffect[0] = 6;
                                 Classmates.pose[0] = 20;
-                                tonikuSlashPlayer(0);
+                                tonikuSlashPlayer();
                                 return;
                             case 7:
                                 Classmates.slashEffect[0] = 6;
@@ -672,10 +674,10 @@ public final class ClassmateAI {
                             Classmates.vx[0] = Player.facing << 1;
                             if (Classmates.x[0] < Classmates.minX[0] + 30) {
                                 Classmates.vx[0] = 6;
-                                Classmates.facing[0] = -1;
+                                Classmates.facing[0] = Facing.LEFT;
                             } else if (Classmates.x[0] > Classmates.maxX[0] - 30) {
                                 Classmates.vx[0] = -6;
-                                Classmates.facing[0] = 1;
+                                Classmates.facing[0] = Facing.RIGHT;
                             }
 
                             Classmates.vy[0] = -9;
@@ -709,7 +711,7 @@ public final class ClassmateAI {
                             case 6:
                                 Classmates.slashEffect[0] = 1;
                                 Classmates.pose[0] = 15;
-                                tonikuSlashPlayer(0);
+                                tonikuSlashPlayer();
                                 return;
                             case 7:
                                 Classmates.slashEffect[0] = 2;

@@ -1,6 +1,7 @@
 package core.player;
 
 import assets.Character;
+import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
 import core.combat.Combat;
@@ -30,6 +31,7 @@ import core.ui.Hud;
 import core.ui.MessageBox;
 import core.ui.MessageType;
 import core.ui.Notice;
+import core.util.Facing;
 import core.util.MathUtil;
 import javax.microedition.lcdui.Image;
 
@@ -158,7 +160,7 @@ public final class PlayerController {
                 }
 
                 Player.pose = (Player.actionTimer >> 1) + 2;
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
                         Player.vx = 0;
                         Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
@@ -243,7 +245,7 @@ public final class PlayerController {
                     ++Player.hurtRecovery;
                 }
 
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                         Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
                         Player.vx = 0;
@@ -341,7 +343,7 @@ public final class PlayerController {
                         ++Player.hurtRecovery;
                     }
 
-                    if (Player.facing == 1) {
+                    if (Player.facing == Facing.RIGHT) {
                         if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                             Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
                             Player.vx = 0;
@@ -361,7 +363,7 @@ public final class PlayerController {
                 break;
             case PlayerAction.ATTACK:
                 ++Player.actionTimer;
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                         Player.vx = 0;
                     }
@@ -653,7 +655,7 @@ public final class PlayerController {
                         break;
                 }
 
-                if (Player.weapon == 1) {
+                if (Player.weapon == Player.WEAPON_DART) {
                     Player.slashEffect = -1;
                 }
 
@@ -826,7 +828,7 @@ public final class PlayerController {
                     Player.slashEffect = 8;
                 }
 
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
                         Player.vx = 0;
                         Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
@@ -887,7 +889,7 @@ public final class PlayerController {
                     Player.pose = 45;
                 }
 
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - Player.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
                         Player.vx = 0;
                         Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;
@@ -937,12 +939,12 @@ public final class PlayerController {
                 if ((i = Combat.findLaunchTarget()) != -1 && (Monsters.state[i] == Monsters.STATE_ACTIVE || Monsters.state[i] == Monsters.STATE_RESTING)) {
                     Combat.damageMonster(i, 2, -Player.facing);
                     Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
-                    FloatingText.spawn("-2", 0, Monsters.x[i], Monsters.y[i] - Monsters.height[i], 0, -2);
+                    FloatingText.spawn("-2", FontGraph.SMALL_RED, Monsters.x[i], Monsters.y[i] - Monsters.height[i], -2);
                 }
                 break;
             case PlayerAction.MOTORBIKE_FALL:
                 try {
-                    if (Player.facing == 1) {
+                    if (Player.facing == Facing.RIGHT) {
                         if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                             Player.vx = 0;
                         }
@@ -1002,7 +1004,7 @@ public final class PlayerController {
                 }
                 break;
             case PlayerAction.MOTORBIKE_JUMP:
-                if (Player.facing == 1) {
+                if (Player.facing == Facing.RIGHT) {
                     if ((GameMap.flagsAtPixel(Player.x + Player.halfWidth, Player.y - Player.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                         Player.vx = 0;
                     }
@@ -1167,7 +1169,7 @@ public final class PlayerController {
         }
 
         Player.pose = Player.actionTimer + 2;
-        if (Player.facing == 1) {
+        if (Player.facing == Facing.RIGHT) {
             if (GameMap.hasFlag(Player.x + Player.halfWidth, Player.y - 1, TileFlags.WALL_LEFT_SIDE)) {
                 Player.vx = 0;
                 Player.x = GameMap.alignToTileX(Player.x + Player.halfWidth) - Player.halfWidth;

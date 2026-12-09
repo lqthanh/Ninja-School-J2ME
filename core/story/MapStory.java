@@ -1,6 +1,7 @@
 package core.story;
 
 import core.map.GameMap;
+import core.map.MapId;
 import core.monster.BoarBoss;
 import core.npc.Classmates;
 import core.npc.Girl;
@@ -15,6 +16,7 @@ import core.quest.Story;
 import core.render.Camera;
 import core.render.Viewport;
 import core.ui.WorldMap;
+import core.util.Facing;
 
 /** Thiết lập theo cốt truyện khi nạp / vào map. */
 public final class MapStory {
@@ -23,38 +25,38 @@ public final class MapStory {
 
     /** Trước khi nạp map: đặt vị trí nhân vật, cô bé, bạn học... theo cốt truyện (vd. lễ ra trường ở map 94). */
     public static void apply(int map) {
-        if (map == 94) {
+        if (map == MapId.GRADUATION) {
             Classmates.stayPut = true;
             Player.x = 24;
             Player.y = 288;
-            Girl.mapId = 94;
+            Girl.mapId = MapId.GRADUATION;
             Girl.x = 12;
             Girl.y = 288;
-            Girl.facing = 1;
+            Girl.facing = Facing.RIGHT;
             Girl.following = false;
-            Player.facing = 1;
+            Player.facing = Facing.RIGHT;
         }
 
-        if (map == 0 && QuestState.current == Quest.FIND_HIDE_SCROLL && QuestState.itemFound) {
+        if (map == MapId.HIROSAKI_SCHOOL && QuestState.current == Quest.FIND_HIDE_SCROLL && QuestState.itemFound) {
             Girl.mapId = -1;
             Girl.following = false;
         }
 
-        if (map == 0 && QuestState.current == Quest.RESCUE_SAKURA && Story.sakuraEscorting) {
+        if (map == MapId.HIROSAKI_SCHOOL && QuestState.current == Quest.RESCUE_SAKURA && Story.sakuraEscorting) {
             Story.gameCompleted = true;
-            Girl.mapId = 0;
+            Girl.mapId = MapId.HIROSAKI_SCHOOL;
             Girl.following = true;
             Camera.followsPlayer = true;
             QuestState.current = Quest.NONE;
             Player.x = 984;
             Player.y = 408;
         } else {
-            if (map == 95 && !Story.sakuraFound) {
+            if (map == MapId.FINAL_BOSS && !Story.sakuraFound) {
                 Girl.following = false;
                 Girl.x = 599;
                 Girl.y = 264;
-                Girl.facing = -1;
-                Girl.mapId = 95;
+                Girl.facing = Facing.LEFT;
+                Girl.mapId = MapId.FINAL_BOSS;
             }
 
         }
@@ -65,16 +67,16 @@ public final class MapStory {
         MapEvent.active = false;
         Cutscene.playing = false;
         QuestItem.state = 0;
-        if (map == 15 && QuestState.current == Quest.FIND_HIDE_SCROLL) {
+        if (map == MapId.TAIRA_VALLEY && QuestState.current == Quest.FIND_HIDE_SCROLL) {
             QuestItem.place(216, 432);
         }
 
-        if (map == 8 && QuestState.current == Quest.CROSS_RIVER) {
+        if (map == MapId.IZUKO_GRAVEYARD && QuestState.current == Quest.CROSS_RIVER) {
             QuestItem.place(72, 240);
         }
 
         int i;
-        if (map == 4 && Story.prologueActive) {
+        if (map == MapId.URA_BAMBOO_FOREST && Story.prologueActive) {
             Story.prologueNoRespawn = true;
             Skills.lightness = true;
             Skills.transform = true;
@@ -85,16 +87,16 @@ public final class MapStory {
             BoarBoss.maxHp = 500;
             BoarBoss.hp = 500;
             MapEvent.start(0);
-        } else if (map == 99) {
+        } else if (map == MapId.PROLOGUE) {
             Story.prologueActive = true;
             Classmates.stayPut = true;
             Player.x = 108;
             Player.y = 312;
-            Player.facing = -1;
+            Player.facing = Facing.LEFT;
             MapEvent.start(1);
-        } else if (map == 94) {
+        } else if (map == MapId.GRADUATION) {
             MapEvent.start(10);
-        } else if (map == 0 && Story.prologueActive) {
+        } else if (map == MapId.HIROSAKI_SCHOOL && Story.prologueActive) {
             Story.prologueNoRespawn = false;
             Skills.lightness = false;
             Skills.runOnWater = false;
@@ -110,38 +112,38 @@ public final class MapStory {
                 WorldMap.visited[i] = false;
             }
 
-            WorldMap.visited[0] = true;
-            Player.facing = -1;
+            WorldMap.visited[MapId.HIROSAKI_SCHOOL] = true;
+            Player.facing = Facing.LEFT;
             Classmates.stayPut = false;
             Classmates.gathering = false;
             MapEvent.start(2);
             Story.prologueActive = false;
-        } else if (map == 3 && QuestState.current == Quest.ESCORT_AYUMI_SISTER && !Girl.following) {
+        } else if (map == MapId.SAKURA_FOREST && QuestState.current == Quest.ESCORT_AYUMI_SISTER && !Girl.following) {
             MapEvent.start(3);
-        } else if (map == 0 && QuestState.current == Quest.ESCORT_AYUMI_SISTER && Girl.following) {
+        } else if (map == MapId.HIROSAKI_SCHOOL && QuestState.current == Quest.ESCORT_AYUMI_SISTER && Girl.following) {
             MapEvent.start(4);
-        } else if (map == 97 && !Story.riverMonsterDefeated) {
+        } else if (map == MapId.RIVER_MONSTER && !Story.riverMonsterDefeated) {
             MapEvent.start(5);
-        } else if (map == 96 && !Story.tonikuDefeated) {
+        } else if (map == MapId.TONIKU_ARENA && !Story.tonikuDefeated) {
             MapEvent.start(6);
-        } else if (map == 95 && !Story.sakuraFound) {
+        } else if (map == MapId.FINAL_BOSS && !Story.sakuraFound) {
             MapEvent.start(7);
-        } else if (map == 101) {
+        } else if (map == MapId.TUTORIAL) {
             MapEvent.start(8);
             Camera.y = Camera.targetY = 336 - Viewport.viewHeight;
             Camera.targetX = 24;
             Camera.x = 24;
-        } else if (map == 9 && QuestState.current == Quest.GIRL_OUTING) {
+        } else if (map == MapId.KOJIN_SHRINE && QuestState.current == Quest.GIRL_OUTING) {
             MapEvent.start(9);
         }
 
-        if (map == 97 && Story.riverMonsterDefeated) {
+        if (map == MapId.RIVER_MONSTER && Story.riverMonsterDefeated) {
             for(i = 0; i <= 6; ++i) {
                 GameMap.clearFlags(24, i);
             }
         }
 
-        if (map == 96 && Story.tonikuDefeated) {
+        if (map == MapId.TONIKU_ARENA && Story.tonikuDefeated) {
             for(i = 0; i <= 11; ++i) {
                 GameMap.clearFlags(24, i);
             }

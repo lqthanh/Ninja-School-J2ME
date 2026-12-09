@@ -95,7 +95,7 @@ public final class ArcProjectiles {
     public static void draw(Graphics g) {
         for (int i = 0; i < count; ++i) {
             if (state[i] != FREE) {
-                g.drawImage(sprite, x[i], y[i], 3);
+                g.drawImage(sprite, x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
     }

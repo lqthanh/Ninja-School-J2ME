@@ -33,7 +33,7 @@ public final class Player {
     public static int vx;
     /** Vận tốc dọc (âm = bay lên). */
     public static int vy;
-    /** Hướng nhìn: 1 phải, -1 trái. */
+    /** Hướng nhìn ({@link Facing}). */
     public static int facing;
 
     /** Hành động hiện tại ({@link PlayerAction}). */
@@ -45,8 +45,10 @@ public final class Player {
     /** Bộ đếm phụ của hành động hiện tại. */
     public static int actionTimer2;
 
-    /** Vũ khí đang dùng: 0 kiếm, 1 phi tiêu. */
+    /** Vũ khí đang dùng ({@link #WEAPON_SWORD} hoặc {@link #WEAPON_DART}); cô bé dùng cùng mã. */
     public static int weapon;
+    public static final int WEAPON_SWORD = 0;
+    public static final int WEAPON_DART = 1;
     /** Hiệu ứng chém đang vẽ (chỉ số trong HeroSprites.slashEffects), -1 nếu không có. */
     public static int slashEffect;
     /** Bước của chuỗi đòn đánh (COMBO_*). */

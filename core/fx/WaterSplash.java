@@ -10,7 +10,7 @@ import javax.microedition.lcdui.Image;
 public final class WaterSplash {
     public static final int CAPACITY = 2;
     public static final int FREE = -1;
-    public static final int FRAME_COUNT = 3;
+    public static final int FRAME_COUNT = Effect.WATER_SPLASH_FRAME_COUNT;
 
     public static Image[] sprites;
     private static int[] x;
@@ -85,7 +85,7 @@ public final class WaterSplash {
 
         for (int i = 0; i < CAPACITY; ++i) {
             if (timer[i] != FREE) {
-                g.drawImage(sprites[frame[i]], x[i], y[i], 3);
+                g.drawImage(sprites[frame[i]], x[i], y[i], Graphics.VCENTER | Graphics.HCENTER);
             }
         }
     }

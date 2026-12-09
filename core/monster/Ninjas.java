@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
 /**
@@ -108,7 +109,7 @@ public final class Ninjas {
     /** Đặt ninja cho map; map không có ninja thì {@link #count} bằng 0. */
     public static void setup(int mapId) {
         count = 0;
-        if (mapId == 9) {
+        if (mapId == MapId.KOJIN_SHRINE) {
             count = 6;
             typesUsed = new boolean[]{false, false, true, false, false, false, false};
             alloc();
@@ -120,7 +121,7 @@ public final class Ninjas {
             place(5, 64, 9, 62, 66, TYPE_SWORDSMAN);
         }
 
-        if (mapId == 10) {
+        if (mapId == MapId.KAMO_SHRINE) {
             count = 12;
             typesUsed = new boolean[]{true, false, true, false, false, false, false};
             alloc();
@@ -138,7 +139,7 @@ public final class Ninjas {
             place(11, 33, 30, 28, 37, TYPE_ARCHER);
         }
 
-        if (mapId == 11) {
+        if (mapId == MapId.YAZAKA_SHRINE) {
             count = 8;
             typesUsed = new boolean[]{true, true, true, false, false, false, false};
             alloc();
@@ -152,7 +153,7 @@ public final class Ninjas {
             place(7, 72, 8, 70, 73, TYPE_KUNAI_THROWER);
         }
 
-        if (mapId == 16) {
+        if (mapId == MapId.SANZU_HAMLET) {
             count = 4;
             typesUsed = new boolean[]{false, false, false, true, false, false, false};
             alloc();
@@ -162,7 +163,7 @@ public final class Ninjas {
             place(3, 60, 11, 56, 64, TYPE_RED_SPEARMAN);
         }
 
-        if (mapId == 17) {
+        if (mapId == MapId.OROCHI_ENTRANCE) {
             count = 8;
             typesUsed = new boolean[]{false, false, false, true, true, false, false};
             alloc();
@@ -176,7 +177,7 @@ public final class Ninjas {
             place(7, 33, 10, 32, 35, TYPE_RED_ARCHER);
         }
 
-        if (mapId == 18) {
+        if (mapId == MapId.OROCHI_TEMPLE) {
             count = 8;
             typesUsed = new boolean[]{false, false, false, false, true, true, true};
             alloc();

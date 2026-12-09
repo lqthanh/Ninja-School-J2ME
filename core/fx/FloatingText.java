@@ -37,12 +37,8 @@ public final class FloatingText {
         }
     }
 
-    /**
-     * Thêm một dòng chữ; bỏ qua nếu đã đầy.
-     *
-     * @param unused tham số không dùng (giữ theo bản gốc)
-     */
-    public static void spawn(String message, int textColor, int px, int py, int unused, int speedY) {
+    /** Thêm một dòng chữ màu {@code textColor} (FontGraph.SMALL_*); bỏ qua nếu đã đầy. */
+    public static void spawn(String message, int textColor, int px, int py, int speedY) {
         int slot = FREE;
 
         for (int i = 0; i < CAPACITY; ++i) {
@@ -80,7 +76,7 @@ public final class FloatingText {
     public static void draw(Graphics g) {
         for (int i = 0; i < CAPACITY; ++i) {
             if (age[i] != FREE) {
-                FontGraph.drawSmall(g, text[i], color[i], x[i], y[i], 0);
+                FontGraph.drawSmall(g, text[i], color[i], x[i], y[i], FontGraph.ALIGN_LEFT);
             }
         }
     }

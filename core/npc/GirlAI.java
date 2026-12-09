@@ -1,5 +1,6 @@
 package core.npc;
 
+import assets.FontGraph;
 import core.app.GameState;
 import core.combat.Combat;
 import core.fx.Blood;
@@ -18,6 +19,7 @@ import core.player.PlayerAction;
 import core.player.PlayerStats;
 import core.render.Camera;
 import core.render.Viewport;
+import core.util.Facing;
 import core.util.MathUtil;
 
 /** AI của cô bé: đi theo nhân vật, đánh quái. */
@@ -27,7 +29,7 @@ public final class GirlAI {
 
     /** Nhát chém của cô bé trúng quái, ninja hoặc boss. */
     private static void attackHit() {
-        if (Girl.weapon == 1) {
+        if (Girl.weapon == Player.WEAPON_DART) {
             int vx = Girl.facing << 3;
             int aimY = Player.y - Girl.y >> 3;
             Darts.spawn(Girl.x + (Girl.facing << 3), Girl.y - 12, vx, aimY + (vx - 8), true);
@@ -50,19 +52,19 @@ public final class GirlAI {
             if (target != -1) {
                 Combat.damageMonster(target, damage, -Girl.facing);
                 Blood.spawn(Monsters.x[target], Monsters.y[target] - (Monsters.height[target] >> 1), Girl.facing);
-                FloatingText.spawn("-" + damage, 0, Monsters.x[target], Monsters.y[target] - Monsters.height[target], 0, -2);
+                FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Monsters.x[target], Monsters.y[target] - Monsters.height[target], -2);
             }
 
             if (BoarBoss.active && MathUtil.abs(Girl.y - BoarBoss.y) < 30 && MathUtil.abs(Girl.x + (Girl.facing << 4) - BoarBoss.x) < 40 && !Combat.damageBoarBoss(damage, -Girl.facing)) {
                 Blood.spawn(Girl.x + (BoarBoss.x - Girl.x >> 1), Girl.y - 12, Girl.facing);
-                FloatingText.spawn("-" + damage, 0, BoarBoss.x, BoarBoss.y - BoarBoss.height, 0, -2);
+                FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, BoarBoss.x, BoarBoss.y - BoarBoss.height, -2);
             }
 
             for(int i = 0; i < Ninjas.count; ++i) {
                 if (Girl.y == Ninjas.y[i] && MathUtil.abs(Girl.x + (Girl.facing << 4) - Ninjas.x[i]) < 24) {
                     Combat.damageNinja(i, damage, -Girl.facing);
                     Blood.spawn(Ninjas.x[i], Ninjas.y[i] - 15, Girl.facing);
-                    FloatingText.spawn("-" + damage, 0, Ninjas.x[i], Ninjas.y[i] - 28, 0, -2);
+                    FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Ninjas.x[i], Ninjas.y[i] - 28, -2);
                     return;
                 }
             }
@@ -76,7 +78,7 @@ public final class GirlAI {
             if (Monsters.state[i] != Monsters.STATE_RESPAWN_WAIT && MathUtil.abs(Monsters.y[i] - Girl.y) < 20 && MathUtil.abs(Monsters.x[i] - Girl.x) < 40) {
                 Girl.facing = Monsters.x[i] > Girl.x ? 1 : -1;
                 Girl.action = PlayerAction.ATTACK;
-                Girl.weapon = 0;
+                Girl.weapon = Player.WEAPON_SWORD;
                 Girl.actionTimer = 0;
                 Girl.actionTimer2 = 0;
                 return;
@@ -87,7 +89,7 @@ public final class GirlAI {
             if (Ninjas.state[i] != Ninjas.STATE_DEAD && Ninjas.y[i] == Girl.y && MathUtil.abs(Ninjas.x[i] - Girl.x) < 40) {
                 Girl.facing = Ninjas.x[i] > Girl.x ? 1 : -1;
                 Girl.action = PlayerAction.ATTACK;
-                Girl.weapon = 0;
+                Girl.weapon = Player.WEAPON_SWORD;
                 Girl.actionTimer = 0;
                 Girl.actionTimer2 = 0;
                 return;
@@ -97,7 +99,7 @@ public final class GirlAI {
         if (MathUtil.abs(Player.x - Girl.x) > 25 && Player.y != Girl.y && Player.action == PlayerAction.ATTACK) {
             Girl.facing = Player.x > Girl.x ? 1 : -1;
             Girl.action = PlayerAction.ATTACK;
-            Girl.weapon = 1;
+            Girl.weapon = Player.WEAPON_DART;
             Girl.actionTimer = 0;
             Girl.actionTimer2 = 0;
         }
@@ -303,7 +305,7 @@ public final class GirlAI {
                         }
 
                         Girl.pose = (Girl.actionTimer >> 1) + 2;
-                        if (Girl.facing == 1) {
+                        if (Girl.facing == Facing.RIGHT) {
                             if (GameMap.hasFlag(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight, TileFlags.WALL_LEFT_SIDE)) {
                                 Girl.vx = 0;
                                 Girl.x = GameMap.alignToTileX(Girl.x + Girl.halfWidth) - Girl.halfWidth;
@@ -353,7 +355,7 @@ public final class GirlAI {
                             Girl.vx = Girl.facing << 2;
                         }
 
-                        if (Girl.facing == 1) {
+                        if (Girl.facing == Facing.RIGHT) {
                             if ((GameMap.flagsAtPixel(Girl.x + Girl.halfWidth, Girl.y - Girl.halfHeight) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                                 Girl.vx = 0;
                             }
@@ -397,7 +399,7 @@ public final class GirlAI {
                         }
                         break;
                     case PlayerAction.FALL:
-                        if (Girl.facing == 1) {
+                        if (Girl.facing == Facing.RIGHT) {
                             if ((GameMap.flagsAtPixel(Girl.x + Girl.width, Girl.y) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                                 Girl.vx = 0;
                             }
@@ -494,7 +496,7 @@ public final class GirlAI {
                                 Girl.actionTimer2 = 0;
                         }
 
-                        if (Girl.weapon == 1) {
+                        if (Girl.weapon == Player.WEAPON_DART) {
                             Girl.slashEffect = -1;
                         }
                     case PlayerAction.DEAD:

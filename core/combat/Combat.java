@@ -1,5 +1,6 @@
 package core.combat;
 
+import assets.FontGraph;
 import core.app.GameState;
 import core.fx.Aura;
 import core.fx.Blood;
@@ -45,12 +46,12 @@ public final class Combat {
     /** Cộng kinh nghiệm; lên cấp thì hiện hộp thông báo chỉ số mới. */
     public static void gainExp(int amount) {
         if (Leveling.addExp(amount)) {
-            FloatingText.spawn("level-up", 2, Player.x, Player.y - Player.height, 0, -2);
+            FloatingText.spawn("level-up", FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
             MessageBox.show(MessageType.LEVEL_UP);
             MessageBox.setText("Chúc mừng! Bạn đạt được cấp " + PlayerStats.level + '\n' + "HP: " + PlayerStats.maxHp + '\n' + "MP: " + PlayerStats.maxMp + '\n' + "Sức đánh: " + PlayerStats.getDisplayedAttack(Inventory.swordLevel));
             GameState.current = GameState.MESSAGE;
         } else {
-            FloatingText.spawn("+" + amount, 2, Player.x, Player.y - Player.height, 0, -2);
+            FloatingText.spawn("+" + amount, FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
         }
 
         Hud.dirty = true;
@@ -74,7 +75,7 @@ public final class Combat {
             damage <<= 1;
         }
 
-        if (Player.weapon == 1) {
+        if (Player.weapon == Player.WEAPON_DART) {
             Darts.spawn(Player.x + (Player.facing << 3), Player.y - 12, (Player.facing << 3) + Player.vx, Player.vy << 1, false);
         } else {
             if (Player.vy > 0 && Player.vx == 0) {
@@ -87,7 +88,7 @@ public final class Combat {
                 Player.launchHit = true;
                 damageMonster(i, damage, -Player.facing);
                 Blood.spawn(Monsters.x[i], Monsters.y[i] - (Monsters.height[i] >> 1), Player.facing);
-                FloatingText.spawn("-" + damage, 0, Monsters.x[i], Monsters.y[i] - Monsters.height[i], 0, -2);
+                FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Monsters.x[i], Monsters.y[i] - Monsters.height[i], -2);
                 if (Player.vy > 0) {
                     Player.vy = -6;
                 }
@@ -108,7 +109,7 @@ public final class Combat {
             if (BoarBoss.active && MathUtil.abs(Player.y - BoarBoss.y) < 30 && MathUtil.abs(Player.x + (Player.facing << 4) - BoarBoss.x) < 40) {
                 if (!damageBoarBoss(damage, -Player.facing)) {
                     Blood.spawn(Player.x + (BoarBoss.x - Player.x >> 1), Player.y - 12, Player.facing);
-                    FloatingText.spawn("-" + damage, 0, BoarBoss.x, BoarBoss.y - BoarBoss.height, 0, -2);
+                    FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, BoarBoss.x, BoarBoss.y - BoarBoss.height, -2);
                 }
 
                 Camera.shakeIfTransformed();
@@ -118,7 +119,7 @@ public final class Combat {
                 if (MathUtil.abs(Player.y - Ninjas.y[i]) <= 12 && MathUtil.abs(Player.x + (Player.facing << 4) - Ninjas.x[i]) < 24) {
                     damageNinja(i, damage, -Player.facing);
                     Blood.spawn(Ninjas.x[i], Ninjas.y[i] - 15, Player.facing);
-                    FloatingText.spawn("-" + damage, 0, Ninjas.x[i], Ninjas.y[i] - 28, 0, -2);
+                    FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Ninjas.x[i], Ninjas.y[i] - 28, -2);
                     Camera.shakeIfTransformed();
                     break;
                 }
@@ -140,7 +141,7 @@ public final class Combat {
                 }
 
                 Blood.spawn(Player.x + (RiverMonster.x - Player.x >> 1), Player.y - 12, Player.facing);
-                FloatingText.spawn("-" + damage, 0, RiverMonster.x, RiverMonster.y - RiverMonster.height, 0, -2);
+                FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, RiverMonster.x, RiverMonster.y - RiverMonster.height, -2);
                 Camera.shakeIfTransformed();
             }
 
@@ -167,7 +168,7 @@ public final class Combat {
                     } else {
                         FinalBoss.healthBarTimer = 50;
                         Blood.spawn(FinalBoss.x, FinalBoss.y - 47, Player.facing);
-                        FloatingText.spawn("-" + damage, 0, FinalBoss.x, FinalBoss.y - 55, 0, -2);
+                        FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, FinalBoss.x, FinalBoss.y - 55, -2);
                     }
                 }
 
@@ -213,7 +214,7 @@ public final class Combat {
         }
 
         Blood.spawn(Player.x, Player.y - 12, -Player.facing);
-        FloatingText.spawn("-" + amount, 0, Player.x, Player.y - Player.height, 0, -2);
+        FloatingText.spawn("-" + amount, FontGraph.SMALL_RED, Player.x, Player.y - Player.height, -2);
     }
 
     /** Cô bé bị trúng đòn. */
@@ -225,7 +226,7 @@ public final class Combat {
         Girl.actionTimer2 = 0;
         Girl.action = PlayerAction.HURT;
         Blood.spawn(Girl.x, Girl.y - 12, -Girl.facing);
-        FloatingText.spawn("-" + amount, 0, Girl.x, Girl.y - Girl.height, 0, -2);
+        FloatingText.spawn("-" + amount, FontGraph.SMALL_RED, Girl.x, Girl.y - Girl.height, -2);
     }
 
     /** Ninja thứ {@code i} bị trúng đòn; hạ thì rơi tiền, thuốc và cộng kinh nghiệm. */
@@ -245,7 +246,7 @@ public final class Combat {
                 gainExp(NinjaStats.exp[Ninjas.type[i]]);
                 MoneyDrops.spawn(Ninjas.x[i], Ninjas.y[i], -(Ninjas.direction[i] << 2), -4, NinjaStats.money[Ninjas.type[i]] + GameState.tick % 10);
                 if (GameState.tick % 20 > 5) {
-                    PotionDrops.spawn(Ninjas.x[i], Ninjas.y[i], -(Ninjas.direction[i] << 3), -5, NinjaStats.damage[Ninjas.type[i]] << 2, (GameState.tick + 1) % 2);
+                    PotionDrops.spawn(Ninjas.x[i], Ninjas.y[i], -(Ninjas.direction[i] << 3), NinjaStats.damage[Ninjas.type[i]] << 2, (GameState.tick + 1) % 2);
                 }
 
                 return true;
@@ -310,7 +311,7 @@ public final class Combat {
             Classmates.target[0] = 0;
             Classmates.state[0] = Classmates.STATE_KNOCKBACK;
             Blood.spawn(Classmates.x[0], Classmates.y[0] - 12, Player.facing);
-            FloatingText.spawn("-" + amount, 0, Classmates.x[0], Classmates.y[0] - 32, 0, -2);
+            FloatingText.spawn("-" + amount, FontGraph.SMALL_RED, Classmates.x[0], Classmates.y[0] - 32, -2);
         }
     }
 
@@ -381,7 +382,7 @@ public final class Combat {
 
                                 if (!skipHitEffect) {
                                     Blood.spawn(Monsters.x[j], Monsters.y[j] - (Monsters.height[j] >> 1), Monsters.direction[j]);
-                                    FloatingText.spawn("-" + damage, 0, Monsters.x[j], Monsters.y[j] - Monsters.height[j], 0, -2);
+                                    FloatingText.spawn("-" + damage, FontGraph.SMALL_RED, Monsters.x[j], Monsters.y[j] - Monsters.height[j], -2);
                                 }
                                 break;
                             }
@@ -392,7 +393,7 @@ public final class Combat {
                                 if (Darts.powered[i]) {
                                     damageNinja(j, PlayerStats.dartDamage << 1, Ninjas.direction[i]);
                                     Blood.spawn(Ninjas.x[j], Ninjas.y[j] - 15, Ninjas.direction[j]);
-                                    FloatingText.spawn("-" + (PlayerStats.dartDamage << 1), 0, Ninjas.x[j], Ninjas.y[j] - 32, 0, -2);
+                                    FloatingText.spawn("-" + (PlayerStats.dartDamage << 1), FontGraph.SMALL_RED, Ninjas.x[j], Ninjas.y[j] - 32, -2);
                                     Darts.state[i] = Darts.STATE_FREE;
                                 } else {
                                     Ninjas.state[j] = Ninjas.STATE_ATTACK;
@@ -406,7 +407,7 @@ public final class Combat {
                         }
 
                         if (!Darts.powered[i] && MathUtil.abs(Player.x - Darts.x[i]) < Player.halfWidth && MathUtil.abs(Player.y - Player.halfHeight - Darts.y[i]) < Player.halfHeight) {
-                            if (Player.action == PlayerAction.ATTACK && Player.weapon == 0) {
+                            if (Player.action == PlayerAction.ATTACK && Player.weapon == Player.WEAPON_SWORD) {
                                 Darts.vx[i] = -Darts.vx[i];
                                 Darts.vy[i] = -3;
                             } else {
@@ -419,7 +420,7 @@ public final class Combat {
                         if (BoarBoss.active && MathUtil.abs(BoarBoss.x - Darts.x[i]) < BoarBoss.width >> 1 && MathUtil.abs(BoarBoss.y - (BoarBoss.height >> 1) - Darts.y[i]) < BoarBoss.height >> 1) {
                             damageBoarBoss(PlayerStats.dartDamage, -BoarBoss.direction);
                             Blood.spawn(Darts.x[i], Darts.y[i], BoarBoss.direction);
-                            FloatingText.spawn("-" + PlayerStats.dartDamage, 0, BoarBoss.x, BoarBoss.y - BoarBoss.height, 0, -2);
+                            FloatingText.spawn("-" + PlayerStats.dartDamage, FontGraph.SMALL_RED, BoarBoss.x, BoarBoss.y - BoarBoss.height, -2);
                             Darts.state[i] = Darts.STATE_FREE;
                         }
 
@@ -489,7 +490,7 @@ public final class Combat {
         gainExp(MonsterStats.exp[Monsters.type[i]]);
         int roll;
         if ((roll = GameState.tick % 20) > 15) {
-            PotionDrops.spawn(Monsters.x[i], Monsters.y[i], -(Monsters.direction[i] << 3), -5, Monsters.damage[i] << 2, (GameState.tick + 1) % 2);
+            PotionDrops.spawn(Monsters.x[i], Monsters.y[i], -(Monsters.direction[i] << 3), Monsters.damage[i] << 2, (GameState.tick + 1) % 2);
         } else if (roll == 15) {
             MoneyDrops.spawn(Monsters.x[i], Monsters.y[i], -(Monsters.direction[i] << 2), -4, (Monsters.money[i] << 3) + GameState.tick % 10);
         } else {

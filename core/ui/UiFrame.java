@@ -24,9 +24,9 @@ public final class UiFrame {
 
     public static void loadCorners() {
         if (corners == null) {
-            corners = new Image[4];
+            corners = new Image[Ui.CORNER_COUNT];
 
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < Ui.CORNER_COUNT; ++i) {
                 try {
                     corners[i] = Ui.loadCorner(i);
                 } catch (IOException ex) {
@@ -48,8 +48,8 @@ public final class UiFrame {
         g.setColor(0);
         g.fillRect(Viewport.viewCenterX - 64, top - 19, 129, 102);
         g.fillRect(0, Viewport.screenHeight - 13, Viewport.screenWidth, 13);
-        FontGraph.drawBold(g, leftLabel, 3, Viewport.screenHeight - 13, 0);
-        FontGraph.drawBold(g, rightLabel, Viewport.screenWidth - 3, Viewport.screenHeight - 13, 1);
+        FontGraph.drawBold(g, leftLabel, 3, Viewport.screenHeight - 13, FontGraph.ALIGN_LEFT);
+        FontGraph.drawBold(g, rightLabel, Viewport.screenWidth - 3, Viewport.screenHeight - 13, FontGraph.ALIGN_RIGHT);
         g.setColor(BORDER_COLOR);
         g.drawRect(Viewport.viewCenterX - 63, top - 18, 126, 99);
         g.setColor(FILL_COLOR);
@@ -58,9 +58,9 @@ public final class UiFrame {
 
     /** Vẽ 4 góc trang trí của hộp đã vẽ bằng {@link #drawPanel}. */
     public static void drawCorners(Graphics g, int top) {
-        g.drawImage(corners[0], Viewport.viewCenterX - 64, top - 19, 20);
-        g.drawImage(corners[1], Viewport.viewCenterX + 65, top - 19, 24);
-        g.drawImage(corners[2], Viewport.viewCenterX - 64, top + 83, 36);
-        g.drawImage(corners[3], Viewport.viewCenterX + 65, top + 83, 40);
+        g.drawImage(corners[0], Viewport.viewCenterX - 64, top - 19, Graphics.TOP | Graphics.LEFT);
+        g.drawImage(corners[1], Viewport.viewCenterX + 65, top - 19, Graphics.TOP | Graphics.RIGHT);
+        g.drawImage(corners[2], Viewport.viewCenterX - 64, top + 83, Graphics.BOTTOM | Graphics.LEFT);
+        g.drawImage(corners[3], Viewport.viewCenterX + 65, top + 83, Graphics.BOTTOM | Graphics.RIGHT);
     }
 }

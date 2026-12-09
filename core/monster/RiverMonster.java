@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.map.MapId;
 import core.quest.Story;
 import javax.microedition.lcdui.Image;
 
@@ -63,7 +64,7 @@ public final class RiverMonster {
 
     public static void setup(int mapId) {
         active = false;
-        if (mapId == 97 && !Story.riverMonsterDefeated) {
+        if (mapId == MapId.RIVER_MONSTER && !Story.riverMonsterDefeated) {
             active = true;
             sprites = Mob.loadBoss1();
 

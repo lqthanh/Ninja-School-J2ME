@@ -90,7 +90,7 @@ public final class GameMenu {
                 label = label + (Sound.disabled ? ": Tắt" : ": Bật");
             }
 
-            FontGraph.drawBold(g, label, Viewport.screenCenterX - 30, y + i * 18, 0);
+            FontGraph.drawBold(g, label, Viewport.screenCenterX - 30, y + i * 18, FontGraph.ALIGN_LEFT);
         }
 
         g.drawImage(cursorIcon, Viewport.screenCenterX - 55 + tick % 2, y + selection * 18 - tick % 2, 0);

@@ -36,7 +36,7 @@ public final class Notice {
         g.setColor(10275899);
         g.fillRect(0, 19, Viewport.screenWidth, 1);
         if (tick % 10 > 2) {
-            FontGraph.drawBold(g, text, Viewport.viewCenterX, 4, 2);
+            FontGraph.drawBold(g, text, Viewport.viewCenterX, 4, FontGraph.ALIGN_CENTER);
         }
     }
 }

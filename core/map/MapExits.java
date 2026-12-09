@@ -55,7 +55,7 @@ public final class MapExits {
             }
         } else if (Player.x >= GameMap.pixelWidth - 24) {
             if (rightMap != NONE) {
-                if (!Skills.hide && rightMap == 95) {
+                if (!Skills.hide && rightMap == MapId.FINAL_BOSS) {
                     MessageBox.show(MessageType.LEVEL_UP);
                     MessageBox.setText("Khu vực phía trước rất nguy hiểm! Chỉ những người có thể ẩn thân có thể vào!");
                     Player.x = GameMap.pixelWidth - 60;
