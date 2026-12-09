@@ -3,6 +3,8 @@ package core.render;
 import assets.Mob;
 import core.app.GameState;
 import core.app.Settings;
+import core.coop.Coop;
+import core.coop.CoopView;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -117,6 +119,10 @@ public final class WorldRenderer {
         drawToniku(g);
         Aura.draw(g);
         drawGirl(g);
+        if (Coop.active) {
+            CoopView.drawTeammates(g);
+        }
+
         HeroSprites.drawPlayer(g);
         if (QuestItem.state != 0) {
             g.drawImage(QuestItem.icon, QuestItem.x, QuestItem.y, Graphics.BOTTOM | Graphics.HCENTER);
@@ -142,6 +148,10 @@ public final class WorldRenderer {
         }
 
         Hud.drawOverlay(g);
+        if (Coop.active) {
+            CoopView.drawTeamBars(g);
+        }
+
         if (Hud.dirty) {
             Hud.drawPanel(g);
         }

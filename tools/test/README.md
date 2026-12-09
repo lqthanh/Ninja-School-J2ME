@@ -89,6 +89,7 @@ và `PlayerStats.*` cho chắc chắn mới nhất.
 | Kịch bản | Nội dung |
 |---|---|
 | `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm của người khác không mở menu; tắt co-op quay về chơi đơn |
+| `view` | `transform_edit.sav`: vẽ đồng đội kèm số thứ tự, mỗi người một bộ ảnh đầu (người 2 hết biến hình, nhân vật của máy vẫn biến hình), thanh HP / MP đồng đội ở góc trên bên phải |
 
 ```bash
 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots

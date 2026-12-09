@@ -3,6 +3,8 @@ package core.coop;
 import core.input.Input;
 import core.player.Player;
 import core.player.PlayerStats;
+import core.render.HeroSprites;
+import javax.microedition.lcdui.Image;
 
 /**
  * Trạng thái riêng của từng nhân vật khi chơi nhiều người.
@@ -64,6 +66,12 @@ public final class PlayerSlots {
     public static int[] hp;
     public static int[] mp;
 
+    /**
+     * Bộ ảnh đầu (thường / biến hình) của nhân vật đã bị đổi chỗ một số lẻ lần so với lúc tạo slot.
+     * Ảnh đầu của HeroSprites luôn theo nhân vật đang được nạp; đổi nhân vật thì đổi lại ảnh cho khớp.
+     */
+    public static boolean[] headsSwapped;
+
     /** Phím của từng nhân vật; slot {@link Coop#LOCAL} dùng chính bàn phím của máy. */
     public static boolean[][] held;
     public static boolean[][] pressed;
@@ -113,6 +121,7 @@ public final class PlayerSlots {
         nearGirl = new boolean[n];
         hp = new int[n];
         mp = new int[n];
+        headsSwapped = new boolean[n];
         held = new boolean[n][];
         pressed = new boolean[n][];
         held[Coop.LOCAL] = Input.deviceHeld;
@@ -131,6 +140,7 @@ public final class PlayerSlots {
     static void clear() {
         select(Coop.LOCAL);
         count = 0;
+        headsSwapped = null;
         held = null;
         pressed = null;
         Input.held = Input.deviceHeld;
@@ -145,7 +155,25 @@ public final class PlayerSlots {
 
         store(current);
         load(slot);
+        if (headsSwapped[slot] != headsSwapped[current]) {
+            HeroSprites.swapHeadImages();
+        }
+
         current = slot;
+    }
+
+    /** Nhân vật đang được nạp vừa đổi ảnh đầu (biến hình / hết biến hình / nhấp nháy). */
+    public static void onTransformHeadsSwapped() {
+        headsSwapped[current] = !headsSwapped[current];
+    }
+
+    /** Bộ ảnh đầu dùng để vẽ nhân vật {@code slot} trong khi nhân vật khác đang được nạp. */
+    public static Image[] headImages(int slot) {
+        if (headsSwapped[slot] == headsSwapped[current] || HeroSprites.transformHeads == null) {
+            return HeroSprites.heads;
+        }
+
+        return HeroSprites.transformHeads;
     }
 
     /** Ghi nhân vật đang được nạp vào mảng của nó (để đọc được trạng thái mới nhất của mọi slot). */

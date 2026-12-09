@@ -3,6 +3,8 @@ package core.render;
 import assets.Character;
 import assets.Effect;
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.item.Inventory;
 import core.npc.Classmates;
 import core.player.Player;
@@ -50,6 +52,14 @@ public final class HeroSprites {
 
     /** Đổi chỗ ảnh đầu thường và ảnh đầu biến hình (nhấp nháy khi biến hình, hoặc hết biến hình). */
     public static void swapTransformHeads() {
+        swapHeadImages();
+        if (Coop.active) {
+            PlayerSlots.onTransformHeadsSwapped();
+        }
+    }
+
+    /** Đổi chỗ 2 bộ ảnh đầu (thường / biến hình). */
+    public static void swapHeadImages() {
         for (int i = 0; i < TRANSFORM_HEAD_SLOTS; ++i) {
             Image swap = heads[i];
             heads[i] = transformHeads[i];
@@ -111,20 +121,24 @@ public final class HeroSprites {
             }
         }
 
-        if (Player.facing == Facing.RIGHT) {
-            g.drawImage(heads[Poses.heroPoses[Player.pose][0][0]], Player.x + Poses.heroPoses[Player.pose][0][1], Player.y - Poses.heroPoses[Player.pose][0][2], 0);
-            g.drawImage(legs[Poses.heroPoses[Player.pose][1][0]], Player.x + Poses.heroPoses[Player.pose][1][1], Player.y - Poses.heroPoses[Player.pose][1][2], 0);
-            g.drawImage(bodies[Poses.heroPoses[Player.pose][2][0]], Player.x + Poses.heroPoses[Player.pose][2][1], Player.y - Poses.heroPoses[Player.pose][2][2], 0);
-            if (Player.slashEffect != -1) {
-                g.drawImage(slashEffects[Player.slashEffect], Player.x - Poses.slashOffsetX[Player.slashEffect], Player.y - Poses.slashOffsetY[Player.slashEffect], 0);
-                return;
+        drawHero(g, heads, Player.x, Player.y, Player.pose, Player.facing, Player.slashEffect);
+    }
+
+    /** Vẽ một nhân vật chính (đầu {@code headImages}, thân, chân) ở tư thế {@code pose} và vệt chém {@code slash} (-1 nếu không có). */
+    public static void drawHero(Graphics g, Image[] headImages, int x, int y, int pose, int facing, int slash) {
+        if (facing == Facing.RIGHT) {
+            g.drawImage(headImages[Poses.heroPoses[pose][0][0]], x + Poses.heroPoses[pose][0][1], y - Poses.heroPoses[pose][0][2], 0);
+            g.drawImage(legs[Poses.heroPoses[pose][1][0]], x + Poses.heroPoses[pose][1][1], y - Poses.heroPoses[pose][1][2], 0);
+            g.drawImage(bodies[Poses.heroPoses[pose][2][0]], x + Poses.heroPoses[pose][2][1], y - Poses.heroPoses[pose][2][2], 0);
+            if (slash != -1) {
+                g.drawImage(slashEffects[slash], x - Poses.slashOffsetX[slash], y - Poses.slashOffsetY[slash], 0);
             }
         } else {
-            g.drawRegion(heads[Poses.heroPoses[Player.pose][0][0]], 0, 0, heads[Poses.heroPoses[Player.pose][0][0]].getWidth(), heads[Poses.heroPoses[Player.pose][0][0]].getHeight(), Sprite.TRANS_MIRROR, Player.x - Poses.heroPoses[Player.pose][0][1], Player.y - Poses.heroPoses[Player.pose][0][2], Graphics.TOP | Graphics.RIGHT);
-            g.drawRegion(legs[Poses.heroPoses[Player.pose][1][0]], 0, 0, legs[Poses.heroPoses[Player.pose][1][0]].getWidth(), legs[Poses.heroPoses[Player.pose][1][0]].getHeight(), Sprite.TRANS_MIRROR, Player.x - Poses.heroPoses[Player.pose][1][1], Player.y - Poses.heroPoses[Player.pose][1][2], Graphics.TOP | Graphics.RIGHT);
-            g.drawRegion(bodies[Poses.heroPoses[Player.pose][2][0]], 0, 0, bodies[Poses.heroPoses[Player.pose][2][0]].getWidth(), bodies[Poses.heroPoses[Player.pose][2][0]].getHeight(), Sprite.TRANS_MIRROR, Player.x - Poses.heroPoses[Player.pose][2][1], Player.y - Poses.heroPoses[Player.pose][2][2], Graphics.TOP | Graphics.RIGHT);
-            if (Player.slashEffect != -1) {
-                g.drawRegion(slashEffects[Player.slashEffect], 0, 0, slashEffects[Player.slashEffect].getWidth(), slashEffects[Player.slashEffect].getHeight(), Sprite.TRANS_MIRROR, Player.x + Poses.slashOffsetX[Player.slashEffect], Player.y - Poses.slashOffsetY[Player.slashEffect], Graphics.TOP | Graphics.RIGHT);
+            g.drawRegion(headImages[Poses.heroPoses[pose][0][0]], 0, 0, headImages[Poses.heroPoses[pose][0][0]].getWidth(), headImages[Poses.heroPoses[pose][0][0]].getHeight(), Sprite.TRANS_MIRROR, x - Poses.heroPoses[pose][0][1], y - Poses.heroPoses[pose][0][2], Graphics.TOP | Graphics.RIGHT);
+            g.drawRegion(legs[Poses.heroPoses[pose][1][0]], 0, 0, legs[Poses.heroPoses[pose][1][0]].getWidth(), legs[Poses.heroPoses[pose][1][0]].getHeight(), Sprite.TRANS_MIRROR, x - Poses.heroPoses[pose][1][1], y - Poses.heroPoses[pose][1][2], Graphics.TOP | Graphics.RIGHT);
+            g.drawRegion(bodies[Poses.heroPoses[pose][2][0]], 0, 0, bodies[Poses.heroPoses[pose][2][0]].getWidth(), bodies[Poses.heroPoses[pose][2][0]].getHeight(), Sprite.TRANS_MIRROR, x - Poses.heroPoses[pose][2][1], y - Poses.heroPoses[pose][2][2], Graphics.TOP | Graphics.RIGHT);
+            if (slash != -1) {
+                g.drawRegion(slashEffects[slash], 0, 0, slashEffects[slash].getWidth(), slashEffects[slash].getHeight(), Sprite.TRANS_MIRROR, x + Poses.slashOffsetX[slash], y - Poses.slashOffsetY[slash], Graphics.TOP | Graphics.RIGHT);
             }
         }
     }
