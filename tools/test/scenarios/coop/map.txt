@@ -1,0 +1,36 @@
+# Co-op step 1f: a teammate walking out of the map takes the whole team to the next map; everybody
+# arrives at the same spot, a dead player is revived there with 1/3 HP / MP, and the autosave of the
+# new map records the teammate who left (HP / MP), not the local player.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 60
+call Coop.start 4
+wait 5
+set PlayerSlots.hp[1] 500
+set PlayerSlots.hp[2] 2000
+set PlayerSlots.mp[2] 1500
+set PlayerSlots.hp[3] 0
+set PlayerSlots.vy[3] -7
+set PlayerSlots.action[3] 6
+wait 40
+check PlayerSlots.waiting[3]==true player 3 waits to respawn
+# player 2 walks out of the left edge of map 1 (exit to map 5)
+set PlayerSlots.x[2] -1
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 2000
+check Coop.initiator==2 player 2 started the map change
+check PlayerSlots.current==0&&Player.x==PlayerSlots.x[0] the local player is loaded again
+check Player.checkpointX==455&&Player.checkpointY==120 the local player arrived at the entry of map 5
+check PlayerSlots.checkpointX[1]==455&&PlayerSlots.checkpointX[2]==455&&PlayerSlots.checkpointX[3]==455 everybody at the same entry
+check PlayerSlots.waiting[3]==false&&PlayerSlots.action[3]!=6&&PlayerSlots.hp[3]==1000 the dead player is revived with 1/3 HP
+check PlayerSlots.hp[1]==500&&PlayerSlots.hp[2]==2000&&PlayerStats.hp==3000 the others keep their own HP
+wait 40
+shot map5
+# read the autosave back into the local player (SaveGame.load alone, no map reload)
+call SaveGame.load
+check PlayerStats.hp==2000 the autosave has the HP of player 2
+exit

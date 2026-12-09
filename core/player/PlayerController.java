@@ -5,6 +5,7 @@ import core.app.GameState;
 import core.app.Settings;
 import core.combat.Combat;
 import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -388,6 +389,10 @@ public final class PlayerController {
             Dust.spawn(1, Player.x - 8, Player.y);
             if (Skills.motorbikeLicense) {
                 for (int i = 0; i < Motorbikes.count; ++i) {
+                    if (Coop.active && PlayerSlots.bikeTakenByOther(i)) {
+                        continue;
+                    }
+
                     if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 16) {
                         Player.x = Motorbikes.x[i];
                         Player.action = PlayerAction.MOTORBIKE_STAND;

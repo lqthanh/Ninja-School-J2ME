@@ -1,5 +1,6 @@
 import assets.*;
 import core.app.*;
+import core.coop.*;
 import core.fx.*;
 import core.input.*;
 import core.item.*;
@@ -63,6 +64,10 @@ public class Midlet extends MIDlet implements Runnable {
             LoadingScreen.target = 78;
             Thread.yield();
             Crates.setup(GameMap.id);
+            if (Coop.active) {
+                Coop.beforeMapSetup();
+            }
+
             Motorbikes.setup(GameMap.id);
             LoadingScreen.target = 80;
             Dust.init();
@@ -114,9 +119,16 @@ public class Midlet extends MIDlet implements Runnable {
             if (Save.pendingLoad) {
                 SaveGame.load();
                 Save.pendingLoad = false;
+                if (Coop.active) {
+                    Coop.onSaveLoaded();
+                }
             } else if (Save.pendingSave) {
                 SaveGame.save();
                 Save.pendingSave = false;
+            }
+
+            if (Coop.active) {
+                Coop.onMapLoaded();
             }
 
             Sound.loadTrack(Sound.trackForMap(GameMap.id));

@@ -1,0 +1,59 @@
+# Co-op step 1f, motorbikes: every rider has a bike of their own; riders keep riding on a map change;
+# a parked bike ridden by somebody cannot be taken by another player; the map autosave has only the
+# bikes of the map (as when playing alone); loading a save made while riding gives everybody a bike.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/final_bike.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==95 2000
+waitfor Dialogue.visible==true 500
+pressuntil Cutscene.playing==false -5 1500
+wait 20
+check Player.motorbike!=-1 the local player rides
+call Coop.start 4
+check Motorbikes.count==4 3 more bikes for the teammates
+check PlayerSlots.motorbike[1]==1&&PlayerSlots.motorbike[2]==2&&PlayerSlots.motorbike[3]==3 one bike each
+wait 20
+shot four_bikes
+# map change to the village (map 2, one parked bike at tile 18, 12), with the map autosave
+set Player.x 200
+set Player.y 100
+set Player.checkpointX 200
+set Player.checkpointY 100
+set Save.pendingSave true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Motorbikes.count==5 the parked bike, the local bike and 3 teammate bikes
+check Player.motorbike==1 the local player still rides (bike 1, as when playing alone)
+check PlayerSlots.motorbike[1]==2&&PlayerSlots.motorbike[2]==3&&PlayerSlots.motorbike[3]==4 the teammates still ride their own bikes
+wait 40
+shot village
+rmsget ninjasave village.sav
+# player 3 gets off and lands on the parked bike: takes it; player 1 lands on it next: cannot
+set PlayerSlots.motorbike[3] -1
+set PlayerSlots.action[3] 4
+set PlayerSlots.x[3] 444
+set PlayerSlots.y[3] 250
+wait 30
+check PlayerSlots.motorbike[3]==0 player 3 took the parked bike
+set PlayerSlots.motorbike[1] -1
+set PlayerSlots.action[1] 4
+set PlayerSlots.x[1] 444
+set PlayerSlots.y[1] 250
+wait 30
+check PlayerSlots.y[1]==Motorbikes.y[0]&&PlayerSlots.x[1]==Motorbikes.x[0] player 1 landed on the parked bike
+check PlayerSlots.motorbike[1]==-1 player 1 cannot take the bike ridden by player 3
+shot parked
+# load the autosave (as the main menu does): everybody gets the state of the save, riding
+set PlayerSlots.hp[2] 7
+set Save.pendingLoad true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Motorbikes.count==5 the bikes of the map plus 3 teammate bikes
+check Player.motorbike!=-1&&PlayerSlots.motorbike[1]!=-1&&PlayerSlots.motorbike[2]!=-1&&PlayerSlots.motorbike[3]!=-1 everybody rides
+check PlayerSlots.hp[2]==PlayerStats.hp&&PlayerSlots.x[3]==Player.x everybody has the HP and position of the save
+wait 40
+shot loaded
+exit

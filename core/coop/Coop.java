@@ -1,9 +1,11 @@
 package core.coop;
 
 import core.combat.Combat;
+import core.coop.Coop;
 import core.input.Input;
 import core.item.MoneyDrops;
 import core.item.PotionDrops;
+import core.map.MapExits;
 import core.monster.ArcProjectiles;
 import core.monster.BoarBoss;
 import core.monster.BossAI;
@@ -15,6 +17,7 @@ import core.npc.Classmates;
 import core.npc.Girl;
 import core.npc.GirlAI;
 import core.npc.Toniku;
+import core.player.Motorbikes;
 import core.player.Player;
 import core.player.PlayerAction;
 import core.player.PlayerController;
@@ -44,6 +47,13 @@ public final class Coop {
     public static boolean active;
     /** Đồng đội camera đang theo dõi khi nhân vật của máy chờ hồi sinh. */
     public static int spectated;
+    /** Người khởi xướng lần đổi map gần nhất: save tự động khi vào map ghi nhân vật này. */
+    public static int initiator;
+    /**
+     * Số xe của map (không kể xe thêm cho đồng đội); -1 khi map đang được nạp. Chỉ được gán khi bật
+     * co-op (chơi đơn giữ giá trị mặc định).
+     */
+    private static int mapBikes;
 
     private Coop() {
     }
@@ -52,6 +62,9 @@ public final class Coop {
     public static void start(int playerCount) {
         PlayerSlots.create(playerCount);
         active = true;
+        initiator = LOCAL;
+        mapBikes = Motorbikes.count;
+        giveOwnBikes(LOCAL);
     }
 
     /** Quay về chơi đơn, giữ nhân vật {@link #LOCAL}. */
@@ -205,6 +218,102 @@ public final class Coop {
         PlayerSlots.waiting[PlayerSlots.current] = false;
         PlayerSlots.respawnTimer[PlayerSlots.current] = 0;
         Hud.dirty = true;
+    }
+
+    // =====================================================================================
+    // Đổi map, lưu, nạp, xe máy
+
+    /**
+     * Thay {@link MapExits#leaveAtEdge()}: người còn sống nào ra tới lối ra cũng đưa cả đội sang map
+     * khác (giai đoạn sau: cần bỏ phiếu).
+     */
+    public static boolean leaveAtEdge() {
+        for (int slot = PlayerSlots.count - 1; slot >= 0; --slot) {
+            if (PlayerSlots.isAlive(slot)) {
+                PlayerSlots.select(slot);
+                if (MapExits.leaveAtEdge()) {
+                    PlayerSlots.select(LOCAL);
+                    return true;
+                }
+            }
+        }
+
+        PlayerSlots.select(LOCAL);
+        return false;
+    }
+
+    /**
+     * Gọi từ {@link core.app.MapLoader#change} khi nhân vật đang được nạp (người khởi xướng) đã được đặt ở điểm
+     * vào map mới: mọi người tới cùng chỗ, người đang chết hồi sinh với 1/3 HP / MP, người đang cưỡi
+     * xe vẫn cưỡi (xe được mang theo).
+     */
+    public static void onMapChange() {
+        initiator = PlayerSlots.current;
+        mapBikes = -1;
+        PlayerSlots.storeCurrent();
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if (slot == initiator) {
+                continue;
+            }
+
+            PlayerSlots.select(slot);
+            Player.x = PlayerSlots.x[initiator];
+            Player.y = PlayerSlots.y[initiator];
+            Player.checkpointX = PlayerSlots.checkpointX[initiator];
+            Player.checkpointY = PlayerSlots.checkpointY[initiator];
+            Player.vx = 0;
+            Player.vy = 0;
+            Player.crate = -1;
+            if (Player.action == PlayerAction.DEAD) {
+                respawnLoaded(false);
+            } else if (Player.motorbike == -1) {
+                Player.action = PlayerAction.FALL;
+            }
+        }
+
+        PlayerSlots.select(initiator);
+    }
+
+    /**
+     * Trong lúc nạp map, trước khi đặt xe: nạp người khởi xướng, để xe đang cưỡi được mang theo và
+     * save tự động ghi đúng nhân vật này (HP / MP, vị trí, đang cưỡi xe hay không).
+     */
+    public static void beforeMapSetup() {
+        PlayerSlots.select(initiator);
+    }
+
+    /** Vừa nạp save vào người khởi xướng: mọi người nhận HP / MP, vị trí và trạng thái của người đó. */
+    public static void onSaveLoaded() {
+        PlayerSlots.copyCurrentToAll();
+    }
+
+    /** Nạp map xong (sau save / nạp save): quay về nhân vật của máy, mỗi người đang cưỡi có xe riêng. */
+    public static void onMapLoaded() {
+        PlayerSlots.select(LOCAL);
+        mapBikes = Motorbikes.count;
+        giveOwnBikes(initiator);
+    }
+
+    /** Trước "Lưu và thoát": bỏ xe đã thêm cho đồng đội, để save có đúng các xe của map như chơi đơn. */
+    public static void beforeSaveAndExit() {
+        if (mapBikes >= 0) {
+            Motorbikes.truncate(mapBikes);
+        }
+    }
+
+    /** Mọi người đang cưỡi xe, trừ {@code owner} (đã có xe của map), được thêm một xe riêng. */
+    private static void giveOwnBikes(int owner) {
+        int me = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if (slot != owner) {
+                PlayerSlots.select(slot);
+                if (Player.motorbike != -1) {
+                    Player.motorbike = Motorbikes.add(Player.x, Player.y, Player.facing);
+                }
+            }
+        }
+
+        PlayerSlots.select(me);
     }
 
     // =====================================================================================

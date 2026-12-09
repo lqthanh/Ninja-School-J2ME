@@ -205,6 +205,27 @@ public final class PlayerSlots {
         }
     }
 
+    /** Chép nhân vật đang được nạp sang mọi slot (sau khi nạp save): ai cũng như người khởi xướng. */
+    static void copyCurrentToAll() {
+        for (int slot = 0; slot < count; ++slot) {
+            store(slot);
+            headsSwapped[slot] = headsSwapped[current];
+            waiting[slot] = false;
+            respawnTimer[slot] = 0;
+        }
+    }
+
+    /** Xe {@code bike} đang được một nhân vật khác nhân vật đang nạp cưỡi. */
+    public static boolean bikeTakenByOther(int bike) {
+        for (int slot = 0; slot < count; ++slot) {
+            if (slot != current && motorbike[slot] == bike) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Nhân vật {@code slot} còn sống (theo mảng; gọi {@link #storeCurrent()} trước nếu cần). */
     public static boolean isAlive(int slot) {
         return action[slot] != PlayerAction.DEAD;

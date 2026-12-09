@@ -274,6 +274,10 @@ public final class GameCanvas extends Canvas implements Runnable {
             }
         }
 
+        if (Coop.active) {
+            Coop.beforeSaveAndExit();
+        }
+
         SaveGame.save();
         App.midlet.notifyDestroyed();
     }
@@ -284,7 +288,7 @@ public final class GameCanvas extends Canvas implements Runnable {
             GameState.tick = 0;
         }
 
-        if (MapExits.leaveAtEdge()) {
+        if (Coop.active ? Coop.leaveAtEdge() : MapExits.leaveAtEdge()) {
             return;
         }
 
