@@ -37,7 +37,7 @@ public final class ClassmateAI {
         int direction = -Classmates.facing[i];
         boolean killed = false;
         if (Monsters.state[monster] == Monsters.STATE_ACTIVE || Monsters.state[monster] == Monsters.STATE_RESTING || Monsters.state[monster] == Monsters.STATE_ATTACKING) {
-            Monsters.hp[monster] -= Combat.enemyDamage(damage);
+            Monsters.hp[monster] -= damage;
             if (Monsters.hp[monster] <= 0) {
                 Monsters.hp[monster] = 0;
                 Monsters.timer[monster] = -5;

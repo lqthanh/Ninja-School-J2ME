@@ -323,6 +323,9 @@ public final class GameCanvas extends Canvas implements Runnable {
         TileRenderer.updateVisibleRange();
         Crates.update();
         Motorbikes.update();
+        if (Coop.active) {
+            Coop.animateTeammateBikes();
+        }
 
         FloatingText.update();
         WaterSplash.update(GameState.tick);

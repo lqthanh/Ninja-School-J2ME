@@ -3,6 +3,7 @@ package core.monster;
 import core.app.GameState;
 import core.combat.Combat;
 import core.coop.Coop;
+import core.coop.EnemyHp;
 import core.coop.PlayerSlots;
 import core.map.GameMap;
 import core.player.Player;
@@ -123,6 +124,9 @@ public final class NinjaAI {
                         Ninjas.timer[i] = 0;
                         Ninjas.state[i] = Ninjas.STATE_IDLE;
                         Ninjas.hp[i] = NinjaStats.maxHp[Ninjas.type[i]];
+                        if (Coop.active) {
+                            EnemyHp.onNinjaRespawn(i);
+                        }
                     }
                     break;
                 case Ninjas.STATE_HURT:

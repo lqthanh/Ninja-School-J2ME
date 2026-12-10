@@ -183,13 +183,7 @@ public final class Motorbikes {
     public static void update() {
         for (int i = 0; i < count; ++i) {
             if (i == Player.motorbike) {
-                if (Player.actionTimer > 1) {
-                    frame[i] = 2;
-                } else if (GameState.tick % 8 > 3) {
-                    frame[i] = 1;
-                } else {
-                    frame[i] = 0;
-                }
+                animateRidden(i);
             }
 
             if (falling[i] == 1) {
@@ -204,6 +198,17 @@ public final class Motorbikes {
                     y[i] = GameMap.alignToTileY(y[i]);
                 }
             }
+        }
+    }
+
+    /** Khung hình của xe {@code i} đang chở nhân vật đang được nạp. */
+    public static void animateRidden(int i) {
+        if (Player.actionTimer > 1) {
+            frame[i] = 2;
+        } else if (GameState.tick % 8 > 3) {
+            frame[i] = 1;
+        } else {
+            frame[i] = 0;
         }
     }
 }

@@ -5,6 +5,7 @@ import core.app.GameState;
 import core.app.Settings;
 import core.coop.Coop;
 import core.coop.CoopView;
+import core.coop.EnemyHp;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -297,7 +298,7 @@ public final class WorldRenderer {
                 if (Ninjas.healthBarTimer[i] != 0) {
                     g.setColor(13073);
                     g.drawRect(Ninjas.x[i] - 13, Ninjas.y[i] - 40, 26, 4);
-                    int barWidth = Ninjas.hp[i] * 24 / NinjaStats.maxHp[Ninjas.type[i]];
+                    int barWidth = Ninjas.hp[i] * 24 / (Coop.active ? EnemyHp.ninjaMaxHp(Ninjas.type[i]) : NinjaStats.maxHp[Ninjas.type[i]]);
                     g.setColor(15597568);
                     g.fillRect(Ninjas.x[i] - 12, Ninjas.y[i] - 39, barWidth, 3);
                     g.setColor(4456482);

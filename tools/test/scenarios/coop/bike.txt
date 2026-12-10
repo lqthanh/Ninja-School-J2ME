@@ -1,6 +1,6 @@
-# Co-op step 1f, motorbikes: every rider has a bike of their own; riders keep riding on a map change;
-# a parked bike ridden by somebody cannot be taken by another player; the map autosave has only the
-# bikes of the map (as when playing alone); loading a save made while riding gives everybody a bike.
+# Co-op step 1f/1h, motorbikes: every rider has a bike of their own, animated (1h); riders keep riding on
+# a map change; a parked bike ridden by somebody cannot be taken by another player; the map autosave has
+# only the bikes of the map (as when playing alone); loading a save made while riding gives everybody a bike.
 waitfor GameState.current==GameState.SETUP_PROMPT 2000
 rmsput ninjasave saves/final_bike.sav
 rmsput saved saves/one.bin
@@ -15,6 +15,9 @@ check Player.motorbike!=-1 the local player rides
 call Coop.start 4
 check Motorbikes.count==4 3 more bikes for the teammates
 check PlayerSlots.motorbike[1]==1&&PlayerSlots.motorbike[2]==2&&PlayerSlots.motorbike[3]==3 one bike each
+waitfor Motorbikes.frame[3]==1 20
+waitfor Motorbikes.frame[3]==0 20
+check Motorbikes.frame[3]==0 the bike of a teammate is animated
 wait 20
 shot four_bikes
 # map change to the village (map 2, one parked bike at tile 18, 12), with the map autosave

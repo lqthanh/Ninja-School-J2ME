@@ -63,6 +63,7 @@ public final class Coop {
     /** Bắt đầu chơi {@code playerCount} người; mọi nhân vật bắt đầu là bản sao của nhân vật hiện tại. */
     public static void start(int playerCount) {
         PlayerSlots.create(playerCount);
+        EnemyHp.rescale(1, playerCount);
         active = true;
         initiator = LOCAL;
         mapBikes = Motorbikes.count;
@@ -71,6 +72,7 @@ public final class Coop {
 
     /** Quay về chơi đơn, giữ nhân vật {@link #LOCAL}. */
     public static void stop() {
+        EnemyHp.rescale(PlayerSlots.count, 1);
         PlayerSlots.clear();
         active = false;
         bots = false;
@@ -257,6 +259,7 @@ public final class Coop {
     public static void onMapChange() {
         initiator = PlayerSlots.current;
         mapBikes = -1;
+        EnemyHp.rescale(PlayerSlots.count, 1);
         PlayerSlots.storeCurrent();
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             if (slot == initiator) {
@@ -299,13 +302,29 @@ public final class Coop {
         PlayerSlots.select(LOCAL);
         mapBikes = Motorbikes.count;
         giveOwnBikes(initiator);
+        EnemyHp.rescale(1, PlayerSlots.count);
     }
 
     /** Trước "Lưu và thoát": bỏ xe đã thêm cho đồng đội, để save có đúng các xe của map như chơi đơn. */
     public static void beforeSaveAndExit() {
+        EnemyHp.rescale(PlayerSlots.count, 1);
         if (mapBikes >= 0) {
             Motorbikes.truncate(mapBikes);
         }
+    }
+
+    /** Sau {@link Motorbikes#update()} (chỉ đổi khung hình xe của máy): đổi khung hình xe đồng đội đang cưỡi. */
+    public static void animateTeammateBikes() {
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if (slot != LOCAL) {
+                PlayerSlots.select(slot);
+                if (Player.motorbike != -1) {
+                    Motorbikes.animateRidden(Player.motorbike);
+                }
+            }
+        }
+
+        PlayerSlots.select(LOCAL);
     }
 
     /** Mọi người đang cưỡi xe, trừ {@code owner} (đã có xe của map), được thêm một xe riêng. */
@@ -359,16 +378,6 @@ public final class Coop {
         }
 
         return from;
-    }
-
-    /**
-     * Sát thương thực lên kẻ địch: chia cho số người chơi (kể cả người đang chờ hồi sinh), làm tròn
-     * lên, nên kẻ địch cần số đòn gấp số người chơi, như có HP nhân với số người chơi. HP lưu trong
-     * save vẫn là HP gốc; số người thay đổi thì tỉ lệ HP còn lại giữ nguyên.
-     */
-    public static int scaleEnemyDamage(int amount) {
-        int players = PlayerSlots.count;
-        return amount <= 0 ? amount : (amount + players - 1) / players;
     }
 
     /** Thay {@link GirlAI#update()}: cô gái đi theo người còn sống gần nhất. */
