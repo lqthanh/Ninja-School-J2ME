@@ -1,5 +1,7 @@
 package core.player;
 
+import core.coop.Snapshot;
+
 /**
  * Chỉ số của nhân vật chính: cấp độ, kinh nghiệm, HP, MP, sức đánh.
  *
@@ -182,4 +184,16 @@ public final class PlayerStats {
 
     // #endregion
     // =====================================================================================
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        level = s.i(level);
+        exp = s.i(exp);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
+        mp = s.i(mp);
+        maxMp = s.i(maxMp);
+        attack = s.i(attack);
+        dartDamage = s.i(dartDamage);
+    }
 }

@@ -1,5 +1,7 @@
 package core.app;
 
+import core.coop.Snapshot;
+
 /**
  * Các màn hình / trạng thái chính của game ({@link #current}).
  * Mỗi frame, GameCanvas.run() cập nhật và GameCanvas.paint() vẽ theo trạng thái hiện tại.
@@ -37,5 +39,10 @@ public final class GameState {
     public static int tick;
 
     private GameState() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        tick = s.i(tick);
     }
 }

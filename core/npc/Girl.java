@@ -1,6 +1,7 @@
 package core.npc;
 
 import assets.Character;
+import core.coop.Snapshot;
 import core.player.Player;
 import core.player.PlayerAction;
 import javax.microedition.lcdui.Image;
@@ -104,5 +105,38 @@ public final class Girl {
                 action = PlayerAction.FALL;
             }
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        following = s.b(following);
+        mapId = s.i(mapId);
+        unusedSaveSlot = s.i(unusedSaveSlot);
+        x = s.i(x);
+        y = s.i(y);
+        vx = s.i(vx);
+        vy = s.i(vy);
+        action = s.i(action);
+        pose = s.i(pose);
+        facing = s.i(facing);
+        actionTimer = s.i(actionTimer);
+        actionTimer2 = s.i(actionTimer2);
+        airTimer = s.i(airTimer);
+        runTimer = s.i(runTimer);
+        slashEffect = s.i(slashEffect);
+        weapon = s.i(weapon);
+        width = s.i(width);
+        height = s.i(height);
+        halfWidth = s.i(halfWidth);
+        halfHeight = s.i(halfHeight);
+        quarterWidth = s.i(quarterWidth);
+        quarterHeight = s.i(quarterHeight);
+        unused1 = s.i(unused1);
+        unused2 = s.i(unused2);
+        unused3 = s.i(unused3);
+        unused4 = s.i(unused4);
+        unused5 = s.i(unused5);
+        unused6 = s.i(unused6);
+        unused7 = s.i(unused7);
     }
 }

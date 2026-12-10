@@ -5,6 +5,7 @@ import core.app.GameState;
 import core.app.Settings;
 import core.coop.Coop;
 import core.coop.LogicView;
+import core.coop.Snapshot;
 import core.render.Camera;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -178,5 +179,20 @@ public final class Dialogue {
         visible = true;
         shownChars = 0;
         shownLines = 0;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        visible = s.b(visible);
+        pages = s.strs2(pages);
+        pageCount = s.i(pageCount);
+        page = s.i(page);
+        shownLines = s.i(shownLines);
+        shownChars = s.i(shownChars);
+        finishAction = s.i(finishAction);
+        speakerX = s.i(speakerX);
+        speakerY = s.i(speakerY);
+        boxWidth = s.i(boxWidth);
+        boxLines = s.i(boxLines);
     }
 }

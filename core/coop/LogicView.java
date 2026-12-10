@@ -247,4 +247,20 @@ public final class LogicView {
     private static int clampY(int value) {
         return value < 0 ? 0 : value > maxY ? maxY : value;
     }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        x = s.ints(x);
+        y = s.ints(y);
+        subX = s.ints(subX);
+        subY = s.ints(subY);
+        cutX = s.i(cutX);
+        cutY = s.i(cutY);
+        cutTargetX = s.i(cutTargetX);
+        cutTargetY = s.i(cutTargetY);
+        cutSubX = s.i(cutSubX);
+        cutSubY = s.i(cutSubY);
+        maxX = s.i(maxX);
+        maxY = s.i(maxY);
+    }
 }

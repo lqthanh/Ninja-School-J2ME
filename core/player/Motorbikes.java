@@ -2,6 +2,7 @@ package core.player;
 
 import assets.Effect;
 import core.app.GameState;
+import core.coop.Snapshot;
 import core.map.GameMap;
 import core.map.MapId;
 import core.map.TileFlags;
@@ -210,5 +211,16 @@ public final class Motorbikes {
         } else {
             frame[i] = 0;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        facing = s.ints(facing);
+        frame = s.ints(frame);
+        falling = s.ints(falling);
+        vy = s.ints(vy);
     }
 }

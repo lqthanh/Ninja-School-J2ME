@@ -1,5 +1,7 @@
 package core.quest;
 
+import core.coop.Snapshot;
+
 /** Nhiệm vụ đang nhận và tiến độ (được lưu trong save). */
 public final class QuestState {
     /** Id nhiệm vụ đang nhận ({@link Quest}), {@link Quest#NONE} nếu không có. */
@@ -19,5 +21,14 @@ public final class QuestState {
     public static final int DROP_MONSTER_BASE = 100;
 
     private QuestState() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        current = s.i(current);
+        progress = s.i(progress);
+        dropMonster = s.i(dropMonster);
+        dropChance = s.i(dropChance);
+        itemFound = s.b(itemFound);
     }
 }

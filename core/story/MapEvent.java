@@ -3,6 +3,7 @@ package core.story;
 import core.app.App;
 import core.coop.Coop;
 import core.coop.LogicView;
+import core.coop.Snapshot;
 import core.monster.BoarBoss;
 import core.monster.FinalBoss;
 import core.monster.RiverMonster;
@@ -127,5 +128,12 @@ public final class MapEvent {
             Display.getDisplay(App.midlet).setCurrent(App.canvas);
             current = 0;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        current = s.i(current);
+        active = s.b(active);
+        step = s.i(step);
     }
 }

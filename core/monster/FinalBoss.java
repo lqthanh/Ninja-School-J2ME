@@ -2,6 +2,7 @@ package core.monster;
 
 import assets.Character;
 import assets.Mob;
+import core.coop.Snapshot;
 import core.map.MapId;
 import core.quest.Story;
 import javax.microedition.lcdui.Image;
@@ -113,5 +114,36 @@ public final class FinalBoss {
             walkPoseX = new int[][]{{-3, 3, 0, -3, 3, 0}, new int[6], {3, -3, 0, 3, -3, 0}};
             walkPoseY = new int[][]{{-1, -2, 1, 0, 1, 1}, new int[6], {1, 0, 1, -2, -1, 1}};
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        active = s.b(active);
+        damage = s.i(damage);
+        width = s.i(width);
+        height = s.i(height);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
+        healthBarTimer = s.i(healthBarTimer);
+        x = s.i(x);
+        y = s.i(y);
+        state = s.i(state);
+        direction = s.i(direction);
+        minX = s.i(minX);
+        maxX = s.i(maxX);
+        timer = s.i(timer);
+        targetX = s.i(targetX);
+        idlePoseX = s.ints2(idlePoseX);
+        idlePoseY = s.ints2(idlePoseY);
+        attackPoseX = s.ints2(attackPoseX);
+        attackPoseY = s.ints2(attackPoseY);
+        walkPoseX = s.ints2(walkPoseX);
+        walkPoseY = s.ints2(walkPoseY);
+        partX = s.ints(partX);
+        partY = s.ints(partY);
+        partBaseX = s.ints(partBaseX);
+        partBaseY = s.ints(partBaseY);
+        poseX = s.ints(poseX);
+        poseY = s.ints(poseY);
     }
 }

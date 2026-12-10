@@ -1,6 +1,7 @@
 package core.map;
 
 import assets.FontGraph;
+import core.coop.Snapshot;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 
@@ -100,5 +101,14 @@ public final class Signs {
         x = new int[count];
         y = new int[count];
         width = new int[count];
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        texts = s.strs(texts);
+        x = s.ints(x);
+        y = s.ints(y);
+        width = s.ints(width);
     }
 }

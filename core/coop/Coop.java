@@ -524,8 +524,12 @@ public final class Coop {
             Player.crate = -1;
             if (Player.action == PlayerAction.DEAD) {
                 respawnLoaded(false);
-            } else if (Player.motorbike == -1) {
-                Player.action = PlayerAction.FALL;
+            } else {
+                // Rơi xuống chỗ mới (đang cưỡi thì rơi cùng xe). Giữ "xe bay lên" với vy = 0 thì không
+                // bao giờ hết bay (chỉ hết khi vy tăng tới 0): rơi mãi khỏi map.
+                Player.action = Player.motorbike == -1 ? PlayerAction.FALL : PlayerAction.MOTORBIKE_FALL;
+                Player.actionTimer = 0;
+                Player.actionTimer2 = 0;
             }
         }
 
@@ -556,6 +560,20 @@ public final class Coop {
         mapBikes = Motorbikes.count;
         giveOwnBikes(initiator);
         EnemyHp.rescale(1, PlayerSlots.players);
+    }
+
+    /**
+     * Vừa khôi phục snapshot (nạp map xong, trạng thái mô phỏng đã là của lúc chụp): giao diện của máy
+     * đóng, camera vẽ tới ngay nhân vật của máy (đang chờ hồi sinh thì theo một đồng đội còn sống).
+     */
+    static void onSnapshotRestored() {
+        CoopUi.reset();
+        if (PlayerSlots.waiting[me]) {
+            spectated = nextAlive(me, 1);
+        }
+
+        snapCamera();
+        Hud.dirty = true;
     }
 
     /** Trước "Lưu và thoát": bỏ xe đã thêm cho đồng đội, để save có đúng các xe của map như chơi đơn. */
@@ -761,5 +779,16 @@ public final class Coop {
         }
 
         PlayerSlots.select(anchor);
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        anchor = s.i(anchor);
+        mapSeed = s.i(mapSeed);
+        bots = s.b(bots);
+        initiator = s.i(initiator);
+        npcTalk = s.b(npcTalk);
+        talker = s.i(talker);
+        mapBikes = s.i(mapBikes);
     }
 }

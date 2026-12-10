@@ -1,5 +1,6 @@
 package core.save;
 
+import core.coop.Snapshot;
 import javax.microedition.rms.RecordStore;
 
 public final class Save {
@@ -61,5 +62,10 @@ public final class Save {
         }
 
         return data[0] == 1;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        backgroundIndex = s.i(backgroundIndex);
     }
 }

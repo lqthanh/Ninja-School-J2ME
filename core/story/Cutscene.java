@@ -4,6 +4,7 @@ import assets.FontGraph;
 import core.app.MapLoader;
 import core.coop.Coop;
 import core.coop.LogicView;
+import core.coop.Snapshot;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -528,7 +529,17 @@ public final class Cutscene {
         HeroSprites.bodies = null;
         HeroSprites.heads = null;
         HeroSprites.transformHeads = null;
+        HeroSprites.transformHeadShown = false;
         HeroSprites.slashEffects = null;
         System.gc();
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        playing = s.b(playing);
+        current = s.i(current);
+        step = s.i(step);
+        waitTimer = s.i(waitTimer);
+        dialogueOpen = s.b(dialogueOpen);
     }
 }

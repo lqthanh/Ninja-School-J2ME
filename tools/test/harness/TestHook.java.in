@@ -29,6 +29,9 @@ import java.util.*;
  *                               (no core.render / core.ui / core.fx class except the dialogue, no
  *                               field of this machine only), the same on every co-op machine
  *                               whatever its screen, slot and open menus
+ *   mark NAME                   remember every simulation field (as "trace sim" sees them)
+ *   same NAME [label]           log PASS if every simulation field equals mark NAME, else FAIL
+ *                               with the fields that differ
  *   include FILE                (read time) splice another script, path relative to this one
  *   log TEXT / exit
  * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && .
@@ -70,6 +73,8 @@ public final class TestHook {
             "TileRenderer.parallaxScaled",
             // alias of Input.held / Input.pressed when playing alone (added with co-op)
             "Input.deviceHeld", "Input.devicePressed",
+            // which images are in HeroSprites.heads (added with co-op snapshots; images of this machine)
+            "HeroSprites.transformHeadShown",
             // unused, removed in clean-code step 1
             "GameCanvas.unusedFontLineHeight"));
 
@@ -255,6 +260,26 @@ public final class TestHook {
                     trace.close();
                     trace = null;
                 }
+            } else if (op.equals("mark")) {
+                marks.put(c[1], simFields());
+            } else if (op.equals("same")) {
+                Map<String, String> was = marks.get(c[1]);
+                Map<String, String> now = simFields();
+                List<String> diff = new ArrayList<String>();
+                for (String k : now.keySet()) {
+                    if (!now.get(k).equals(was.get(k))) {
+                        String a = String.valueOf(was.get(k));
+                        String b = now.get(k);
+                        diff.add(k + ": " + (a.length() > 80 ? a.substring(0, 80) + "..." : a) + " / "
+                                + (b.length() > 80 ? b.substring(0, 80) + "..." : b));
+                    }
+                }
+                String label = "same as " + c[1] + (c.length > 2 ? " " + join(c, 2) : "");
+                if (diff.isEmpty()) {
+                    log("PASS " + label + " (" + now.size() + " fields)");
+                } else {
+                    fail(label + ": " + diff.size() + " fields differ " + diff);
+                }
             } else if (op.equals("log")) {
                 log("# " + join(c, 1));
             } else if (op.equals("exit")) {
@@ -418,6 +443,25 @@ public final class TestHook {
                 return a.getName().compareTo(b.getName());
             }
         });
+        return r;
+    }
+
+    private static Map<String, Map<String, String>> marks = new HashMap<String, Map<String, String>>();
+
+    /** Every simulation field ("trace sim") -> its value as text. */
+    private static Map<String, String> simFields() throws Exception {
+        Map<String, String> r = new TreeMap<String, String>();
+        for (Class k : classes) {
+            if (NO_TRACE.contains(k.getSimpleName()) || !isSim(k)) {
+                continue;
+            }
+            for (Field f : fields(k)) {
+                String key = k.getSimpleName() + "." + f.getName();
+                if (!NOT_SIM_FIELDS.contains(key)) {
+                    r.put(key, str(f.get(null)));
+                }
+            }
+        }
         return r;
     }
 

@@ -77,6 +77,11 @@ public final class CoopFeed {
             }
 
             bundle = link.receive();
+            while (bundle != null && bundleFrame(bundle) < frame) {
+                // Bundle của frame đã có trong snapshot vừa khôi phục: bỏ.
+                bundle = link.receive();
+            }
+
             if (bundle != null) {
                 sent = false;
             }
@@ -133,6 +138,11 @@ public final class CoopFeed {
 
         PlayerSlots.select(Coop.anchor);
         return mapChanged;
+    }
+
+    /** Số thứ tự frame ghi ở đầu bundle. */
+    private static int bundleFrame(byte[] data) {
+        return (data[0] & 0xFF) << 24 | (data[1] & 0xFF) << 16 | (data[2] & 0xFF) << 8 | data[3] & 0xFF;
     }
 
     private static void applyEvent(int type, int slot, int value) {
@@ -193,5 +203,10 @@ public final class CoopFeed {
         }
 
         return bits;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        frame = s.i(frame);
     }
 }

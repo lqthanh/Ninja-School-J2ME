@@ -127,7 +127,7 @@ public class Midlet extends MIDlet implements Runnable {
                 Save.pendingSave = false;
             }
 
-            if (Coop.active) {
+            if (Coop.active && !Snapshot.applyPending()) {
                 Coop.onMapLoaded();
             }
 

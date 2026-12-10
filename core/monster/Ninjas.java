@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.coop.Snapshot;
 import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
@@ -245,5 +246,33 @@ public final class Ninjas {
         minX[i] = minTileX * 24 + 12;
         maxX[i] = maxTileX * 24 + 12;
         hp[i] = NinjaStats.maxHp[type[i]];
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        type = s.ints(type);
+        state = s.ints(state);
+        timer = s.ints(timer);
+        hp = s.ints(hp);
+        healthBarTimer = s.ints(healthBarTimer);
+        spawnX = s.ints(spawnX);
+        spawnY = s.ints(spawnY);
+        x = s.ints(x);
+        y = s.ints(y);
+        bodyX = s.ints(bodyX);
+        bodyY = s.ints(bodyY);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        bodyVx = s.ints(bodyVx);
+        bodyVy = s.ints(bodyVy);
+        bob = s.ints(bob);
+        targetX = s.ints(targetX);
+        direction = s.ints(direction);
+        legsFrame = s.ints(legsFrame);
+        bodyFrame = s.ints(bodyFrame);
+        minX = s.ints(minX);
+        maxX = s.ints(maxX);
+        typesUsed = s.bools(typesUsed);
     }
 }

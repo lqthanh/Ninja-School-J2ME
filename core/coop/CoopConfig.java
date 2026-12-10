@@ -56,4 +56,11 @@ public final class CoopConfig {
             dialogueTicks = ticks;
         }
     }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        reviveTicks = s.i(reviveTicks);
+        voteTicks = s.i(voteTicks);
+        dialogueTicks = s.i(dialogueTicks);
+    }
 }

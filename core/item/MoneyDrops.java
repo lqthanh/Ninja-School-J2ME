@@ -2,6 +2,7 @@ package core.item;
 
 import assets.FontGraph;
 import assets.Item;
+import core.coop.Snapshot;
 import core.fx.FloatingText;
 import core.map.GameMap;
 import core.map.TileFlags;
@@ -182,5 +183,18 @@ public final class MoneyDrops {
 
     private static int abs(int v) {
         return v > 0 ? v : -v;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        age = s.ints(age);
+        frame = s.ints(frame);
+        value = s.ints(value);
+        type = s.ints(type);
     }
 }

@@ -4,6 +4,7 @@ import core.app.GameState;
 import core.app.MapLoader;
 import core.coop.Coop;
 import core.coop.PlayerSlots;
+import core.coop.Snapshot;
 import core.player.Player;
 import core.player.PlayerAction;
 import core.quest.Skills;
@@ -101,5 +102,22 @@ public final class MapExits {
         }
 
         return false;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        leftMap = s.i(leftMap);
+        leftSpawnX = s.i(leftSpawnX);
+        leftSpawnY = s.i(leftSpawnY);
+        rightMap = s.i(rightMap);
+        rightSpawnX = s.i(rightSpawnX);
+        rightSpawnY = s.i(rightSpawnY);
+        rightLowerMap = s.i(rightLowerMap);
+        rightLowerSpawnX = s.i(rightLowerSpawnX);
+        rightLowerSpawnY = s.i(rightLowerSpawnY);
+        rightLowerMinY = s.i(rightLowerMinY);
+        bottomMap = s.i(bottomMap);
+        bottomSpawnX = s.i(bottomSpawnX);
+        bottomSpawnY = s.i(bottomSpawnY);
     }
 }

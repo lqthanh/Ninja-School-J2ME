@@ -2,6 +2,7 @@ package core.npc;
 
 import assets.Npc;
 import core.app.GameState;
+import core.coop.Snapshot;
 import core.map.MapId;
 import javax.microedition.lcdui.Image;
 
@@ -39,5 +40,15 @@ public final class Dog {
             vx = -vx;
             x += vx;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        visible = s.b(visible);
+        x = s.i(x);
+        y = s.i(y);
+        vx = s.i(vx);
+        minX = s.i(minX);
+        maxX = s.i(maxX);
     }
 }

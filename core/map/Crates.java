@@ -2,6 +2,7 @@ package core.map;
 
 import assets.Item;
 import core.app.GameState;
+import core.coop.Snapshot;
 import core.fx.WaterSplash;
 import core.player.Player;
 import javax.microedition.lcdui.Image;
@@ -165,5 +166,17 @@ public final class Crates {
                     }
             }
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        state = s.ints(state);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        bobDirection = s.ints(bobDirection);
+        driftVx = s.ints(driftVx);
     }
 }

@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.coop.Snapshot;
 import core.map.GameMap;
 import core.map.MapId;
 import javax.microedition.lcdui.Image;
@@ -87,5 +88,24 @@ public final class BoarBoss {
             direction = -1;
             frame = 0;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        active = s.b(active);
+        damage = s.i(damage);
+        x = s.i(x);
+        y = s.i(y);
+        vx = s.i(vx);
+        state = s.i(state);
+        direction = s.i(direction);
+        frame = s.i(frame);
+        width = s.i(width);
+        height = s.i(height);
+        timer = s.i(timer);
+        targetX = s.i(targetX);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
+        hurtFlash = s.i(hurtFlash);
     }
 }

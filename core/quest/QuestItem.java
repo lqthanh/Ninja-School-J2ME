@@ -1,6 +1,7 @@
 package core.quest;
 
 import assets.Item;
+import core.coop.Snapshot;
 import core.player.Player;
 import core.ui.Notice;
 import core.util.MathUtil;
@@ -62,5 +63,12 @@ public final class QuestItem {
             QuestState.itemFound = true;
             Notice.show("đã lấy được bí kíp");
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        x = s.i(x);
+        y = s.i(y);
+        state = s.i(state);
     }
 }

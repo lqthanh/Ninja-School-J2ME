@@ -1,6 +1,7 @@
 package core.monster;
 
 import assets.Mob;
+import core.coop.Snapshot;
 import core.map.MapId;
 import core.quest.Story;
 import javax.microedition.lcdui.Image;
@@ -77,5 +78,35 @@ public final class RiverMonster {
             maxHp = 8000;
             hp = 8000;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        active = s.b(active);
+        damage = s.i(damage);
+        width = s.i(width);
+        height = s.i(height);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
+        x = s.i(x);
+        y = s.i(y);
+        part1X = s.i(part1X);
+        part1Y = s.i(part1Y);
+        part2X = s.i(part2X);
+        part2Y = s.i(part2Y);
+        part3X = s.i(part3X);
+        part3Y = s.i(part3Y);
+        part1OffsetX = s.i(part1OffsetX);
+        part1OffsetY = s.i(part1OffsetY);
+        part2OffsetX = s.i(part2OffsetX);
+        part2OffsetY = s.i(part2OffsetY);
+        part3OffsetX = s.i(part3OffsetX);
+        part3OffsetY = s.i(part3OffsetY);
+        state = s.i(state);
+        direction = s.i(direction);
+        minX = s.i(minX);
+        maxX = s.i(maxX);
+        timer = s.i(timer);
+        healthBarTimer = s.i(healthBarTimer);
     }
 }

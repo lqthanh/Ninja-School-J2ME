@@ -83,10 +83,10 @@ public final class PlayerSlots {
     public static int[] mp;
 
     /**
-     * Bộ ảnh đầu (thường / biến hình) của nhân vật đã bị đổi chỗ một số lẻ lần so với lúc tạo slot.
-     * Ảnh đầu của HeroSprites luôn theo nhân vật đang được nạp; đổi nhân vật thì đổi lại ảnh cho khớp.
+     * Ảnh đầu của nhân vật đang là ảnh biến hình (biến hình, hoặc đang nhấp nháy). Ảnh đầu của
+     * HeroSprites luôn theo nhân vật đang được nạp; đổi nhân vật thì đổi lại ảnh cho khớp.
      */
-    public static boolean[] headsSwapped;
+    public static boolean[] transformHead;
 
     /**
      * Số frame còn lại tới lúc hồi sinh, đếm từ lúc HP về 0 ({@link CoopConfig#reviveTicks}); 0 nếu còn
@@ -148,13 +148,14 @@ public final class PlayerSlots {
         talkLabel = new String[n];
         hp = new int[n];
         mp = new int[n];
-        headsSwapped = new boolean[n];
+        transformHead = new boolean[n];
         respawnTimer = new int[n];
         waiting = new boolean[n];
         held = new boolean[n][];
         pressed = new boolean[n][];
         for (int slot = 0; slot < n; ++slot) {
             present[slot] = true;
+            transformHead[slot] = HeroSprites.transformHeadShown;
             held[slot] = new boolean[Input.KEY_COUNT];
             pressed[slot] = new boolean[Input.KEY_COUNT];
             store(slot);
@@ -167,7 +168,7 @@ public final class PlayerSlots {
         count = 0;
         players = 0;
         present = null;
-        headsSwapped = null;
+        transformHead = null;
         respawnTimer = null;
         waiting = null;
         held = null;
@@ -184,7 +185,7 @@ public final class PlayerSlots {
 
         store(current);
         load(slot);
-        if (headsSwapped[slot] != headsSwapped[current]) {
+        if (transformHead[slot] != HeroSprites.transformHeadShown) {
             HeroSprites.swapHeadImages();
         }
 
@@ -224,7 +225,7 @@ public final class PlayerSlots {
     static void copyCurrentToAll() {
         for (int slot = 0; slot < count; ++slot) {
             store(slot);
-            headsSwapped[slot] = headsSwapped[current];
+            transformHead[slot] = transformHead[current];
             waiting[slot] = false;
             respawnTimer[slot] = 0;
         }
@@ -260,17 +261,36 @@ public final class PlayerSlots {
     /** Chép nhân vật đang được nạp sang slot {@code slot} (vị trí, chỉ số, ảnh đầu...). */
     static void copyCurrentTo(int slot) {
         store(slot);
-        headsSwapped[slot] = headsSwapped[current];
+        transformHead[slot] = transformHead[current];
+    }
+
+    /**
+     * Vừa đọc snapshot: phím của {@link Input} và nhãn phím mềm phải là của nhân vật đang được nạp,
+     * ảnh đầu của HeroSprites khớp nhân vật đang được nạp (ảnh biến hình được nạp nếu có người cần).
+     */
+    static void onRestored() {
+        Input.held = held[current];
+        Input.pressed = pressed[current];
+        Hud.rightSoftKeyLabel = talkLabel[current];
+        for (int slot = 0; slot < count; ++slot) {
+            if (transformHead[slot] && HeroSprites.heads != null) {
+                HeroSprites.loadTransformHeads();
+            }
+        }
+
+        if (transformHead[current] != HeroSprites.transformHeadShown) {
+            HeroSprites.swapHeadImages();
+        }
     }
 
     /** Nhân vật đang được nạp vừa đổi ảnh đầu (biến hình / hết biến hình / nhấp nháy). */
     public static void onTransformHeadsSwapped() {
-        headsSwapped[current] = !headsSwapped[current];
+        transformHead[current] = !transformHead[current];
     }
 
     /** Bộ ảnh đầu dùng để vẽ nhân vật {@code slot} trong khi nhân vật khác đang được nạp. */
     public static Image[] headImages(int slot) {
-        if (headsSwapped[slot] == headsSwapped[current] || HeroSprites.transformHeads == null) {
+        if (transformHead[slot] == HeroSprites.transformHeadShown || HeroSprites.transformHeads == null) {
             return HeroSprites.heads;
         }
 
@@ -366,5 +386,56 @@ public final class PlayerSlots {
         talkLabel[slot] = Hud.rightSoftKeyLabel;
         hp[slot] = PlayerStats.hp;
         mp[slot] = PlayerStats.mp;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        players = s.i(players);
+        present = s.bools(present);
+        current = s.i(current);
+        x = s.ints(x);
+        y = s.ints(y);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        facing = s.ints(facing);
+        action = s.ints(action);
+        pose = s.ints(pose);
+        actionTimer = s.ints(actionTimer);
+        actionTimer2 = s.ints(actionTimer2);
+        weapon = s.ints(weapon);
+        slashEffect = s.ints(slashEffect);
+        comboStep = s.ints(comboStep);
+        comboCount = s.ints(comboCount);
+        width = s.ints(width);
+        height = s.ints(height);
+        halfWidth = s.ints(halfWidth);
+        halfHeight = s.ints(halfHeight);
+        quarterWidth = s.ints(quarterWidth);
+        quarterHeight = s.ints(quarterHeight);
+        checkpointX = s.ints(checkpointX);
+        checkpointY = s.ints(checkpointY);
+        sprintBonus = s.ints(sprintBonus);
+        moveSpeed = s.ints(moveSpeed);
+        runOnWaterSpeed = s.ints(runOnWaterSpeed);
+        underwaterSpeed = s.ints(underwaterSpeed);
+        motorbikeSpeed = s.ints(motorbikeSpeed);
+        hurtRecovery = s.ints(hurtRecovery);
+        nearNpc = s.ints(nearNpc);
+        nearClassmate = s.ints(nearClassmate);
+        motorbike = s.ints(motorbike);
+        crate = s.ints(crate);
+        comboQueued = s.bools(comboQueued);
+        launchHit = s.bools(launchHit);
+        hidden = s.bools(hidden);
+        transformed = s.bools(transformed);
+        nearGirl = s.bools(nearGirl);
+        talkLabel = s.strs(talkLabel);
+        hp = s.ints(hp);
+        mp = s.ints(mp);
+        respawnTimer = s.ints(respawnTimer);
+        waiting = s.bools(waiting);
+        held = s.bools2(held);
+        pressed = s.bools2(pressed);
+        transformHead = s.bools(transformHead);
     }
 }

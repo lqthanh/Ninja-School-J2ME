@@ -20,8 +20,8 @@ wait 15
 pkey 3 -1 2
 wait 4
 check Player.transformed==true the local player is still transformed
-check PlayerSlots.headsSwapped[1]==true player 1 has its own heads
-check PlayerSlots.headsSwapped[0]==false local heads unchanged
+check PlayerSlots.transformHead[1]==false player 1 has its own (normal) heads
+check PlayerSlots.transformHead[0]==true local heads unchanged (transformed)
 set PlayerSlots.hp[2] 1500
 set PlayerSlots.mp[3] 600
 wait 2
@@ -29,7 +29,7 @@ shot team
 key 55
 waitfor Player.transformed==false 100
 wait 12
-check PlayerSlots.headsSwapped[0]==true local player swapped its heads
+check PlayerSlots.transformHead[0]==false local player swapped its heads
 shot local_untransformed
 pkey 2 -4 15
 wait 20

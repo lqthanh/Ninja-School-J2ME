@@ -2,6 +2,7 @@ package core.net;
 
 import core.coop.Coop;
 import core.coop.CoopFeed;
+import core.coop.Snapshot;
 import core.input.Input;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -11,6 +12,10 @@ import java.io.IOException;
  * Đường truyền không có mạng: tự ghép bundle mỗi frame như server sẽ làm — sự kiện đang chờ, rồi phím
  * và lệnh của từng slot theo thứ tự slot (slot của máy lấy từ tin của máy, slot khác từ phím / lệnh
  * test đưa vào qua các hàm tĩnh, như từ máy khác gửi tới).
+ *
+ * <p>Người vào giữa chừng (test, như server sẽ làm): {@link #capture(int)} chụp snapshot và giữ lại các
+ * bundle tiếp theo; {@link #restore()} khôi phục snapshot rồi chạy lại đúng các bundle đó;
+ * {@link #resume()} chơi tiếp bình thường.
  */
 public final class Loopback implements FeedLink {
     /** Số sự kiện chờ tối đa. */
@@ -31,6 +36,20 @@ public final class Loopback implements FeedLink {
     private final int[] events = new int[MAX_EVENTS * 3];
     private int eventCount;
 
+    /** Không có bundle mới (đã giữ đủ số bundle cần giữ, hoặc đã chạy lại hết): mô phỏng đứng chờ. */
+    public static boolean stalled;
+    /** Snapshot đã chụp. */
+    private static byte[] snapshot;
+    /** Bundle đã giữ lại sau snapshot. */
+    private static byte[][] kept;
+    private static int keptCount;
+    /** Đang giữ lại bundle, tới {@link #keepLimit} bundle. */
+    private static boolean keeping;
+    private static int keepLimit;
+    /** Đang chạy lại các bundle đã giữ, tới bundle thứ {@link #replayed}. */
+    private static boolean replaying;
+    private static int replayed;
+
     /** Đường truyền cho {@code slots} slot; thành đường truyền test đưa phím / sự kiện vào. */
     public Loopback(int slots) {
         this.slots = slots;
@@ -44,6 +63,14 @@ public final class Loopback implements FeedLink {
     /** Thôi dùng đường truyền này. */
     public static void release() {
         instance = null;
+        stalled = false;
+        snapshot = null;
+        kept = null;
+        keptCount = 0;
+        keeping = false;
+        keepLimit = 0;
+        replaying = false;
+        replayed = 0;
     }
 
     public void send(byte[] message) {
@@ -51,6 +78,24 @@ public final class Loopback implements FeedLink {
     }
 
     public byte[] receive() {
+        if (replaying || keeping && keptCount >= keepLimit) {
+            if (replaying && replayed < keptCount) {
+                return kept[replayed++];
+            }
+
+            stalled = true;
+            return null;
+        }
+
+        byte[] bundle = build();
+        if (keeping) {
+            kept[keptCount++] = bundle;
+        }
+
+        return bundle;
+    }
+
+    private byte[] build() {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
         try {
@@ -120,6 +165,44 @@ public final class Loopback implements FeedLink {
             cmds[i + 1] = a;
             cmds[i + 2] = b;
             cmds[i + 3] = c;
+        }
+    }
+
+    /**
+     * Chụp snapshot ngay bây giờ (giữa hai frame) và giữ lại {@code frames} bundle tiếp theo; giữ đủ thì
+     * mô phỏng đứng chờ ({@link #stalled}).
+     */
+    public static void capture(int frames) {
+        snapshot = Snapshot.capture();
+        kept = new byte[frames][];
+        keptCount = 0;
+        keeping = true;
+        keepLimit = frames;
+        replaying = false;
+        stalled = frames == 0;
+    }
+
+    /** Khôi phục snapshot đã chụp (nạp lại map của nó), rồi chạy lại các bundle đã giữ; hết thì đứng chờ. */
+    public static void restore() {
+        replaying = true;
+        replayed = 0;
+        stalled = false;
+        if (!Snapshot.restore(snapshot)) {
+            replaying = false;
+            stalled = true;
+        }
+    }
+
+    /**
+     * Thôi giữ / chạy lại bundle: chơi tiếp bình thường (snapshot và các bundle đã giữ còn đó, để
+     * {@link #restore()} được nữa).
+     */
+    public static void resume() {
+        replaying = false;
+        keeping = false;
+        stalled = false;
+        if (instance != null) {
+            instance.frame = CoopFeed.frame;
         }
     }
 

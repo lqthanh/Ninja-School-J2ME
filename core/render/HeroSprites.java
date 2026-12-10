@@ -24,6 +24,8 @@ public final class HeroSprites {
     public static Image[] heads;
     public static Image[] transformHeads;
     public static Image[] legs;
+    /** Ảnh trong {@link #heads} đang là ảnh đầu biến hình (đã đổi chỗ một số lẻ lần). */
+    public static boolean transformHeadShown;
 
     /** Ảnh vệt chém theo cấp kiếm. */
     public static Image[] slashEffects;
@@ -60,6 +62,12 @@ public final class HeroSprites {
 
     /** Đổi chỗ 2 bộ ảnh đầu (thường / biến hình). */
     public static void swapHeadImages() {
+        if (heads == null || transformHeads == null) {
+            // Chưa nạp ảnh (máy vừa vào phiên chơi, chưa nạp map): ảnh được khớp lại sau khi nạp.
+            return;
+        }
+
+        transformHeadShown = !transformHeadShown;
         for (int i = 0; i < TRANSFORM_HEAD_SLOTS; ++i) {
             Image swap = heads[i];
             heads[i] = transformHeads[i];
