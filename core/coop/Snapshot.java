@@ -64,7 +64,7 @@ import java.io.IOException;
  */
 public final class Snapshot {
     /** Phiên bản định dạng; khác thì không khôi phục. */
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     /** Số int trong phần đầu. */
     private static final int HEADER_INTS = 6;
     /** Độ dài tối đa của một đoạn lặp trong mảng int. */
@@ -209,6 +209,8 @@ public final class Snapshot {
         GameState.snapshot(this);
         Coop.snapshot(this);
         CoopConfig.snapshot(this);
+        CoopVote.snapshot(this);
+        CoopDialogue.snapshot(this);
         CoopFeed.snapshot(this);
         PlayerSlots.snapshot(this);
         LogicView.snapshot(this);

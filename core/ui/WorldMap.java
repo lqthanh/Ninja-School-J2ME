@@ -107,6 +107,12 @@ public final class WorldMap {
         }
     }
 
+    /** Tên vùng chứa map {@code mapId}; null nếu không có. */
+    public static String areaName(int mapId) {
+        int area = areaOfMap(mapId);
+        return area >= 0 && area < names.length ? names[area] : null;
+    }
+
     public static void open(int mapId) {
         scrollMaxX = IMAGE_SIZE - Viewport.viewWidth;
         scrollMaxY = IMAGE_SIZE - Viewport.viewHeight;

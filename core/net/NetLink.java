@@ -16,8 +16,11 @@ import javax.microedition.io.StreamConnection;
  * {@link #receive()} trả về bundle tiếp theo, các gói điều khiển trước nó được {@link NetSession} xử lý.
  */
 public final class NetLink implements FeedLink {
-    /** Phiên bản giao thức (server từ chối máy khác phiên bản). */
-    public static final int VERSION = 1;
+    /**
+     * Phiên bản giao thức (server từ chối máy khác phiên bản). Tăng khi định dạng snapshot / bundle đổi
+     * (2: snapshot có trạng thái bỏ phiếu và lời thoại).
+     */
+    public static final int VERSION = 2;
 
     // Máy → server
     public static final int C_HELLO = 1;

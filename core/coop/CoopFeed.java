@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * Dòng frame của phiên chơi nhiều người (lockstep): mọi thứ đi vào mô phỏng — phím, lệnh, người vào /
- * rời, thông số thời gian, kết quả bỏ phiếu — chỉ đến từ bundle của từng frame, giống hệt nhau trên mọi
+ * rời, thông số thời gian, lệnh (kể cả phiếu bầu) — chỉ đến từ bundle của từng frame, giống hệt nhau trên mọi
  * máy, nên mọi máy chạy ra cùng một trạng thái. Kể cả phím của chính máy này cũng đi vòng qua bundle.
  *
  * <p>Định dạng (DataOutputStream, byte cao trước), dùng chung với server:
@@ -33,8 +33,6 @@ public final class CoopFeed {
     public static final int EVENT_LEAVE = 2;
     /** Thông số thời gian: slot là khóa (CoopConfig.REVIVE / VOTE / DIALOGUE), value là số giây. */
     public static final int EVENT_CONFIG = 3;
-    /** Kết quả bỏ phiếu (bước 2g): slot là mã cuộc bỏ phiếu, value là kết quả. */
-    public static final int EVENT_VOTE = 4;
 
     /** Số bundle đã chạy (frame mô phỏng tiếp theo). */
     public static int frame;
@@ -162,7 +160,6 @@ public final class CoopFeed {
                 CoopConfig.set(slot, value);
                 break;
             default:
-                // EVENT_VOTE: bước 2g.
                 break;
         }
     }

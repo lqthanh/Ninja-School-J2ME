@@ -21,6 +21,10 @@ wait 40
 check PlayerSlots.waiting[3]==true player 3 waits to respawn
 # player 2 walks out of the left edge of map 1 (exit to map 5)
 set PlayerSlots.x[2] -1
+# (step 2g: a vote; players 1 and 3 (dead) vote yes)
+wait 2
+call Loopback.command 1 5 1 1 0
+call Loopback.command 3 5 1 1 0
 waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 2000
 check Coop.initiator==2 player 2 started the map change
 check PlayerSlots.current==0&&Player.x==PlayerSlots.x[0] the local player is loaded again

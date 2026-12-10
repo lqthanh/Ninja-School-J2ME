@@ -200,7 +200,7 @@ public final class NetPeer {
             o = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             DataOutputStream d = new DataOutputStream(b);
-            d.writeInt(1);
+            d.writeInt(2); // core.net.NetLink.VERSION
             d.writeUTF(name);
             d.writeInt(0);
             send(1, b.toByteArray());

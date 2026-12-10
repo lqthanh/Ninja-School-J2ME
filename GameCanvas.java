@@ -352,7 +352,9 @@ public final class GameCanvas extends Canvas implements Runnable {
         }
 
         if (Dialogue.visible && !(Coop.active && Coop.npcTalk)) {
-            if (Input.pressed[Input.KEY_FIRE]) {
+            // Chơi nhiều người: sang trang khi mọi người đã nhấn phím bắn hoặc hết giờ (lời thoại của
+            // cutscene đã được Cutscene.update xử lý).
+            if (Coop.active ? !Cutscene.dialogueOpen() && CoopDialogue.step() : Input.pressed[Input.KEY_FIRE]) {
                 Input.clearPressed();
                 Dialogue.advance();
                 if (Dialogue.isFinished()) {

@@ -86,6 +86,14 @@ check CoopUi.screen==GameState.WORLD_MAP world map open
 shot worldmap
 set Inventory.money 1000
 call Loopback.command 2 4 2 0 0
+# (step 2g: a vote; the vote bar is on top of the world map, the left soft key votes yes)
+wait 3
+check CoopVote.kind==2&&CoopUi.screen==GameState.WORLD_MAP&&Inventory.money==1000 travel vote open, the world map stays open, nothing paid
+shot travelvote
+key -6
+wait 3
+check CoopVote.yes==5&&CoopUi.screen==GameState.WORLD_MAP the local player voted yes, the map did not take the key
+call Loopback.command 1 5 1 1 0
 waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
 check CoopUi.screen==0&&Inventory.money<1000 the world map closed, the fare is paid with the shared money
 check PlayerSlots.x[0]==PlayerSlots.x[2]&&PlayerSlots.x[1]==PlayerSlots.x[2] everyone arrives with the traveller

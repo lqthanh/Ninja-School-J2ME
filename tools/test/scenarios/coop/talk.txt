@@ -100,6 +100,9 @@ wait 3
 check Inventory.swordLevel==1&&Inventory.money<100000&&CoopUi.screen==GameState.SHOP the shared sword is bought, the notice is only for the buyer
 # a map change closes the shop
 call Loopback.command 2 4 1 0 0
+# (step 2g: a vote; player 1 votes yes, 2 of 3)
+wait 2
+call Loopback.command 1 5 1 1 0
 waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
 check CoopUi.screen==0 the shop closed
 call Coop.stop

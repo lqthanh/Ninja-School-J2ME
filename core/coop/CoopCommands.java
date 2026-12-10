@@ -9,7 +9,7 @@ import core.ui.ShopScreen;
 
 /**
  * Lệnh của người chơi đi qua mô phỏng (dùng bình thuốc trong túi đồ, mua hàng, lưu, chuyển vùng trên
- * bản đồ): giao diện của máy gửi lệnh ({@link core.net.LocalInput#command}), lệnh tới mọi máy trong
+ * bản đồ, bỏ phiếu): giao diện của máy gửi lệnh ({@link core.net.LocalInput#command}), lệnh tới mọi máy trong
  * bundle của frame ({@link CoopFeed}) và được chạy ở đầu frame mô phỏng với nhân vật của người gửi
  * được nạp, nên mọi máy đổi tiền / đồ dùng chung giống nhau và cùng lúc.
  *
@@ -25,6 +25,8 @@ public final class CoopCommands {
     public static final int SAVE = 3;
     /** Chuyển đến vùng {@code a} trên bản đồ thế giới. */
     public static final int TRAVEL = 4;
+    /** Bỏ phiếu cho cuộc bỏ phiếu mã {@code a} ({@link CoopVote#id}): {@code b} = 1 "Có", 0 "Không". */
+    public static final int VOTE = 5;
 
     private CoopCommands() {
     }
@@ -52,6 +54,9 @@ public final class CoopCommands {
                 break;
             case TRAVEL:
                 return Coop.travel(a);
+            case VOTE:
+                CoopVote.cast(slot, a, b != 0);
+                break;
         }
 
         return false;

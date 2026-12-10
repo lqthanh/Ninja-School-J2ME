@@ -4,6 +4,8 @@ import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
 import core.coop.Coop;
+import core.coop.CoopDialogue;
+import core.coop.PlayerSlots;
 import core.coop.LogicView;
 import core.coop.Snapshot;
 import core.render.Camera;
@@ -49,6 +51,11 @@ public final class Dialogue {
     /** Đã đọc hết mọi trang. */
     public static boolean isFinished() {
         return page == pageCount;
+    }
+
+    /** Trang hiện tại còn đang hiện dần (chưa hiện hết). */
+    public static boolean typing() {
+        return shownLines < pages[page].length;
     }
 
     /** Bấm phím: đang gõ thì hiện hết trang, đã hiện hết thì sang trang sau. */
@@ -117,7 +124,15 @@ public final class Dialogue {
             g.drawImage(Hud.markerIcon, Dialogue.speakerX - Camera.x, Dialogue.speakerY - Camera.y + 2, Graphics.TOP | Graphics.HCENTER);
         }
 
-        if (GameState.tick % 10 < 8) {
+        if (Coop.active && !Coop.npcTalk && !typing()) {
+            // Lời thoại chung: sang trang khi mọi người đã nhấn, hoặc hết giờ.
+            boolean waiting = (CoopDialogue.ready >> Coop.me & 1) != 0;
+            String text = (waiting ? "Chờ (" : "Tiếp tục (") + PlayerSlots.countPresent(CoopDialogue.ready) + " trong " + PlayerSlots.players
+                    + ") " + CoopDialogue.secondsLeft() + "s";
+            if (waiting || GameState.tick % 10 < 8) {
+                FontGraph.drawBold(g, text, Viewport.viewCenterX, Viewport.screenHeight - 13, FontGraph.ALIGN_CENTER);
+            }
+        } else if (GameState.tick % 10 < 8) {
             FontGraph.drawBold(g, "Tiếp tục", Viewport.viewCenterX, Viewport.screenHeight - 13, FontGraph.ALIGN_CENTER);
         }
     }
@@ -147,6 +162,7 @@ public final class Dialogue {
             // Lời thoại mới (của cutscene, sự kiện...) thay lời thoại NPC đang mở; người mở lời thoại
             // NPC được Coop đánh dấu lại sau khi gọi hàm này.
             Coop.npcTalk = false;
+            CoopDialogue.reset();
             boxWidth = LogicView.WIDTH >> 1;
             for (int i = 0; i < pageCount; ++i) {
                 pages[i] = FontGraph.wrapRegularText(lines[i], boxWidth - 20);

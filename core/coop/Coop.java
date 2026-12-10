@@ -34,10 +34,12 @@ import core.render.Viewport;
 import core.save.Save;
 import core.save.SaveGame;
 import core.story.Cutscene;
+import core.story.MapEvent;
 import core.ui.CoopUi;
 import core.ui.Dialogue;
 import core.ui.Hud;
 import core.ui.MessageType;
+import core.ui.Notice;
 import core.ui.WorldMap;
 
 /**
@@ -100,6 +102,8 @@ public final class Coop {
         PlayerSlots.create(playerCount);
         LogicView.create(playerCount);
         CoopConfig.reset();
+        CoopVote.reset();
+        CoopDialogue.reset();
         CoopFeed.start(link, playerCount);
         EnemyHp.rescale(1, playerCount);
         active = true;
@@ -117,6 +121,8 @@ public final class Coop {
         CoopUi.reset();
         CoopFeed.stop();
         CoopConfig.clear();
+        CoopVote.reset();
+        CoopDialogue.reset();
         npcTalk = false;
         talker = 0;
         EnemyHp.rescale(PlayerSlots.players, 1);
@@ -247,7 +253,7 @@ public final class Coop {
 
     private static void updatePlayer(int slot) {
         PlayerSlots.select(slot);
-        if (!PlayerSlots.waiting[slot]) {
+        if (!PlayerSlots.waiting[slot] && (CoopVote.parked >> slot & 1) == 0) {
             PlayerController.update();
         }
 
@@ -310,6 +316,61 @@ public final class Coop {
         PlayerSlots.select(cur);
     }
 
+    /**
+     * Điều kiện vị trí của sự kiện map ({@code condition}: MapEvent.WAIT_PLAYER_*, tham số px, py) với
+     * mọi người còn sống, nhân vật neo xét trước. Người khác thỏa điều kiện thì nhân vật neo (nhân vật
+     * cutscene điều khiển) tới chỗ người đó. Trả về true nếu có người thỏa.
+     */
+    public static boolean eventReached(int condition, int px, int py) {
+        PlayerSlots.storeCurrent();
+        for (int i = 0; i < PlayerSlots.count; ++i) {
+            int slot = i == 0 ? anchor : i == anchor ? 0 : i;
+            if (!PlayerSlots.isAlive(slot)) {
+                continue;
+            }
+
+            int x = PlayerSlots.x[slot];
+            boolean reached;
+            if (condition == MapEvent.WAIT_PLAYER_PAST_X) {
+                reached = x > px;
+            } else if (condition == MapEvent.WAIT_PLAYER_OFFSCREEN_RIGHT) {
+                reached = x > LogicView.right(slot);
+            } else {
+                reached = x < px && x > px - 96 && PlayerSlots.y[slot] == py;
+            }
+
+            if (reached) {
+                if (slot != anchor) {
+                    bringAnchorTo(slot);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Nhân vật neo (đang chết thì hồi sinh trước) tới chỗ người slot {@code slot}. */
+    private static void bringAnchorTo(int slot) {
+        int cur = PlayerSlots.current;
+        PlayerSlots.select(anchor);
+        if (Player.action == PlayerAction.DEAD) {
+            respawnLoaded(false);
+        }
+
+        Player.x = PlayerSlots.x[slot];
+        Player.y = PlayerSlots.y[slot];
+        Player.vx = 0;
+        Player.vy = 0;
+        Player.crate = -1;
+        Player.action = Player.motorbike == -1 ? PlayerAction.FALL : PlayerAction.MOTORBIKE_FALL;
+        Player.actionTimer = 0;
+        Player.actionTimer2 = 0;
+        PlayerSlots.storeCurrent();
+        PlayerSlots.select(cur);
+    }
+
     /** Bạn học {@code i} bắt đầu đi chỗ khác: ai đang đứng cạnh để nói chuyện với bạn học này thì thôi. */
     public static void onClassmateLeaves(int i) {
         int cur = PlayerSlots.current;
@@ -360,9 +421,19 @@ public final class Coop {
         PlayerSlots.waiting[slot] = false;
         PlayerSlots.respawnTimer[slot] = 0;
         clearKeys(slot);
+        clearSlotBits(slot);
         anchor = PlayerSlots.lowestPresent();
         PlayerSlots.select(anchor);
         Hud.dirty = true;
+    }
+
+    /** Slot {@code slot} có người mới / vừa trống: chưa bỏ phiếu, chưa nhấn đọc tiếp, không chờ ở lối ra. */
+    private static void clearSlotBits(int slot) {
+        int mask = ~(1 << slot);
+        CoopVote.yes &= mask;
+        CoopVote.no &= mask;
+        CoopVote.parked &= mask;
+        CoopDialogue.ready &= mask;
     }
 
     /**
@@ -391,6 +462,7 @@ public final class Coop {
         PlayerSlots.waiting[slot] = false;
         PlayerSlots.respawnTimer[slot] = 0;
         clearKeys(slot);
+        clearSlotBits(slot);
         if (npcTalk && talker == slot) {
             endNpcTalk();
         }
@@ -489,22 +561,131 @@ public final class Coop {
     // Đổi map, lưu, nạp, xe máy
 
     /**
-     * Thay {@link MapExits#leaveAtEdge()}: người còn sống nào ra tới lối ra cũng đưa cả đội sang map
-     * khác (giai đoạn sau: cần bỏ phiếu).
+     * Thay {@link MapExits#leaveAtEdge()}, mỗi frame: đếm giờ / kết quả cuộc bỏ phiếu đang diễn ra; người
+     * còn sống tới lối ra thì mở cuộc bỏ phiếu ra lối ra đó (đang có cuộc ra cùng lối ra thì tính là
+     * "Có"), rồi đứng lại ở mép map (lối ra dưới đáy: đứng im) chờ kết quả. Thông qua thì người mở đưa cả
+     * đội sang map khác. Trả về true nếu đã bắt đầu chuyển map.
      */
     public static boolean leaveAtEdge() {
+        CoopVote.tick();
+        if (bots && CoopVote.active()) {
+            // Đồng đội do bot điều khiển luôn đồng ý.
+            for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+                if (slot != me) {
+                    CoopVote.cast(slot, CoopVote.id, true);
+                }
+            }
+        }
+
+        if (resolveVote()) {
+            return true;
+        }
+
         for (int slot = PlayerSlots.count - 1; slot >= 0; --slot) {
-            if (PlayerSlots.isAlive(slot)) {
-                PlayerSlots.select(slot);
-                if (MapExits.leaveAtEdge()) {
-                    PlayerSlots.select(anchor);
+            if (!PlayerSlots.isAlive(slot)) {
+                continue;
+            }
+
+            PlayerSlots.select(slot);
+            int exit = MapExits.exitAt();
+            if (exit == MapExits.EXIT_NONE) {
+                continue;
+            }
+
+            if (exit == MapExits.EXIT_BLOCKED) {
+                MapExits.take(exit);
+                PlayerSlots.select(anchor);
+                return true;
+            }
+
+            if (CoopVote.canStart()) {
+                CoopVote.start(CoopVote.EXIT, slot, exit);
+                if (resolveVote()) {
                     return true;
                 }
+            } else if (CoopVote.kind == CoopVote.EXIT && CoopVote.target == exit) {
+                CoopVote.cast(slot, CoopVote.id, true);
+                if (resolveVote()) {
+                    return true;
+                }
+            }
+
+            PlayerSlots.select(slot);
+            if (exit == MapExits.EXIT_BOTTOM) {
+                // Đứng im ngay trên đáy map (không rơi tiếp, không chết) tới khi có kết quả.
+                Player.y = GameMap.pixelHeight - 5;
+                Player.vx = 0;
+                Player.vy = 0;
+                CoopVote.parked |= 1 << slot;
+            } else {
+                MapExits.holdAtEdge(exit);
             }
         }
 
         PlayerSlots.select(anchor);
         return false;
+    }
+
+    /**
+     * Cuộc bỏ phiếu đang diễn ra có kết quả thì kết thúc: thông qua thì người mở ra lối ra / chuyển vùng
+     * (trả về true nếu đã bắt đầu chuyển map), không thì báo cho mọi người. Không còn cuộc nào thì người
+     * đang chờ ở lối ra dưới đáy map về điểm đầu map.
+     */
+    private static boolean resolveVote() {
+        int result = CoopVote.check();
+        if (result != CoopVote.PENDING) {
+            int kind = CoopVote.kind;
+            int slot = CoopVote.initiator;
+            int target = CoopVote.target;
+            CoopVote.end(result == CoopVote.PASSED);
+            if (result == CoopVote.PASSED) {
+                if (kind == CoopVote.EXIT ? takeExit(slot, target) : travelNow(slot, target)) {
+                    PlayerSlots.select(anchor);
+                    return true;
+                }
+            } else if (result == CoopVote.FAILED) {
+                Notice.show("Không đủ người đồng ý chuyển map.");
+            } else {
+                Notice.show("Cuộc bỏ phiếu đã bị hủy.");
+            }
+        }
+
+        if (!CoopVote.active() && CoopVote.parked != 0) {
+            unpark();
+        }
+
+        return false;
+    }
+
+    /** Người chờ ở lối ra dưới đáy map về điểm đầu map (như rơi xuống, nhưng không mất HP). */
+    private static void unpark() {
+        int cur = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if ((CoopVote.parked >> slot & 1) != 0 && PlayerSlots.present[slot]) {
+                PlayerSlots.select(slot);
+                Player.x = Player.checkpointX;
+                Player.y = Player.checkpointY;
+                Player.vx = 0;
+                Player.vy = 0;
+                Player.action = Player.motorbike == -1 ? PlayerAction.FALL : PlayerAction.MOTORBIKE_FALL;
+                Player.actionTimer = 0;
+                Player.actionTimer2 = 0;
+            }
+        }
+
+        CoopVote.parked = 0;
+        PlayerSlots.select(cur);
+    }
+
+    /** Người slot {@code slot} (đang chết thì hồi sinh trước) đi qua lối ra {@code exit}, cả đội theo. */
+    private static boolean takeExit(int slot, int exit) {
+        PlayerSlots.select(slot);
+        if (Player.action == PlayerAction.DEAD) {
+            respawnLoaded(false);
+        }
+
+        MapExits.take(exit);
+        return true;
     }
 
     /**
@@ -514,6 +695,9 @@ public final class Coop {
      */
     public static void onMapChange() {
         endNpcTalk();
+        // Map đổi (kể cả theo đường khác: cutscene, nạp save...): cuộc bỏ phiếu không còn đúng nữa.
+        CoopVote.end(true);
+        CoopVote.parked = 0;
         CoopUi.close();
         initiator = PlayerSlots.current;
         mapBikes = -1;
@@ -656,8 +840,8 @@ public final class Coop {
     }
 
     /**
-     * Lệnh chuyển đến vùng {@code area} (bản đồ thế giới) của nhân vật đang được nạp: như xác nhận
-     * chuyển vùng khi chơi đơn, cả đội đi theo. Trả về true nếu đã bắt đầu chuyển map.
+     * Lệnh chuyển đến vùng {@code area} (bản đồ thế giới) của nhân vật đang được nạp: mở cuộc bỏ phiếu
+     * (tiền chỉ bị trừ khi thông qua). Trả về true nếu đã bắt đầu chuyển map (chỉ có một người).
      */
     static boolean travel(int area) {
         int slot = PlayerSlots.current;
@@ -666,13 +850,40 @@ public final class Coop {
             return false;
         }
 
-        int cost = WorldMap.travelCost(from, area);
-        if (cost > Inventory.money) {
+        if (WorldMap.travelCost(from, area) > Inventory.money) {
             if (slot == me) {
                 CoopUi.notice(MessageType.NOT_ENOUGH_MONEY, null);
             }
 
             return false;
+        }
+
+        if (!CoopVote.canStart()) {
+            if (slot == me) {
+                CoopUi.notice(CoopVote.active() ? "Đang có một cuộc bỏ phiếu khác." : "Vừa bỏ phiếu xong, hãy thử lại sau ít giây.");
+            }
+
+            return false;
+        }
+
+        CoopVote.start(CoopVote.TRAVEL, slot, area);
+        return resolveVote();
+    }
+
+    /**
+     * Cuộc bỏ phiếu chuyển vùng thông qua: người slot {@code slot} trả tiền và chuyển đến vùng
+     * {@code area}, cả đội theo. Không còn đủ tiền thì không đi (báo cho mọi người).
+     */
+    private static boolean travelNow(int slot, int area) {
+        PlayerSlots.select(slot);
+        int cost = WorldMap.travelCost(WorldMap.areaOfMap(GameMap.id), area);
+        if (cost > Inventory.money) {
+            Notice.show("Không đủ tiền để chuyển vùng.");
+            return false;
+        }
+
+        if (Player.action == PlayerAction.DEAD) {
+            respawnLoaded(false);
         }
 
         Inventory.money -= cost;

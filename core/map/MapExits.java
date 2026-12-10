@@ -46,62 +46,126 @@ public final class MapExits {
     private MapExits() {
     }
 
+    /** Lối ra (kết quả của {@link #exitAt()}): không ở lối ra nào. */
+    public static final int EXIT_NONE = 0;
+    public static final int EXIT_LEFT = 1;
+    public static final int EXIT_RIGHT = 2;
+    /** Mép phải, phía dưới ({@link #rightLowerMap}). */
+    public static final int EXIT_RIGHT_LOWER = 3;
+    public static final int EXIT_BOTTOM = 4;
+    /** Mép phải dẫn tới map boss cuối khi chưa có kỹ năng ẩn thân: bị chặn. */
+    public static final int EXIT_BLOCKED = 5;
+
     /** Nhân vật ra khỏi mép map có lối ra: giải phóng ảnh và chuyển map. Trả về true nếu đã chuyển. */
     public static boolean leaveAtEdge() {
+        int exit = exitAt();
+        if (exit == EXIT_NONE) {
+            return false;
+        }
+
+        take(exit);
+        return true;
+    }
+
+    /** Lối ra nhân vật đang được nạp vừa tới (EXIT_*), không đổi gì. */
+    public static int exitAt() {
         if (Player.x < 0) {
-            if (leftMap != NONE) {
+            return leftMap != NONE ? EXIT_LEFT : EXIT_NONE;
+        } else if (Player.x >= GameMap.pixelWidth - 24) {
+            if (rightMap == NONE) {
+                return EXIT_NONE;
+            }
+
+            if (!Skills.hide && rightMap == MapId.FINAL_BOSS) {
+                return EXIT_BLOCKED;
+            }
+
+            return rightLowerMap != NONE && Player.y > rightLowerMinY ? EXIT_RIGHT_LOWER : EXIT_RIGHT;
+        } else if (Player.y + Player.vy >= GameMap.pixelHeight && Player.action != PlayerAction.DEAD && bottomMap != NONE) {
+            return EXIT_BOTTOM;
+        }
+
+        return EXIT_NONE;
+    }
+
+    /** Map đích của lối ra {@code exit}; -1 nếu không có. */
+    public static int destination(int exit) {
+        switch (exit) {
+            case EXIT_LEFT:
+                return leftMap;
+            case EXIT_RIGHT:
+                return rightMap;
+            case EXIT_RIGHT_LOWER:
+                return rightLowerMap;
+            case EXIT_BOTTOM:
+                return bottomMap;
+            default:
+                return NONE;
+        }
+    }
+
+    /** Nhân vật đang được nạp đi qua lối ra {@code exit} (bị chặn thì bị đẩy lại, có thông báo). */
+    public static void take(int exit) {
+        switch (exit) {
+            case EXIT_LEFT:
                 MapLoader.releaseSprites();
                 Player.checkpointX = Player.x = leftSpawnX - 1;
                 Player.checkpointY = Player.y = leftSpawnY;
                 Save.pendingSave = true;
                 MapLoader.change(leftMap);
-                return true;
-            }
-        } else if (Player.x >= GameMap.pixelWidth - 24) {
-            if (rightMap != NONE) {
-                if (!Skills.hide && rightMap == MapId.FINAL_BOSS) {
-                    String text = "Khu vực phía trước rất nguy hiểm! Chỉ những người có thể ẩn thân có thể vào!";
-                    Player.x = GameMap.pixelWidth - 60;
-                    Player.action = PlayerAction.FALL;
-                    if (Coop.active) {
-                        // Chỉ người vừa tới lối ra thấy thông báo; game không dừng.
-                        if (PlayerSlots.current == Coop.me) {
-                            CoopUi.notice(text);
-                        }
-                    } else {
-                        MessageBox.show(MessageType.LEVEL_UP);
-                        MessageBox.setText(text);
-                        GameState.current = GameState.MESSAGE;
+                break;
+            case EXIT_BLOCKED:
+                String text = "Khu vực phía trước rất nguy hiểm! Chỉ những người có thể ẩn thân có thể vào!";
+                Player.x = GameMap.pixelWidth - 60;
+                Player.action = PlayerAction.FALL;
+                if (Coop.active) {
+                    // Chỉ người vừa tới lối ra thấy thông báo; game không dừng.
+                    if (PlayerSlots.current == Coop.me) {
+                        CoopUi.notice(text);
                     }
-                    return true;
+                } else {
+                    MessageBox.show(MessageType.LEVEL_UP);
+                    MessageBox.setText(text);
+                    GameState.current = GameState.MESSAGE;
                 }
-
+                break;
+            case EXIT_RIGHT_LOWER:
                 MapLoader.releaseSprites();
-                if (rightLowerMap != NONE && Player.y > rightLowerMinY) {
-                    Player.checkpointX = Player.x = rightLowerSpawnX;
-                    Player.checkpointY = Player.y = rightLowerSpawnY;
-                    Save.pendingSave = true;
-                    MapLoader.change(rightLowerMap);
-                    return true;
-                }
-
+                Player.checkpointX = Player.x = rightLowerSpawnX;
+                Player.checkpointY = Player.y = rightLowerSpawnY;
+                Save.pendingSave = true;
+                MapLoader.change(rightLowerMap);
+                break;
+            case EXIT_RIGHT:
+                MapLoader.releaseSprites();
                 Player.checkpointX = Player.x = rightSpawnX;
                 Player.checkpointY = Player.y = rightSpawnY;
                 Save.pendingSave = true;
                 MapLoader.change(rightMap);
-                return true;
-            }
-        } else if (Player.y + Player.vy >= GameMap.pixelHeight && Player.action != PlayerAction.DEAD && bottomMap != NONE) {
-            MapLoader.releaseSprites();
-            Player.checkpointX = Player.x = bottomSpawnX;
-            Player.checkpointY = Player.y = bottomSpawnY;
-            Save.pendingSave = true;
-            MapLoader.change(bottomMap);
-            Player.action = PlayerAction.FALL;
-            return true;
+                break;
+            case EXIT_BOTTOM:
+                MapLoader.releaseSprites();
+                Player.checkpointX = Player.x = bottomSpawnX;
+                Player.checkpointY = Player.y = bottomSpawnY;
+                Save.pendingSave = true;
+                MapLoader.change(bottomMap);
+                Player.action = PlayerAction.FALL;
+                break;
+        }
+    }
+
+    /**
+     * Chơi nhiều người, đang bỏ phiếu: nhân vật đang được nạp tới lối ra {@code exit} (trái / phải)
+     * đứng lại ở mép map.
+     */
+    public static void holdAtEdge(int exit) {
+        if (exit == EXIT_LEFT) {
+            Player.x = 0;
+        } else {
+            Player.x = GameMap.pixelWidth - 25;
         }
 
-        return false;
+        Player.vx = 0;
     }
 
     /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */

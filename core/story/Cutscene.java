@@ -3,6 +3,7 @@ package core.story;
 import assets.FontGraph;
 import core.app.MapLoader;
 import core.coop.Coop;
+import core.coop.CoopDialogue;
 import core.coop.LogicView;
 import core.coop.Snapshot;
 import core.fx.Aura;
@@ -157,6 +158,11 @@ public final class Cutscene {
     private Cutscene() {
     }
 
+    /** Lời thoại đang mở là của cutscene (cutscene tự xử lý phím đọc tiếp). */
+    public static boolean dialogueOpen() {
+        return playing && dialogueOpen;
+    }
+
     public static void start(int id) {
         waitTimer = 0;
         current = id;
@@ -185,7 +191,8 @@ public final class Cutscene {
         }
 
         if (dialogueOpen) {
-            if (Input.pressed[Input.KEY_FIRE]) {
+            // Chơi nhiều người: sang trang khi mọi người đã nhấn phím bắn hoặc hết giờ (CoopDialogue).
+            if (Coop.active ? CoopDialogue.step() : Input.pressed[Input.KEY_FIRE]) {
                 Input.clearPressed();
                 Dialogue.advance();
                 if (Dialogue.isFinished()) {

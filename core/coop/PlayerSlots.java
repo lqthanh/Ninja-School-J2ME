@@ -247,6 +247,18 @@ public final class PlayerSlots {
         return present[slot] && action[slot] != PlayerAction.DEAD;
     }
 
+    /** Số người đang có mặt trong các slot có bit trong {@code bits}. */
+    public static int countPresent(int bits) {
+        int n = 0;
+        for (int slot = 0; slot < count; ++slot) {
+            if (present[slot] && (bits >> slot & 1) != 0) {
+                ++n;
+            }
+        }
+
+        return n;
+    }
+
     /** Slot có mặt nhỏ nhất (nhân vật neo); -1 nếu không còn ai. */
     static int lowestPresent() {
         for (int slot = 0; slot < count; ++slot) {
