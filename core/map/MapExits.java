@@ -2,10 +2,13 @@ package core.map;
 
 import core.app.GameState;
 import core.app.MapLoader;
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.player.Player;
 import core.player.PlayerAction;
 import core.quest.Skills;
 import core.save.Save;
+import core.ui.CoopUi;
 import core.ui.MessageBox;
 import core.ui.MessageType;
 
@@ -56,11 +59,19 @@ public final class MapExits {
         } else if (Player.x >= GameMap.pixelWidth - 24) {
             if (rightMap != NONE) {
                 if (!Skills.hide && rightMap == MapId.FINAL_BOSS) {
-                    MessageBox.show(MessageType.LEVEL_UP);
-                    MessageBox.setText("Khu vực phía trước rất nguy hiểm! Chỉ những người có thể ẩn thân có thể vào!");
+                    String text = "Khu vực phía trước rất nguy hiểm! Chỉ những người có thể ẩn thân có thể vào!";
                     Player.x = GameMap.pixelWidth - 60;
                     Player.action = PlayerAction.FALL;
-                    GameState.current = GameState.MESSAGE;
+                    if (Coop.active) {
+                        // Chỉ người vừa tới lối ra thấy thông báo; game không dừng.
+                        if (PlayerSlots.current == Coop.me) {
+                            CoopUi.notice(text);
+                        }
+                    } else {
+                        MessageBox.show(MessageType.LEVEL_UP);
+                        MessageBox.setText(text);
+                        GameState.current = GameState.MESSAGE;
+                    }
                     return true;
                 }
 

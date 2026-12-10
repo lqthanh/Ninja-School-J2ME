@@ -34,6 +34,7 @@ import core.quest.QuestState;
 import core.render.Camera;
 import core.render.Viewport;
 import core.text.GameText;
+import core.ui.CoopUi;
 import core.ui.Hud;
 import core.ui.MessageBox;
 import core.ui.MessageType;
@@ -49,9 +50,15 @@ public final class Combat {
     public static void gainExp(int amount) {
         if (Leveling.addExp(amount)) {
             FloatingText.spawn("level-up", FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
-            MessageBox.show(MessageType.LEVEL_UP);
-            MessageBox.setText("Chúc mừng! Bạn đạt được cấp " + PlayerStats.level + '\n' + "HP: " + PlayerStats.maxHp + '\n' + "MP: " + PlayerStats.maxMp + '\n' + "Sức đánh: " + PlayerStats.getDisplayedAttack(Inventory.swordLevel));
-            GameState.current = GameState.MESSAGE;
+            String text = "Chúc mừng! Bạn đạt được cấp " + PlayerStats.level + '\n' + "HP: " + PlayerStats.maxHp + '\n' + "MP: " + PlayerStats.maxMp + '\n' + "Sức đánh: " + PlayerStats.getDisplayedAttack(Inventory.swordLevel);
+            if (Coop.active) {
+                // Cấp dùng chung: mọi máy báo, game không dừng.
+                CoopUi.notice(text);
+            } else {
+                MessageBox.show(MessageType.LEVEL_UP);
+                MessageBox.setText(text);
+                GameState.current = GameState.MESSAGE;
+            }
         } else {
             FloatingText.spawn("+" + amount, FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
         }

@@ -44,6 +44,11 @@ public final class EnemyHp {
         Toniku.maxHp = convert(Toniku.maxHp, from, to);
     }
 
+    /** HP gốc (chơi một người) ứng với HP {@code hp} hiện tại. */
+    public static int base(int hp) {
+        return convert(hp, PlayerSlots.count, 1);
+    }
+
     /** Ninja thứ {@code i} vừa hồi sinh với HP gốc: nhân với số người chơi. */
     public static void onNinjaRespawn(int i) {
         Ninjas.hp[i] *= PlayerSlots.count;

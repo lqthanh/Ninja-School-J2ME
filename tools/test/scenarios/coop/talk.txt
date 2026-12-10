@@ -1,0 +1,106 @@
+# Co-op step 2b, talking: only the talker reads the dialogue (fire key); the others play on and see the same
+# bubble, and nobody else can talk until it ends. The shop opens only on the machine of the player who talks
+# to the shop keeper; purchases are commands with the shared money; a map change closes the shop.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/training_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+call MapLoader.change 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==0 2000
+wait 10
+call Coop.start 3
+# guard 5 (dialogue) at (1860, 360), shop keeper 6 at (612, 408); a standing player put there stays standing
+set Player.x 1860
+set Player.y 360
+set PlayerSlots.x[1] 612
+set PlayerSlots.y[1] 408
+set PlayerSlots.x[2] 1850
+set PlayerSlots.y[2] 360
+wait 40
+check PlayerSlots.nearNpc[0]==5&&PlayerSlots.nearNpc[1]==6&&PlayerSlots.nearNpc[2]==5 everyone stands at an NPC
+pkey 1 -7
+wait 3
+check CoopUi.screen==0&&Dialogue.visible==false the shop of player 1 does not open here
+# the local player talks
+key -7
+wait 3
+check Dialogue.visible==true&&Coop.npcTalk==true&&Coop.talker==0 the local player talks
+pkey 2 -7
+wait 3
+check Coop.talker==0 player 2 cannot talk meanwhile
+pkey 2 -4 6
+wait 10
+check PlayerSlots.x[2]>1850 player 2 plays on
+shot talk_me
+pressuntil Dialogue.visible==false -5 300
+check Coop.npcTalk==false talk over
+# player 2 talks: the local player keeps playing, its fire key does not read the dialogue
+set PlayerSlots.x[2] 1850
+wait 20
+pkey 2 -7
+wait 3
+check Coop.npcTalk==true&&Coop.talker==2 player 2 talks
+key -4 6
+wait 10
+check Player.x>1860 the local player walks meanwhile
+key -5
+wait 4
+key -5
+wait 4
+key -5
+wait 4
+check Dialogue.visible==true the fire key of the local player does not read it
+key -6
+wait 3
+check CoopUi.screen==GameState.GAME_MENU the menu opens while somebody else talks
+shot bubble
+key -7
+wait 3
+pkey 2 -5
+wait 4
+pkey 2 -5
+wait 4
+pkey 2 -5
+wait 4
+pkey 2 -5
+wait 4
+pkey 2 -5
+wait 4
+pkey 2 -5
+wait 4
+check Dialogue.visible==false&&Coop.npcTalk==false player 2 read it to the end
+# the shop on this machine
+set Player.x 612
+set Player.y 408
+wait 40
+key -7
+wait 3
+check CoopUi.screen==GameState.SHOP&&GameState.current==GameState.PLAYING shop open, the game is not paused
+set Inventory.money 1000
+key -5
+wait 3
+check Inventory.potionCounts[0]==6&&Inventory.money==800 bought a potion with the shared money
+set Inventory.money 0
+key -5
+wait 3
+check CoopUi.screen==GameState.MESSAGE&&Inventory.potionCounts[0]==6 not enough money: notice
+shot nomoney
+wait 12
+key -7
+wait 3
+check CoopUi.screen==GameState.SHOP back to the shop
+# a teammate buys a sword (a command as if from its machine): no notice here
+set Inventory.money 100000
+set PlayerStats.level 30
+call CoopCommands.push 1 2 1 1 0
+wait 3
+check Inventory.swordLevel==1&&Inventory.money<100000&&CoopUi.screen==GameState.SHOP the shared sword is bought, the notice is only for the buyer
+# a map change closes the shop
+call CoopCommands.push 2 4 1 0 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+check CoopUi.screen==0 the shop closed
+call Coop.stop
+exit

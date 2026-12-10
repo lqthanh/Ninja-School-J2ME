@@ -127,7 +127,7 @@ public final class GameCanvas extends Canvas implements Runnable {
      * (vd. "bị trọng thương", đóng bằng phím mềm) đang mở, nên chết trong cutscene là kẹt game.
      */
     private static boolean acceptsKey(int keyCode) {
-        return !Cutscene.playing || GameState.current == GameState.MESSAGE || keyCode == Input.CODE_FIRE;
+        return !Cutscene.playing || GameState.current == GameState.MESSAGE || keyCode == Input.CODE_FIRE || Coop.active && CoopUi.isOpen();
     }
 
     protected final void keyReleased(int keyCode) {
@@ -142,6 +142,9 @@ public final class GameCanvas extends Canvas implements Runnable {
             switch (GameState.current) {
                 case GameState.PLAYING:
                     WorldRenderer.draw(g);
+                    if (Coop.active) {
+                        CoopUi.draw(g);
+                    }
                     return;
                 case GameState.LOADING:
                     g.setColor(0);
@@ -191,6 +194,11 @@ public final class GameCanvas extends Canvas implements Runnable {
             long frameStart = System.currentTimeMillis();
             switch (GameState.current) {
                 case GameState.PLAYING:
+                    if (Coop.active) {
+                        // Giao diện riêng của máy (menu, cửa hàng...): game không dừng.
+                        CoopUi.update();
+                    }
+
                     updatePlaying();
                     break;
                 case GameState.LOADING:
@@ -246,7 +254,7 @@ public final class GameCanvas extends Canvas implements Runnable {
                             Hud.dirty = true;
                             break;
                         case ShopScreen.RESULT_SWORD_PURCHASED:
-                            ShopScreen.onSwordPurchased();
+                            ShopScreen.onSwordPurchased(Inventory.swordLevel);
                             break;
                     }
                     break;
@@ -298,6 +306,10 @@ public final class GameCanvas extends Canvas implements Runnable {
             GameState.tick = 0;
         }
 
+        if (Coop.active && CoopCommands.apply()) {
+            return;
+        }
+
         if (Coop.active ? Coop.leaveAtEdge() : MapExits.leaveAtEdge()) {
             return;
         }
@@ -312,7 +324,7 @@ public final class GameCanvas extends Canvas implements Runnable {
             Sky.updateClouds(GameState.tick, Viewport.viewWidth);
         }
 
-        if (Dialogue.visible) {
+        if (Dialogue.visible && !(Coop.active && Coop.npcTalk)) {
             if (Input.pressed[Input.KEY_FIRE]) {
                 Input.clearPressed();
                 Dialogue.advance();

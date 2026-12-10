@@ -3,6 +3,9 @@ package core.ui;
 import assets.FontGraph;
 import assets.Ui;
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.CoopCommands;
+import core.coop.PlayerSlots;
 import core.input.Input;
 import core.item.Inventory;
 import core.item.PotionDrops;
@@ -64,8 +67,19 @@ public final class ShopScreen {
         mode = shopMode;
     }
 
-    /** Mở hộp thông báo của cửa hàng; đóng hộp sẽ quay lại cửa hàng. */
+    /**
+     * Mở hộp thông báo của cửa hàng; đóng hộp sẽ quay lại cửa hàng. Chơi nhiều người: thông báo
+     * kết quả lệnh mua, chỉ người mua (nhân vật đang được nạp) thấy.
+     */
     private static void showNotice(String text) {
+        if (Coop.active) {
+            if (PlayerSlots.current == Coop.me) {
+                CoopUi.notice(MessageType.SHOP_NOTICE, text);
+            }
+
+            return;
+        }
+
         MessageBox.show(MessageType.SHOP_NOTICE);
         MessageBox.setText(text);
         MessageBox.y = y;
@@ -89,8 +103,7 @@ public final class ShopScreen {
 
         if (Input.pressed[Input.KEY_SOFT_RIGHT]) {
             UiFrame.release();
-            swordIcons = null;
-            System.gc();
+            release();
             Input.clearPressed();
             Input.clearHeld();
             return RESULT_CLOSE;
@@ -144,16 +157,36 @@ public final class ShopScreen {
         return RESULT_NONE;
     }
 
+    /** Giải phóng ảnh của cửa hàng. */
+    public static void release() {
+        swordIcons = null;
+        System.gc();
+    }
+
     private static int buy() {
-        int price = ShopCatalog.prices[row][cursor];
-        if (row == ShopCatalog.ROW_POTIONS) {
-            if (mode != MODE_MONEY) {
+        if (Coop.active) {
+            // Tiền và đồ dùng chung: lệnh mua được chạy trong mô phỏng (CoopCommands).
+            CoopCommands.push(Coop.me, CoopCommands.BUY, row, cursor, mode);
+            return RESULT_NONE;
+        }
+
+        return purchase(row, cursor, mode);
+    }
+
+    /**
+     * Mua món {@code item} ở hàng {@code itemRow} của cửa hàng loại {@code shopMode}, cho nhân vật
+     * đang được nạp. Trả về {@link #RESULT_SWORD_PURCHASED} nếu vừa mua kiếm.
+     */
+    public static int purchase(int itemRow, int item, int shopMode) {
+        int price = ShopCatalog.prices[itemRow][item];
+        if (itemRow == ShopCatalog.ROW_POTIONS) {
+            if (shopMode != MODE_MONEY) {
                 showPurchaseFailed();
                 return RESULT_NONE;
             }
 
             int[] counts = Inventory.potionCounts;
-            if (cursor <= Inventory.POTION_HP_LARGE) {
+            if (item <= Inventory.POTION_HP_LARGE) {
                 if (counts[0] + counts[1] + counts[2] > MAX_POTIONS_PER_KIND) {
                     return RESULT_NONE;
                 }
@@ -162,24 +195,27 @@ public final class ShopScreen {
             }
 
             if (Inventory.money >= price) {
-                ++counts[cursor];
+                ++counts[item];
                 Inventory.money -= price;
+            } else if (Coop.active) {
+                // Người khác vừa tiêu tiền chung: báo cho người mua biết vì sao không mua được.
+                showNotice("Không có đủ tiền: " + price + "$. Bạn chỉ có: " + Inventory.money + "$.");
             }
 
             return RESULT_NONE;
         }
 
-        if (Inventory.swordLevel >= cursor) {
+        if (Inventory.swordLevel >= item) {
             showNotice("Không cần thiết phải mua vũ khí này vì vũ khí đang sử dụng mạnh hơn!");
             return RESULT_NONE;
         }
 
-        if (PlayerStats.level < ShopCatalog.swordLevelRequirements[cursor]) {
-            showNotice("Bạn phải đạt cấp độ " + ShopCatalog.swordLevelRequirements[cursor] + " mới có thể mua vũ khí này!");
+        if (PlayerStats.level < ShopCatalog.swordLevelRequirements[item]) {
+            showNotice("Bạn phải đạt cấp độ " + ShopCatalog.swordLevelRequirements[item] + " mới có thể mua vũ khí này!");
             return RESULT_NONE;
         }
 
-        if (mode != MODE_MONEY) {
+        if (shopMode != MODE_MONEY) {
             showPurchaseFailed();
             return RESULT_NONE;
         }
@@ -190,13 +226,8 @@ public final class ShopScreen {
         }
 
         Inventory.money -= price;
-        Inventory.swordLevel = cursor;
+        Inventory.swordLevel = item;
         return RESULT_SWORD_PURCHASED;
-    }
-
-    /** Thông báo đã mua kiếm mới (gọi sau khi b nạp lại ảnh vũ khí). */
-    private static void showSwordPurchased() {
-        showNotice("Xin chúc mừng. Bạn đã có vũ khí mới: " + ShopCatalog.itemNames[row][cursor] + "!");
     }
 
     /** Vẽ hộp cửa hàng (HUD phía sau do b vẽ trước). */
@@ -235,10 +266,27 @@ public final class ShopScreen {
         UiFrame.drawCorners(g, y);
     }
 
+    /**
+     * Nói chuyện với người bán hàng: mở cửa hàng. Chơi nhiều người: chỉ máy của người nói chuyện
+     * (nhân vật đang được nạp) mở cửa hàng, game vẫn chạy ({@link CoopUi}).
+     */
     public static void enter(int mode) {
+        if (Coop.active) {
+            if (PlayerSlots.current == Coop.me) {
+                CoopUi.openShop(mode);
+            }
+
+            return;
+        }
+
         TileRenderer.tilesetImage = null;
         open(mode);
         GameState.current = GameState.SHOP;
+    }
+
+    /** Chơi nhiều người: mở cửa hàng mà không bỏ ảnh map (màn chơi vẫn được vẽ phía sau). */
+    static void openLocal(int mode) {
+        open(mode);
     }
 
     public static void drawWithHud(Graphics g) {
@@ -248,9 +296,10 @@ public final class ShopScreen {
         draw(g, PotionDrops.sprites);
     }
 
-    public static void onSwordPurchased() {
+    /** Vừa mua kiếm cấp {@code level}: nạp lại ảnh vũ khí, báo cho người mua. */
+    public static void onSwordPurchased(int level) {
         HeroSprites.reloadSlashEffects();
         Hud.loadIcons();
-        showSwordPurchased();
+        showNotice("Xin chúc mừng. Bạn đã có vũ khí mới: " + ShopCatalog.itemNames[ShopCatalog.ROW_SWORDS][level] + "!");
     }
 }

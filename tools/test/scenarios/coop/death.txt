@@ -55,7 +55,8 @@ set PlayerSlots.action[2] 6
 set PlayerSlots.hp[3] 0
 set PlayerSlots.vy[3] -7
 set PlayerSlots.action[3] 6
-waitfor GameState.current==GameState.MESSAGE 200
+waitfor CoopUi.screen==GameState.MESSAGE 200
+check GameState.current==GameState.PLAYING the wipe notice does not pause the game (2b)
 check PlayerStats.exp==50 exp halved once
 check PlayerSlots.waiting[0]==false&&PlayerSlots.waiting[1]==false&&PlayerSlots.waiting[2]==false&&PlayerSlots.waiting[3]==false nobody waits
 check PlayerSlots.hp[1]==1000&&PlayerSlots.hp[2]==1000&&PlayerSlots.hp[3]==1000&&PlayerStats.hp==1000 everyone has 1/3 HP
@@ -63,7 +64,7 @@ check PlayerSlots.action[1]!=6&&PlayerSlots.action[2]!=6&&PlayerSlots.action[3]!
 wait 15
 shot wipe
 key -6
-waitfor GameState.current==GameState.PLAYING 200
+waitfor CoopUi.screen==0 200
 wait 20
 # level up: the living are healed, the dead revived with full HP / MP
 set PlayerSlots.hp[2] 0
@@ -82,7 +83,7 @@ set PlayerSlots.hp[3] 0
 set PlayerSlots.vy[3] -7
 set PlayerSlots.action[3] 6
 wait 3
-call Coop.reviveDead
+call Coop.onCutsceneStart
 check PlayerSlots.action[3]!=6&&PlayerSlots.hp[3]>0 revived before the cutscene
 wait 30
 shot end

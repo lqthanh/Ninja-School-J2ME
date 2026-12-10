@@ -1,0 +1,106 @@
+# Co-op step 2b, the UI of this machine: the menu, the bag, notices and the world map do not pause the game;
+# while they are open the local player stands still and the teammates play on. Potions, "Lưu" (save) and
+# travelling are commands run by the game simulation (CoopCommands), with the shared money and potions.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/training_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 20
+call Coop.start 4
+wait 5
+# the menu: the game goes on
+key -6
+wait 3
+check CoopUi.screen==GameState.GAME_MENU&&GameState.current==GameState.PLAYING menu open, the game is not paused
+pkey 1 -4 8
+key -4 8
+wait 20
+check PlayerSlots.x[1]>PlayerSlots.x[0] a teammate walks while the menu is open
+check PlayerSlots.x[0]==PlayerSlots.x[2] the local player stands still (its keys go to the menu)
+shot menu
+# the bag: the local player drinks a shared potion
+key -5
+wait 3
+check CoopUi.screen==GameState.INVENTORY bag open
+set PlayerStats.hp 100
+set PlayerSlots.hp[1] 100
+set Inventory.potionCounts[0] 2
+key -5
+wait 3
+check Inventory.potionCounts[0]==1&&PlayerStats.hp>100&&PlayerSlots.hp[1]==100 the local player drank, the potion is shared
+shot bag
+key -7
+wait 3
+check CoopUi.screen==GameState.GAME_MENU back to the menu
+# a level-up notice comes over the menu; closing it goes back to the menu
+call Combat.gainExp 100000
+wait 3
+check CoopUi.screen==GameState.MESSAGE&&GameState.current==GameState.PLAYING&&PlayerStats.level>1 level-up notice, the game is not paused
+shot levelup
+wait 12
+key -6
+wait 3
+check CoopUi.screen==GameState.GAME_MENU back to the menu after the notice
+# "Lưu" (save, item 2): the game goes on
+set Inventory.money 777
+key -2
+wait 2
+key -2
+wait 2
+key -5
+wait 3
+check CoopUi.screen==GameState.MESSAGE&&GameState.current==GameState.PLAYING saved notice
+wait 12
+key -6
+wait 3
+check CoopUi.screen==0 notice closed
+# "Lưu" in the air is refused
+set Inventory.money 888
+key -1
+wait 2
+key -6
+wait 2
+key -5
+wait 3
+check CoopUi.screen==GameState.MESSAGE refused notice
+wait 12
+key -6
+wait 30
+set Inventory.money 5
+set Save.pendingLoad true
+call MapLoader.change 1
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+check Inventory.money==777 the save has the money at the first "Lưu", the refused one did not save
+wait 10
+# the world map; a teammate travels (a command as if from its machine): the map closes on every machine
+key -6
+wait 3
+key -1
+wait 2
+key -5
+wait 3
+check CoopUi.screen==GameState.WORLD_MAP world map open
+shot worldmap
+set Inventory.money 1000
+call CoopCommands.push 2 4 2 0 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check CoopUi.screen==0&&Inventory.money<1000 the world map closed, the fare is paid with the shared money
+check PlayerSlots.x[0]==PlayerSlots.x[2]&&PlayerSlots.x[1]==PlayerSlots.x[2] everyone arrives with the traveller
+wait 10
+# not enough money: only the traveller gets a notice
+set Inventory.money 0
+call CoopCommands.push 0 4 1 0 0
+wait 3
+check CoopUi.screen==GameState.MESSAGE&&GameMap.id==2 not enough money, no travel
+wait 12
+key -6
+wait 3
+call CoopCommands.push 1 4 1 0 0
+wait 3
+check CoopUi.screen==0&&GameMap.id==2 the notice of a teammate is not shown here
+call Coop.stop
+check CoopUi.screen==0 back to playing alone
+exit

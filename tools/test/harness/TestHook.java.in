@@ -25,8 +25,9 @@ import java.util.*;
  *   fight Cls.field FRAMES      walk towards x = Cls.field and slash
  *   dump FILE                   full state dump
  *   trace on|sim|off            per-frame state hashes into trace.txt; sim: only the game simulation
- *                               (no core.render / core.ui / core.fx class, no field of this machine
- *                               only), the same on every co-op machine whatever its screen and slot
+ *                               (no core.render / core.ui / core.fx class except the dialogue, no
+ *                               field of this machine only), the same on every co-op machine
+ *                               whatever its screen, slot and open menus
  *   include FILE                (read time) splice another script, path relative to this one
  *   log TEXT / exit
  * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && .
@@ -73,10 +74,13 @@ public final class TestHook {
 
     /** Left out of "trace sim": drawing / UI / effects of this machine. */
     private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx."};
+    /** In "trace sim" although in a package above: the dialogue pages decide when its action runs. */
+    private static final Set<String> SIM_CLASSES = new HashSet<String>(Arrays.asList("core.ui.Dialogue"));
     /** Left out of "trace sim": fields of this machine only (its slot, its screen). */
     private static final Set<String> NOT_SIM_FIELDS = new HashSet<String>(Arrays.asList(
             "Coop.me", "Coop.spectated", "LogicView.savedCameraX", "LogicView.savedCameraY",
-            "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current"));
+            "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current",
+            "Dialogue.boxX"));
 
     public static int seed() {
         return 123;
@@ -442,6 +446,9 @@ public final class TestHook {
     }
 
     private static boolean isSim(Class k) {
+        if (SIM_CLASSES.contains(k.getName())) {
+            return true;
+        }
         for (String p : NOT_SIM_PACKAGES) {
             if (k.getName().startsWith(p)) {
                 return false;

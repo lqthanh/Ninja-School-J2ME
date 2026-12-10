@@ -29,6 +29,7 @@ import core.quest.Skills;
 import core.render.Camera;
 import core.render.HeroSprites;
 import core.render.Viewport;
+import core.ui.CoopUi;
 import core.ui.Hud;
 import core.ui.MessageBox;
 import core.ui.MessageType;
@@ -854,10 +855,12 @@ public final class PlayerController {
                 FinalBoss.hp = FinalBoss.maxHp;
             }
 
-            MessageBox.show(MessageType.GAME_NOTICE);
-            GameState.current = GameState.MESSAGE;
             if (Coop.active) {
+                CoopUi.notice(MessageType.GAME_NOTICE, null);
                 Coop.onWipe();
+            } else {
+                MessageBox.show(MessageType.GAME_NOTICE);
+                GameState.current = GameState.MESSAGE;
             }
         }
     }

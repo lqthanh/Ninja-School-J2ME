@@ -165,7 +165,7 @@ public final class Cutscene {
         Input.clearHeld();
         Input.clearPressed();
         if (Coop.active) {
-            Coop.reviveDead();
+            Coop.onCutsceneStart();
         }
     }
 

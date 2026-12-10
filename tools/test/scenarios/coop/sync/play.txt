@@ -1,4 +1,4 @@
-# Co-op step 2a, shared part of sync_*.txt: 4 players on map 9 (ninjas throwing darts), far apart so
+# Co-op steps 2a / 2b, shared part of sync_*.txt: 4 players on map 9 (ninjas throwing darts), far apart so
 # their views differ; keys per slot (pkey), the same whatever slot this machine is. Per-frame hashes
 # of the game simulation only ("trace sim") must be the same in every run.
 waitfor GameState.current==GameState.SETUP_PROMPT 2000
@@ -65,7 +65,21 @@ pkey 2 -5
 wait 20
 pkey 1 -5
 pkey 3 -5
-wait 300
+wait 100
+# 2b: the menu of this machine is open (its player gets no key, as no slot gets keys from here on);
+# commands of other players (a potion, a purchase) and a level-up notice: the same simulation everywhere
+key -6
+wait 5
+call CoopCommands.push 1 1 0 0 0
+call CoopCommands.push 3 2 0 3 0
+wait 10
+call Combat.gainExp 100000
+wait 20
+check PlayerStats.level>1&&CoopUi.screen==GameState.MESSAGE level-up notice over the menu
+key -2
+wait 5
+key -6
+wait 160
 check GameState.current==GameState.PLAYING still playing
 trace off
 exit

@@ -5,6 +5,7 @@ import core.player.Player;
 import core.player.PlayerAction;
 import core.player.PlayerStats;
 import core.render.HeroSprites;
+import core.ui.Hud;
 import core.util.MathUtil;
 import javax.microedition.lcdui.Image;
 
@@ -65,6 +66,11 @@ public final class PlayerSlots {
     public static boolean[] hidden;
     public static boolean[] transformed;
     public static boolean[] nearGirl;
+    /**
+     * Nhãn phím mềm phải ({@link Hud#rightSoftKeyLabel}): cho biết nhân vật đang đứng cạnh ai để nói
+     * chuyện, nên là trạng thái riêng của từng nhân vật.
+     */
+    public static String[] talkLabel;
     /** HP / MP hiện tại (HP / MP tối đa dùng chung, ở {@link PlayerStats}). */
     public static int[] hp;
     public static int[] mp;
@@ -130,6 +136,7 @@ public final class PlayerSlots {
         hidden = new boolean[n];
         transformed = new boolean[n];
         nearGirl = new boolean[n];
+        talkLabel = new String[n];
         hp = new int[n];
         mp = new int[n];
         headsSwapped = new boolean[n];
@@ -255,9 +262,8 @@ public final class PlayerSlots {
     public static void keyDown(int slot, int code) {
         Input.keyDown(held[slot], pressed[slot], code);
         if (slot != Coop.me) {
-            // Menu và nói chuyện (2 phím mềm) chỉ dành cho nhân vật của máy này.
+            // Menu (phím mềm trái) là giao diện riêng của từng máy (core.ui.CoopUi), không đi vào mô phỏng.
             held[slot][Input.KEY_SOFT_LEFT] = pressed[slot][Input.KEY_SOFT_LEFT] = false;
-            held[slot][Input.KEY_SOFT_RIGHT] = pressed[slot][Input.KEY_SOFT_RIGHT] = false;
         }
     }
 
@@ -303,6 +309,7 @@ public final class PlayerSlots {
         Player.hidden = hidden[slot];
         Player.transformed = transformed[slot];
         Player.nearGirl = nearGirl[slot];
+        Hud.rightSoftKeyLabel = talkLabel[slot];
         PlayerStats.hp = hp[slot];
         PlayerStats.mp = mp[slot];
         Input.held = held[slot];
@@ -346,6 +353,7 @@ public final class PlayerSlots {
         hidden[slot] = Player.hidden;
         transformed[slot] = Player.transformed;
         nearGirl[slot] = Player.nearGirl;
+        talkLabel[slot] = Hud.rightSoftKeyLabel;
         hp[slot] = PlayerStats.hp;
         mp[slot] = PlayerStats.mp;
     }

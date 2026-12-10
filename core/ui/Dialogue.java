@@ -3,6 +3,8 @@ package core.ui;
 import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.render.Camera;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -14,6 +16,11 @@ import javax.microedition.lcdui.Graphics;
  * bong bóng. Chữ hiện dần từng ký tự ({@link #typeTick()}); bấm phím bắn thì hiện hết
  * trang hoặc sang trang sau ({@link #advance()}). Hết trang cuối thì game ẩn bong bóng
  * và chạy hành động {@link #finishAction}.
+ *
+ * <p>Chơi nhiều người: số trang / dòng là trạng thái mô phỏng (quyết định lúc nào chạy hành động), nên
+ * được ngắt theo độ rộng cố định ({@link LogicView#WIDTH}) chứ không theo màn hình của máy; vị trí
+ * bong bóng tính lúc vẽ theo camera của máy. Khi một người nói chuyện với NPC ({@link Coop#npcTalk}),
+ * người khác cũng thấy đúng bong bóng đó nhưng không có thanh "Tiếp tục".
  */
 public final class Dialogue {
     /** Không có hành động khi đóng lời thoại. */
@@ -66,6 +73,8 @@ public final class Dialogue {
     public static void draw(Graphics g) {
         g.translate(-g.getTranslateX(), -g.getTranslateY());
         g.setClip(-1, -1, Viewport.screenWidth + 2, Viewport.screenHeight + 2);
+        int boxX = Coop.active ? placeBox() : Dialogue.boxX;
+        boolean reader = !Coop.active || !Coop.npcTalk || Coop.talker == Coop.me;
         boxLines = pages[page].length;
         int boxY = Dialogue.speakerY - Camera.y - (boxLines << 4);
         boolean boxBelowSpeaker = true;
@@ -96,6 +105,11 @@ public final class Dialogue {
             FontGraph.drawRegular(g, pages[page][shownLines].substring(0, shownChars), boxX + (boxWidth >> 1), boxY + (shownLines << 4));
         }
 
+        if (!reader) {
+            // Người khác đang nói chuyện với NPC: chỉ thấy bong bóng, giữ thanh trạng thái của mình.
+            return;
+        }
+
         g.setColor(0);
         g.fillRect(0, Hud.y + 33, Hud.width, 15);
         if (boxBelowSpeaker && Dialogue.speakerX > Camera.x + 10 && Dialogue.speakerX < Camera.x + Viewport.viewWidth - 10) {
@@ -107,6 +121,20 @@ public final class Dialogue {
         }
     }
 
+    /** Chơi nhiều người: vị trí x của bong bóng theo camera của máy (như lúc mở khi chơi đơn). */
+    private static int placeBox() {
+        int x = Dialogue.speakerX - (boxWidth >> 1) - Camera.x;
+        if (x < 2) {
+            x = 2;
+        }
+
+        if (x + boxWidth > Viewport.viewWidth - 2) {
+            x = Viewport.viewWidth - 2 - boxWidth;
+        }
+
+        return x;
+    }
+
     public static void open(String[] lines, int finishAction, int speakerX, int speakerY) {
         Dialogue.finishAction = finishAction;
         Dialogue.speakerX = speakerX;
@@ -114,6 +142,21 @@ public final class Dialogue {
         pageCount = lines.length;
         page = 0;
         pages = new String[pageCount][];
+        if (Coop.active) {
+            // Lời thoại mới (của cutscene, sự kiện...) thay lời thoại NPC đang mở; người mở lời thoại
+            // NPC được Coop đánh dấu lại sau khi gọi hàm này.
+            Coop.npcTalk = false;
+            boxWidth = LogicView.WIDTH >> 1;
+            for (int i = 0; i < pageCount; ++i) {
+                pages[i] = FontGraph.wrapRegularText(lines[i], boxWidth - 20);
+            }
+
+            visible = true;
+            shownChars = 0;
+            shownLines = 0;
+            return;
+        }
+
         boxWidth = Viewport.viewWidth >> 1;
         if (boxWidth < 120) {
             boxWidth = 120;

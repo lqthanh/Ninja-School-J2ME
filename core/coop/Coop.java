@@ -1,10 +1,12 @@
 package core.coop;
 
+import core.app.MapLoader;
 import core.combat.Combat;
-import core.coop.Coop;
 import core.input.Input;
+import core.item.Inventory;
 import core.item.MoneyDrops;
 import core.item.PotionDrops;
+import core.map.GameMap;
 import core.map.MapExits;
 import core.monster.ArcProjectiles;
 import core.monster.BoarBoss;
@@ -23,10 +25,18 @@ import core.player.PlayerAction;
 import core.player.PlayerController;
 import core.player.PlayerInput;
 import core.player.PlayerStats;
+import core.quest.QuestAction;
 import core.quest.QuestItem;
 import core.render.Camera;
 import core.render.Viewport;
+import core.save.Save;
+import core.save.SaveGame;
+import core.story.Cutscene;
+import core.ui.CoopUi;
+import core.ui.Dialogue;
 import core.ui.Hud;
+import core.ui.MessageType;
+import core.ui.WorldMap;
 
 /**
  * Chế độ nhiều người chơi (co-op). Khi {@link #active} là false (chơi đơn), game chạy đúng code gốc:
@@ -58,6 +68,14 @@ public final class Coop {
     /** Người khởi xướng lần đổi map gần nhất: save tự động khi vào map ghi nhân vật này. */
     public static int initiator;
     /**
+     * Lời thoại đang mở là của một người nói chuyện với NPC / bạn học / cô bé ({@link #talker}): chỉ
+     * người đó đọc tiếp (phím bắn), người khác vẫn chơi và thấy bong bóng, nhưng không nói chuyện
+     * được với ai cho tới khi xong. Lời thoại khác (cutscene, sự kiện) vẫn dừng phím của mọi người.
+     */
+    public static boolean npcTalk;
+    /** Người đang nói chuyện khi {@link #npcTalk}. */
+    public static int talker;
+    /**
      * Số xe của map (không kể xe thêm cho đồng đội); -1 khi map đang được nạp. Chỉ được gán khi bật
      * co-op (chơi đơn giữ giá trị mặc định).
      */
@@ -73,6 +91,9 @@ public final class Coop {
         EnemyHp.rescale(1, playerCount);
         active = true;
         initiator = ANCHOR;
+        npcTalk = false;
+        talker = 0;
+        CoopUi.reset();
         mapBikes = Motorbikes.count;
         giveOwnBikes(ANCHOR);
         snapCamera();
@@ -80,6 +101,10 @@ public final class Coop {
 
     /** Quay về chơi đơn, giữ nhân vật {@link #ANCHOR}. */
     public static void stop() {
+        CoopUi.reset();
+        CoopCommands.clear();
+        npcTalk = false;
+        talker = 0;
         EnemyHp.rescale(PlayerSlots.count, 1);
         PlayerSlots.clear();
         LogicView.clear();
@@ -90,7 +115,8 @@ public final class Coop {
 
     /**
      * Thay {@link PlayerInput#update()}: xử lý phím của từng nhân vật (người đang chờ hồi sinh thì
-     * không); nhân vật của máy đang chờ hồi sinh thì phím trái / phải đổi người được theo dõi.
+     * không; người đang nói chuyện thì chỉ đọc lời thoại); nhân vật của máy đang chờ hồi sinh thì phím
+     * trái / phải đổi người được theo dõi.
      */
     public static void updateInput() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
@@ -113,9 +139,47 @@ public final class Coop {
             CoopBot.think(slot);
         }
 
-        if (!PlayerSlots.waiting[slot]) {
-            PlayerInput.update();
+        if (npcTalk && slot == talker) {
+            updateTalk();
+            return;
         }
+
+        if (Dialogue.visible) {
+            // Đang có lời thoại: không ai khác nói chuyện được.
+            Input.pressed[Input.KEY_SOFT_RIGHT] = false;
+        }
+
+        if (!PlayerSlots.waiting[slot]) {
+            boolean talking = Dialogue.visible;
+            PlayerInput.update();
+            if (!talking && Dialogue.visible) {
+                npcTalk = true;
+                talker = slot;
+            }
+        }
+    }
+
+    /**
+     * Nhân vật đang được nạp đang nói chuyện: phím bắn đọc tiếp (như chơi đơn), các phím khác bị bỏ,
+     * đọc hết thì chạy hành động của lời thoại với nhân vật này.
+     */
+    private static void updateTalk() {
+        if (Input.pressed[Input.KEY_FIRE]) {
+            Dialogue.advance();
+            if (Dialogue.isFinished()) {
+                Dialogue.visible = false;
+                npcTalk = false;
+                QuestAction.onDialogueFinished();
+                if (Dialogue.visible && !Cutscene.playing) {
+                    // Hành động mở tiếp lời thoại (vd. giao nhiệm vụ): vẫn là của người này.
+                    npcTalk = true;
+                    talker = PlayerSlots.current;
+                }
+            }
+        }
+
+        Input.clearPressed();
+        Hud.dirty = true;
     }
 
     /** Thay {@link PlayerController#update()}: cập nhật từng nhân vật và bộ đếm hồi sinh. */
@@ -231,6 +295,21 @@ public final class Coop {
         PlayerSlots.select(cur);
     }
 
+    /** Bạn học {@code i} bắt đầu đi chỗ khác: ai đang đứng cạnh để nói chuyện với bạn học này thì thôi. */
+    public static void onClassmateLeaves(int i) {
+        int cur = PlayerSlots.current;
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            PlayerSlots.select(slot);
+            if (Player.nearClassmate == i) {
+                Player.nearClassmate = -1;
+                Hud.rightSoftKeyLabel = " ";
+                Hud.dirty = true;
+            }
+        }
+
+        PlayerSlots.select(cur);
+    }
+
     /** Gọi khi lên cấp: người còn sống hồi đầy HP / MP, người đang chết hồi sinh với đầy HP / MP. */
     public static void onLevelUp() {
         int cur = PlayerSlots.current;
@@ -247,8 +326,24 @@ public final class Coop {
         PlayerSlots.select(cur);
     }
 
-    /** Bắt đầu cutscene: người đang chết hồi sinh ngay ở điểm đầu map với 1/3 HP / MP. */
-    public static void reviveDead() {
+    /**
+     * Bắt đầu cutscene: dừng lời thoại NPC đang mở (cutscene dùng lời thoại riêng), người đang chết
+     * hồi sinh ngay ở điểm đầu map với 1/3 HP / MP.
+     */
+    public static void onCutsceneStart() {
+        endNpcTalk();
+        reviveDead();
+    }
+
+    /** Bỏ lời thoại NPC đang mở (không chạy hành động của lời thoại). */
+    private static void endNpcTalk() {
+        if (npcTalk) {
+            npcTalk = false;
+            Dialogue.visible = false;
+        }
+    }
+
+    private static void reviveDead() {
         int cur = PlayerSlots.current;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             PlayerSlots.select(slot);
@@ -309,6 +404,8 @@ public final class Coop {
      * xe vẫn cưỡi (xe được mang theo).
      */
     public static void onMapChange() {
+        endNpcTalk();
+        CoopUi.close();
         initiator = PlayerSlots.current;
         mapBikes = -1;
         EnemyHp.rescale(PlayerSlots.count, 1);
@@ -368,6 +465,85 @@ public final class Coop {
         if (mapBikes >= 0) {
             Motorbikes.truncate(mapBikes);
         }
+    }
+
+    /**
+     * Lệnh "Lưu" của nhân vật đang được nạp: ghi save như chơi đơn với nhân vật này (chỉ khi đứng
+     * yên, như "Lưu và thoát"). Save có HP gốc của boss và chỉ các xe của map; game chạy tiếp như cũ.
+     */
+    static void save() {
+        boolean mine = PlayerSlots.current == me;
+        if (Player.action != PlayerAction.STAND) {
+            if (mine) {
+                CoopUi.notice(MessageType.GAME_NOTICE, "Bạn chỉ có thể lưu khi nhân vật đang đứng yên.");
+            }
+
+            return;
+        }
+
+        int boarHp = BoarBoss.hp;
+        int tonikuHp = Toniku.hp;
+        int finalBossHp = FinalBoss.hp;
+        int riverHp = RiverMonster.hp;
+        BoarBoss.hp = EnemyHp.base(boarHp);
+        Toniku.hp = EnemyHp.base(tonikuHp);
+        FinalBoss.hp = EnemyHp.base(finalBossHp);
+        RiverMonster.hp = EnemyHp.base(riverHp);
+        int bikes = Motorbikes.count;
+        int[] bikeX = Motorbikes.x;
+        int[] bikeY = Motorbikes.y;
+        int[] bikeFacing = Motorbikes.facing;
+        int[] bikeFrame = Motorbikes.frame;
+        int[] bikeFalling = Motorbikes.falling;
+        int[] bikeVy = Motorbikes.vy;
+        if (mapBikes >= 0) {
+            Motorbikes.truncate(mapBikes);
+        }
+
+        SaveGame.save();
+        Motorbikes.count = bikes;
+        Motorbikes.x = bikeX;
+        Motorbikes.y = bikeY;
+        Motorbikes.facing = bikeFacing;
+        Motorbikes.frame = bikeFrame;
+        Motorbikes.falling = bikeFalling;
+        Motorbikes.vy = bikeVy;
+        BoarBoss.hp = boarHp;
+        Toniku.hp = tonikuHp;
+        FinalBoss.hp = finalBossHp;
+        RiverMonster.hp = riverHp;
+        if (mine) {
+            CoopUi.notice("Đã lưu!");
+        }
+    }
+
+    /**
+     * Lệnh chuyển đến vùng {@code area} (bản đồ thế giới) của nhân vật đang được nạp: như xác nhận
+     * chuyển vùng khi chơi đơn, cả đội đi theo. Trả về true nếu đã bắt đầu chuyển map.
+     */
+    static boolean travel(int area) {
+        int slot = PlayerSlots.current;
+        int from = WorldMap.areaOfMap(GameMap.id);
+        if (!PlayerSlots.isAlive(slot) || PlayerSlots.waiting[slot] || area < 0 || area >= WorldMap.AREA_COUNT || !WorldMap.visited[area] || area == from) {
+            return false;
+        }
+
+        int cost = WorldMap.travelCost(from, area);
+        if (cost > Inventory.money) {
+            if (slot == me) {
+                CoopUi.notice(MessageType.NOT_ENOUGH_MONEY, null);
+            }
+
+            return false;
+        }
+
+        Inventory.money -= cost;
+        MapLoader.releaseSprites();
+        Player.checkpointX = Player.x = WorldMap.spawnTileX[area] * GameMap.TILE_SIZE;
+        Player.checkpointY = Player.y = WorldMap.spawnTileY[area] * GameMap.TILE_SIZE;
+        Save.pendingSave = true;
+        MapLoader.change(area);
+        return true;
     }
 
     /** Sau {@link Motorbikes#update()} (chỉ đổi khung hình xe của máy): đổi khung hình xe đồng đội đang cưỡi. */

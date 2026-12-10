@@ -3,6 +3,7 @@ package core.npc;
 import assets.FontGraph;
 import core.app.GameState;
 import core.combat.Combat;
+import core.coop.Coop;
 import core.fx.Blood;
 import core.fx.Dust;
 import core.fx.FloatingText;
@@ -138,7 +139,9 @@ public final class ClassmateAI {
                 Classmates.facing[i] = offset > 0 ? 1 : -1;
                 Classmates.vx[i] = Classmates.facing[i] << 2;
                 Classmates.state[i] = Classmates.STATE_WALK;
-                if (Player.nearClassmate == i) {
+                if (Coop.active) {
+                    Coop.onClassmateLeaves(i);
+                } else if (Player.nearClassmate == i) {
                     Player.nearClassmate = -1;
                     Hud.rightSoftKeyLabel = " ";
                     Hud.dirty = true;

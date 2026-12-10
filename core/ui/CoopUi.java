@@ -1,0 +1,314 @@
+package core.ui;
+
+import assets.Sound;
+import core.app.App;
+import core.app.GameState;
+import core.coop.Coop;
+import core.coop.CoopCommands;
+import core.coop.PlayerSlots;
+import core.input.Input;
+import core.map.GameMap;
+import core.player.PlayerAction;
+import core.render.HeroSprites;
+import core.render.Viewport;
+import core.story.Cutscene;
+import javax.microedition.lcdui.Graphics;
+
+/**
+ * Giao diện riêng của máy này khi chơi nhiều người: menu trong game, túi đồ, bản đồ thế giới, cửa
+ * hàng và hộp thông báo. Khác chơi đơn, game không dừng khi mở giao diện: {@link GameState#current}
+ * vẫn là PLAYING, giao diện được vẽ đè lên màn chơi, và trong lúc mở nhân vật của máy đứng yên (phím
+ * của máy chỉ đi vào giao diện). Những gì đổi trạng thái chung (dùng bình thuốc, mua hàng, lưu,
+ * chuyển vùng) được gửi thành lệnh ({@link CoopCommands}).
+ *
+ * <p>Thứ tự ưu tiên (lớp trên nhận phím trước và được vẽ sau cùng):
+ * <ol>
+ * <li>thông báo của game ({@link #notice}: lên cấp, trọng thương, kết quả lệnh...), hiện đè lên màn
+ * hình đang mở, đóng thì quay lại màn hình đó; các thông báo đến sau xếp hàng chờ;</li>
+ * <li>màn hình đang mở ({@link #screen}) cùng hộp thông báo của chính nó (xác nhận chuyển vùng...).</li>
+ * </ol>
+ * (Bảng bỏ phiếu của giai đoạn sau sẽ là lớp trên cùng.)
+ *
+ * <p>Các màn hình dùng lại code chơi đơn: trong lúc xử lý phím, {@link GameState#current} tạm được
+ * gán bằng màn hình đang mở, và phím của nhân vật đang được nạp tạm là phím của máy.
+ */
+public final class CoopUi {
+    /** Số thông báo chờ tối đa; thêm nữa thì bỏ. */
+    private static final int MAX_NOTICES = 4;
+
+    /** Màn hình đang mở (GameState.GAME_MENU, INVENTORY, WORLD_MAP, SHOP, MESSAGE); 0 nếu không mở gì. */
+    public static int screen;
+    /** Màn hình nằm dưới hộp thông báo khi {@link #screen} là MESSAGE (0: màn chơi). */
+    private static int under;
+    /** Hộp thông báo đang mở là thông báo của game (không phải hộp của màn hình bên dưới). */
+    private static boolean noticeShown;
+    /** Thông báo của game đang chờ: loại hộp (MessageType) và nội dung (null: nội dung mặc định). */
+    private static int[] noticeTypes;
+    private static String[] noticeTexts;
+    private static int noticeCount;
+
+    private CoopUi() {
+    }
+
+    /** Đang mở giao diện (nhân vật của máy đứng yên, phím của máy đi vào giao diện). */
+    public static boolean isOpen() {
+        return screen != 0;
+    }
+
+    /** Bắt đầu / thôi chơi nhiều người: đóng mọi thứ, bỏ thông báo đang chờ. */
+    public static void reset() {
+        close();
+        screen = 0;
+        under = 0;
+        noticeShown = false;
+        noticeTypes = null;
+        noticeTexts = null;
+        noticeCount = 0;
+    }
+
+    /** Thông báo của game với nội dung {@code text}, nút OK. */
+    public static void notice(String text) {
+        notice(MessageType.LEVEL_UP, text);
+    }
+
+    /** Thông báo của game loại {@code type} (MessageType), nội dung {@code text} (null: mặc định). */
+    public static void notice(int type, String text) {
+        if (noticeTypes == null) {
+            noticeTypes = new int[MAX_NOTICES];
+            noticeTexts = new String[MAX_NOTICES];
+        }
+
+        if (noticeCount < MAX_NOTICES) {
+            noticeTypes[noticeCount] = type;
+            noticeTexts[noticeCount] = text;
+            ++noticeCount;
+        }
+    }
+
+    /** Mở cửa hàng cho nhân vật của máy (vừa nói chuyện với người bán hàng). */
+    public static void openShop(int mode) {
+        if (screen == 0) {
+            ShopScreen.openLocal(mode);
+            screen = GameState.SHOP;
+        }
+    }
+
+    /**
+     * Đóng màn hình đang mở (đổi map: bản đồ, cửa hàng... không còn đúng nữa). Thông báo của game
+     * đang hiện thì vẫn hiện, đóng nó thì quay về màn chơi.
+     */
+    public static void close() {
+        int base = screen == GameState.MESSAGE ? under : screen;
+        if (base == GameState.WORLD_MAP) {
+            WorldMap.close();
+        } else if (base == GameState.SHOP) {
+            ShopScreen.release();
+        }
+
+        if (noticeShown) {
+            under = 0;
+        } else if (screen != 0) {
+            screen = 0;
+            under = 0;
+            UiFrame.release();
+            Hud.dirty = true;
+        }
+    }
+
+    /**
+     * Mỗi frame chơi, trước mô phỏng: hiện thông báo đang chờ, xử lý phím của máy cho giao diện đang
+     * mở (phím mềm trái mở menu). Giao diện đang mở thì phím của máy bị xóa sau đó.
+     */
+    public static void update() {
+        showNextNotice();
+        if (screen == 0) {
+            if (Input.devicePressed[Input.KEY_SOFT_LEFT]) {
+                Input.devicePressed[Input.KEY_SOFT_LEFT] = false;
+                if (canOpenMenu()) {
+                    GameMenu.open();
+                    screen = GameState.GAME_MENU;
+                    clearDeviceKeys();
+                }
+            }
+
+            return;
+        }
+
+        boolean[] held = Input.held;
+        boolean[] pressed = Input.pressed;
+        Input.held = Input.deviceHeld;
+        Input.pressed = Input.devicePressed;
+        int before = screen;
+        GameState.current = screen;
+        updateScreen();
+        screen = GameState.current == GameState.PLAYING ? 0 : GameState.current;
+        GameState.current = GameState.PLAYING;
+        Input.held = held;
+        Input.pressed = pressed;
+        if (screen == GameState.MESSAGE && before != GameState.MESSAGE) {
+            under = before;
+        }
+
+        if (screen == 0) {
+            Hud.dirty = true;
+        }
+
+        clearDeviceKeys();
+    }
+
+    /** Menu mở được khi không có cutscene và nhân vật của máy không đang đọc lời thoại. */
+    private static boolean canOpenMenu() {
+        if (Cutscene.playing) {
+            return false;
+        }
+
+        return !Dialogue.visible || Coop.npcTalk && Coop.talker != Coop.me;
+    }
+
+    private static void clearDeviceKeys() {
+        for (int i = 0; i < Input.KEY_COUNT; ++i) {
+            Input.deviceHeld[i] = false;
+            Input.devicePressed[i] = false;
+        }
+    }
+
+    private static void showNextNotice() {
+        if (noticeShown || noticeCount == 0 || screen == GameState.MESSAGE) {
+            return;
+        }
+
+        under = screen;
+        noticeShown = true;
+        MessageBox.show(noticeTypes[0]);
+        if (noticeTexts[0] != null) {
+            MessageBox.setText(noticeTexts[0]);
+        }
+
+        --noticeCount;
+        for (int i = 0; i < noticeCount; ++i) {
+            noticeTypes[i] = noticeTypes[i + 1];
+            noticeTexts[i] = noticeTexts[i + 1];
+        }
+
+        noticeTexts[noticeCount] = null;
+        screen = GameState.MESSAGE;
+    }
+
+    /** Một frame của màn hình đang mở; màn hình mới (hoặc PLAYING nếu đóng) ghi vào GameState.current. */
+    private static void updateScreen() {
+        switch (screen) {
+            case GameState.GAME_MENU:
+                updateMenu();
+                break;
+            case GameState.INVENTORY:
+                InventoryScreen.update();
+                break;
+            case GameState.WORLD_MAP:
+                if (WorldMap.update() == WorldMap.RESULT_CLOSE) {
+                    GameState.current = GameState.PLAYING;
+                }
+                break;
+            case GameState.SHOP:
+                if (ShopScreen.update() == ShopScreen.RESULT_CLOSE) {
+                    GameState.current = GameState.PLAYING;
+                }
+                break;
+            case GameState.MESSAGE:
+                updateMessage();
+                break;
+        }
+    }
+
+    private static void updateMenu() {
+        switch (GameMenu.update()) {
+            case GameMenu.RESULT_CLOSE:
+                UiFrame.release();
+                GameState.current = GameState.PLAYING;
+                break;
+            case GameMenu.ITEM_USE_ITEM:
+                InventoryScreen.open();
+                GameState.current = GameState.INVENTORY;
+                break;
+            case GameMenu.ITEM_WORLD_MAP:
+                WorldMap.open(GameMap.id);
+                GameState.current = GameState.WORLD_MAP;
+                break;
+            case GameMenu.ITEM_MUSIC:
+                Sound.setEnabled(Sound.disabled, GameMap.id);
+                break;
+            case GameMenu.ITEM_SAVE:
+                CoopCommands.push(Coop.me, CoopCommands.SAVE, 0, 0, 0);
+                UiFrame.release();
+                GameState.current = GameState.PLAYING;
+                break;
+            case GameMenu.ITEM_EXIT:
+                PlayerSlots.storeCurrent();
+                if (PlayerSlots.action[Coop.me] != PlayerAction.STAND) {
+                    MessageBox.show(MessageType.GAME_NOTICE);
+                    MessageBox.setText("Bạn chỉ có thể thoát khi nhân vật đang đứng yên.");
+                    GameState.current = GameState.MESSAGE;
+                } else {
+                    App.running = false;
+                }
+                break;
+        }
+    }
+
+    private static void updateMessage() {
+        int result = MessageBox.update();
+        if (result == MessageBox.RESULT_NONE) {
+            return;
+        }
+
+        if (noticeShown) {
+            noticeShown = false;
+            if (under == 0) {
+                UiFrame.release();
+                GameState.current = GameState.PLAYING;
+            } else {
+                GameState.current = under;
+            }
+        } else if (result == MessageBox.RESULT_LEFT) {
+            if (MessageBox.type == MessageType.TRAVEL_CONFIRM) {
+                // Đủ tiền hay không do lệnh quyết định; đổi map thì bản đồ được đóng.
+                CoopCommands.push(Coop.me, CoopCommands.TRAVEL, WorldMap.selected, 0, 0);
+                GameState.current = GameState.WORLD_MAP;
+            } else {
+                MessageBox.onConfirmed();
+            }
+        } else if (MessageBox.type == MessageType.TRAVEL_CONFIRM) {
+            GameState.current = GameState.WORLD_MAP;
+        }
+    }
+
+    /** Vẽ giao diện đang mở đè lên màn chơi (nhân vật của máy đang được nạp). */
+    public static void draw(Graphics g) {
+        if (screen == 0) {
+            return;
+        }
+
+        int base = screen == GameState.MESSAGE ? under : screen;
+        g.translate(-g.getTranslateX(), -g.getTranslateY());
+        g.setClip(0, 0, Viewport.screenWidth, Viewport.screenHeight);
+        switch (base) {
+            case GameState.GAME_MENU:
+                GameMenu.draw(g, Hud.weaponIcons[0]);
+                break;
+            case GameState.WORLD_MAP:
+                WorldMap.draw(g, HeroSprites.heads[0], Hud.weaponIcons[0]);
+                break;
+            case GameState.INVENTORY:
+                InventoryScreen.drawWithHud(g);
+                break;
+            case GameState.SHOP:
+                ShopScreen.drawWithHud(g);
+                break;
+        }
+
+        if (screen == GameState.MESSAGE) {
+            g.translate(-g.getTranslateX(), -g.getTranslateY());
+            g.setClip(0, 0, Viewport.screenWidth, Viewport.screenHeight);
+            MessageBox.draw(g);
+        }
+    }
+}

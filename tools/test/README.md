@@ -90,15 +90,17 @@ và `PlayerStats.*` cho chắc chắn mới nhất.
 
 | Kịch bản | Nội dung |
 |---|---|
-| `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm của người khác không mở menu; tắt co-op quay về chơi đơn |
+| `slots` | 4 người ở map 1: mỗi người di chuyển / nhảy bằng phím riêng, bàn phím thật chỉ điều khiển slot 0, phím mềm trái của người khác không mở menu, của máy thì mở menu riêng của máy (`CoopUi.screen`), game không dừng; tắt co-op quay về chơi đơn |
 | `view` | `transform_edit.sav`: vẽ đồng đội kèm số thứ tự, mỗi người một bộ ảnh đầu (người 2 hết biến hình, nhân vật của máy vẫn biến hình), thanh HP / MP đồng đội ở góc trên bên phải |
 | `target` | `transform_edit.sav`: đồng đội nhặt tiền / bình thuốc (hồi cho người nhặt), bị đạn thẳng / đạn vòng cung bắn trúng, cô gái đi theo người gần nhất (chơi đơn lại thì quay về nhân vật của máy), cóc xanh ở map 4 đánh đồng đội đứng cạnh nó; chọn mục tiêu bỏ qua người ẩn thân và người đã chết |
-| `death` | `transform_edit.sav` (điểm hồi sinh của save này là 0, 0): một người chết thì chờ riêng 15 giây (375 frame tính từ lúc HP về 0, số giây hiện ở thanh đồng đội) rồi hồi sinh ở điểm đầu map với 1/3 HP / MP, không bị trừ EXP; nhân vật của máy chết thì camera theo đồng đội còn sống (phím trái / phải đổi người), giữa màn hình hiện "hồi sinh sau N"; cả đội cùng chết thì chạy luồng trọng thương của bản gốc một lần (EXP giảm một nửa một lần, mọi người về điểm đầu map với 1/3 HP); lên cấp thì người sống hồi đầy, người chết hồi sinh với đầy HP / MP; bắt đầu cutscene thì người chết hồi sinh ngay |
+| `death` | `transform_edit.sav` (điểm hồi sinh của save này là 0, 0): một người chết thì chờ riêng 15 giây (375 frame tính từ lúc HP về 0, số giây hiện ở thanh đồng đội) rồi hồi sinh ở điểm đầu map với 1/3 HP / MP, không bị trừ EXP; nhân vật của máy chết thì camera theo đồng đội còn sống (phím trái / phải đổi người), giữa màn hình hiện "hồi sinh sau N"; cả đội cùng chết thì chạy luồng trọng thương của bản gốc một lần (EXP giảm một nửa một lần, mọi người về điểm đầu map với 1/3 HP, thông báo không dừng game); lên cấp thì người sống hồi đầy, người chết hồi sinh với đầy HP / MP; bắt đầu cutscene thì người chết hồi sinh ngay |
 | `scale` | `transform_edit.sav`: HP và HP tối đa của kẻ địch nhân số người chơi, sát thương giữ nguyên (4 người: 1000 → 4000, đòn 100 vẫn mất 100, đòn 1 mất 1); đổi số người giữ tỉ lệ HP còn lại (làm tròn lên); đổi map thì map mới nhân HP (cả ninja, kể cả khi ninja hồi sinh), HP boss mang theo không bị nhân hai lần; save tự động ghi HP gốc |
 | `scale_save` | `transform_edit.sav`: save luôn ghi HP gốc, nạp thì HP nhân số người lúc nạp: save tự động khi 4 người → nạp khi 2 người (Toniku, boss cuối x2); "Lưu và thoát" khi 2 người với boss lợn rừng đã mất máu → nạp khi 4 người (500/1200 thành 2000/4800); save khi chơi đơn → nạp khi 3 người (x3) |
 | `map` | `transform_edit.sav`: đồng đội ra mép trái map 1 thì cả đội sang map 5, tới cùng điểm vào; người đang chờ hồi sinh được hồi sinh ở đó với 1/3 HP; ai cũng giữ HP của mình; save tự động của map mới ghi HP của người khởi xướng (đọc lại bằng `call SaveGame.load`) |
 | `bike` | `final_bike.sav` (map 95, đang cưỡi xe): bật co-op thì mỗi đồng đội có xe riêng, có hiệu ứng chạy; đổi sang map 2 vẫn cưỡi xe riêng; save tự động chỉ ghi các xe của map (xe đỗ + xe của người khởi xướng, như chơi đơn); xe đỗ đã có người cưỡi thì người khác đáp lên cũng không lấy được; nạp save như menu chính (`Save.pendingLoad` + `MapLoader.change`) thì mọi người nhận HP, vị trí của save và ai cũng có xe |
-| `sync_me0`, `sync_me2`, `sync_me3` | `sync/play.txt` (`transform_edit.sav`, 4 người ở xa nhau trên map 9 có ninja, phím từng slot bằng `pkey`) với máy này chơi slot 0 / 2 / 3; `trace sim` chỉ băm trạng thái mô phỏng. Chạy với cỡ màn hình khác nhau thì hash từng frame của 3 lần chạy phải giống hệt (so cột `ALL` của `trace.txt`); phi tiêu chỉ người 4 nhìn thấy vẫn còn dù màn hình của máy ở chỗ khác |
+| `sync_me0`, `sync_me2`, `sync_me3` | `sync/play.txt` (`transform_edit.sav`, 4 người ở xa nhau trên map 9 có ninja, phím từng slot bằng `pkey`) với máy này chơi slot 0 / 2 / 3; `trace sim` chỉ băm trạng thái mô phỏng. Chạy với cỡ màn hình khác nhau thì hash từng frame của 3 lần chạy phải giống hệt (so cột `ALL` của `trace.txt`); phi tiêu chỉ người 4 nhìn thấy vẫn còn dù màn hình của máy ở chỗ khác; (2b) menu của máy đang mở, lệnh của người khác (uống bình, mua hàng) và thông báo lên cấp không làm lệch trạng thái |
+| `ui` | (2b) `training_edit.sav`: menu / túi đồ / thông báo / bản đồ thế giới của máy không dừng game, trong lúc mở nhân vật của máy đứng yên, đồng đội vẫn chơi; uống bình (bình dùng chung) và "Lưu" là lệnh chạy trong mô phỏng; thông báo lên cấp hiện đè lên menu, đóng thì quay lại menu; "Lưu" khi đang nhảy bị từ chối; đồng đội chuyển vùng (lệnh như gửi từ máy khác) thì bản đồ đang mở được đóng, trả tiền chung, cả đội tới cùng chỗ; không đủ tiền thì chỉ người chuyển thấy thông báo |
+| `talk` | (2b) `training_edit.sav`, map 0: chỉ người nói chuyện với NPC đọc lời thoại (phím bắn), người khác vẫn chơi, thấy bong bóng và không nói chuyện được tới khi xong; menu vẫn mở được khi người khác nói chuyện; cửa hàng chỉ mở trên máy của người nói chuyện với người bán, mua bằng tiền chung (không đủ tiền thì có thông báo), đồng đội mua kiếm thì cả đội có kiếm, thông báo chỉ cho người mua; đổi map thì cửa hàng đóng |
 
 ```bash
 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots
@@ -116,6 +118,11 @@ Mỗi bước co-op còn phải chạy lại toàn bộ `regression/` và `save/
 Từ bước 2a, phần logic dùng khung nhìn logic cỡ cố định của từng người (`core/coop/LogicView`): đạn chỉ biến mất
 khi ra khỏi khung nhìn của mọi người, cô gái xuất hiện ở mép khung nhìn của người cô đi theo. Camera của máy
 (`Camera`) chỉ dùng để vẽ và theo nhân vật của máy (`Coop.me`).
+
+Từ bước 2b, khi chơi nhiều người game không dừng vì giao diện: menu, túi đồ, bản đồ thế giới, cửa hàng và hộp
+thông báo là giao diện riêng của máy (`core/ui/CoopUi`, `CoopUi.screen` thay cho `GameState.current`, luôn là
+`PLAYING`). Thay đổi trạng thái chung từ giao diện đi qua lệnh (`core/coop/CoopCommands`; test gửi lệnh của
+người khác bằng `call CoopCommands.push SLOT LOẠI a b c`).
 
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 
