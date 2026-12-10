@@ -1,5 +1,7 @@
 package core.render;
 
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.player.Player;
 
 /** Camera: vị trí góc trên trái của khung nhìn trên map, đích cần đi tới, rung màn hình. */
@@ -45,9 +47,12 @@ public final class Camera {
     private Camera() {
     }
 
-    /** Rung màn hình khi nhân vật đang biến hình (đòn đánh mạnh). */
+    /**
+     * Rung màn hình khi nhân vật đang biến hình (đòn đánh mạnh). Chơi nhiều người: chỉ khi đó là nhân
+     * vật của máy này.
+     */
     public static void shakeIfTransformed() {
-        if (Player.transformed) {
+        if (Player.transformed && (!Coop.active || PlayerSlots.current == Coop.me)) {
             shakeStep = 0;
         }
     }

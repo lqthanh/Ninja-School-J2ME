@@ -1,0 +1,90 @@
+# Co-op step 1d: 4 players. Each player dies alone and respawns 15 s (375 frames) after HP hits 0 at the
+# map start with 1/3 HP / MP; the local player's camera follows a living teammate meanwhile (left /
+# right switch). When everyone is dead the original "badly wounded" flow runs once. Level up heals
+# the living and revives the dead with full HP / MP.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 60
+call Coop.start 4
+set PlayerSlots.x[2] 330
+set PlayerSlots.x[3] 330
+wait 5
+# player 1 dies alone
+set PlayerSlots.hp[1] 0
+set PlayerSlots.vy[1] -7
+set PlayerSlots.action[1] 6
+wait 60
+check PlayerSlots.waiting[1]==true the corpse fell away, player 1 waits
+check PlayerSlots.respawnTimer[1]>300&&PlayerSlots.respawnTimer[1]<320 15 s counted from death
+check GameState.current==GameState.PLAYING the others keep playing
+check PlayerStats.exp==0 no penalty
+shot one_dead
+wait 330
+check PlayerSlots.waiting[1]==false player 1 respawned
+check PlayerSlots.hp[1]==1000&&PlayerSlots.mp[1]<=1000&&PlayerSlots.mp[1]>900 with 1/3 HP / MP (MP drains while transformed)
+check PlayerSlots.x[1]==Player.checkpointX at the map start (the checkpoint of this edited save is 0, 0)
+check PlayerSlots.respawnTimer[1]==0 timer stopped
+# the local player dies: the camera follows a living teammate, left / right switch it
+set PlayerStats.hp 0
+set Player.vy -7
+set Player.action 6
+wait 60
+check PlayerSlots.waiting[0]==true the local player waits
+check Coop.spectated==1 the camera follows teammate 1
+shot spectate1
+key -4
+wait 30
+check Coop.spectated==2 right: teammate 2
+shot spectate2
+key -3
+wait 5
+check Coop.spectated==1 left: back to teammate 1
+# everyone else dies too: one wipe, the original flow
+set PlayerStats.exp 100
+set PlayerSlots.hp[1] 0
+set PlayerSlots.vy[1] -7
+set PlayerSlots.action[1] 6
+set PlayerSlots.hp[2] 0
+set PlayerSlots.vy[2] -7
+set PlayerSlots.action[2] 6
+set PlayerSlots.hp[3] 0
+set PlayerSlots.vy[3] -7
+set PlayerSlots.action[3] 6
+waitfor CoopUi.screen==GameState.MESSAGE 200
+check GameState.current==GameState.PLAYING the wipe notice does not pause the game (2b)
+check PlayerStats.exp==50 exp halved once
+check PlayerSlots.waiting[0]==false&&PlayerSlots.waiting[1]==false&&PlayerSlots.waiting[2]==false&&PlayerSlots.waiting[3]==false nobody waits
+check PlayerSlots.hp[1]==1000&&PlayerSlots.hp[2]==1000&&PlayerSlots.hp[3]==1000&&PlayerStats.hp==1000 everyone has 1/3 HP
+check PlayerSlots.action[1]!=6&&PlayerSlots.action[2]!=6&&PlayerSlots.action[3]!=6&&Player.action!=6 everyone alive
+wait 15
+shot wipe
+key -6
+waitfor CoopUi.screen==0 200
+wait 20
+# level up: the living are healed, the dead revived with full HP / MP
+set PlayerSlots.hp[2] 0
+set PlayerSlots.vy[2] -7
+set PlayerSlots.action[2] 6
+wait 60
+check PlayerSlots.waiting[2]==true player 2 waits
+call Leveling.addExp 100000
+check PlayerStats.level==2 level up
+check PlayerStats.hp==PlayerStats.maxHp the local player is healed
+check PlayerSlots.hp[1]==PlayerStats.maxHp&&PlayerSlots.mp[3]==PlayerStats.maxMp the living teammates are healed
+check PlayerSlots.waiting[2]==false&&PlayerSlots.action[2]!=6&&PlayerSlots.hp[2]==PlayerStats.maxHp the dead teammate is revived with full HP
+wait 30
+# a cutscene starts: the dead are revived at once
+set PlayerSlots.hp[3] 0
+set PlayerSlots.vy[3] -7
+set PlayerSlots.action[3] 6
+wait 3
+call Coop.onCutsceneStart
+check PlayerSlots.action[3]!=6&&PlayerSlots.hp[3]>0 revived before the cutscene
+wait 30
+shot end
+exit

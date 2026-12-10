@@ -1,6 +1,8 @@
 package core.player;
 
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.PlayerSlots;
 import core.fx.Dust;
 import core.fx.WaterSplash;
 import core.input.Input;
@@ -546,6 +548,10 @@ public final class PlayerInput {
         if (Input.held[Input.KEY_UP]) {
             if (Skills.motorbikeLicense) {
                 for (int i = 0; i < Motorbikes.count; ++i) {
+                    if (Coop.active && PlayerSlots.bikeTakenByOther(i)) {
+                        continue;
+                    }
+
                     if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 20) {
                         Player.x = Motorbikes.x[i];
                         Player.action = PlayerAction.MOTORBIKE_STAND;

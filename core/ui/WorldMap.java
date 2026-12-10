@@ -92,7 +92,7 @@ public final class WorldMap {
     }
 
     /** Vùng trên bản đồ thế giới ứng với map {@code mapId} (map phụ quy về vùng chứa nó). */
-    private static int areaOfMap(int mapId) {
+    public static int areaOfMap(int mapId) {
         switch (mapId) {
             case MapId.FINAL_BOSS:
                 return MapId.OROCHI_TEMPLE;
@@ -105,6 +105,12 @@ public final class WorldMap {
             default:
                 return mapId;
         }
+    }
+
+    /** Tên vùng chứa map {@code mapId}; null nếu không có. */
+    public static String areaName(int mapId) {
+        int area = areaOfMap(mapId);
+        return area >= 0 && area < names.length ? names[area] : null;
     }
 
     public static void open(int mapId) {
@@ -150,8 +156,13 @@ public final class WorldMap {
 
     /** Giá chuyển từ vùng hiện tại đến vùng đang chọn. */
     public static int computeTravelCost() {
-        int from = current < selected ? current : selected;
-        int to = current > selected ? current : selected;
+        return travelCost(current, selected);
+    }
+
+    /** Giá chuyển giữa 2 vùng {@code a} và {@code b}. */
+    public static int travelCost(int a, int b) {
+        int from = a < b ? a : b;
+        int to = a > b ? a : b;
         int sum = 0;
 
         for (int i = from; i <= to; ++i) {

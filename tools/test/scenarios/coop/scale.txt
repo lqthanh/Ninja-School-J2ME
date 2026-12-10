@@ -1,0 +1,64 @@
+# Co-op step 1e/1h: enemy HP (and max HP) x player count, damage unchanged. A player count change keeps the
+# HP ratio left (rounded up). Leaving the map and the save use the HP of one player (as when playing alone).
+# The monster is put back to the active state before each hit (a hit monster ignores hits).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+waitfor Monsters.state[0]==2&&Monsters.hp[0]==Monsters.maxHp[0] 600
+set Monsters.hp[0] 1000
+set Monsters.maxHp[0] 1000
+set Toniku.hp 100
+call Coop.start 4
+check Monsters.hp[0]==4000&&Monsters.maxHp[0]==4000 4 players: monster HP x4
+check Toniku.hp==400 bosses too
+set Monsters.state[0] 2
+call Combat.damageMonster 0 100 1
+check Monsters.hp[0]==3900 a 100 hit takes 100
+set Monsters.state[0] 2
+call Combat.damageMonster 0 1 1
+check Monsters.hp[0]==3899 a 1 hit takes 1
+call Coop.stop
+check Monsters.hp[0]==975&&Monsters.maxHp[0]==1000 alone again: the HP ratio left is kept (rounded up)
+check Toniku.hp==100 boss HP back
+call Coop.start 2
+check Monsters.hp[0]==1950&&Monsters.maxHp[0]==2000 2 players: HP x2
+call Coop.stop
+set Monsters.state[0] 2
+call Combat.damageMonster 0 100 1
+check Monsters.hp[0]==875 playing alone: unchanged
+# map change to the village with the map autosave: the new map has HP x4, kept boss HP is not scaled twice
+call Coop.start 4
+set Player.x 200
+set Player.y 100
+set Player.checkpointX 200
+set Player.checkpointY 100
+set Save.pendingSave true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check BoarBoss.maxHp==4800 boss set up by the new map: HP x4
+check Toniku.hp==400 boss HP kept across the map change: still x4
+# map with ninjas (map 9, ninja 0 is a swordsman, 1200 HP): HP x4, also when a ninja comes back
+set Player.x 240
+set Player.y 250
+set Player.checkpointX 240
+set Player.checkpointY 250
+call MapLoader.change 9
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==9 2000
+check Ninjas.hp[0]==4800 ninjas: HP x4
+set Ninjas.hp[0] 0
+set Ninjas.state[0] 5
+set Ninjas.timer[0] 600
+wait 3
+check Ninjas.state[0]!=5&&Ninjas.hp[0]==4800 a ninja coming back: HP x4
+# the autosave has the HP of one player: load it alone
+call Coop.stop
+set Toniku.hp 5
+set Save.pendingLoad true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Toniku.hp==100 the autosave has the HP of one player
+exit

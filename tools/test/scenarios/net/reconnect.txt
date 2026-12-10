@@ -1,0 +1,102 @@
+# Bước 2h: nối lại khi mất kết nối (server thật, NS_SV) — chạy như net/basic:
+#   NS_SV=.../ninja-sv.jar tools/test/run_test.sh BUILD tools/test/scenarios/net/reconnect.txt OUT 81 40
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+#
+# --- Save của phiên: 4 người ở bãi tập (map 1), chụp snapshot ra file
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+call Coop.start 4
+set Player.x 240
+set Player.y 100
+set Player.action 4
+wait 30
+snapfile train.snap
+call Coop.stop
+call MainMenu.start
+waitfor GameState.current==GameState.MAIN_MENU 2000
+wait 5
+mark menu
+#
+# --- A. Đang chơi cùng máy giả thì máy này rớt mạng: game đứng, tự nối lại vào slot cũ, chơi tiếp
+server start r1 port=19981 max_player=4 save=train.snap
+call NetSession.connect 127.0.0.1:19981 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+peer connect 0 19981 Binh
+waitfor NetPeer.welcomed[0]==1 100
+check NetPeer.slot[0]==1
+peer answer 0 train.snap
+waitfor PlayerSlots.present[1]==true&&PlayerSlots.players==2 300
+wait 20
+netdrop
+waitfor NetSession.reconnecting==true 100
+check GameState.current==GameState.PLAYING vẫn ở màn chơi
+shot reconnect
+waitfor log~slot_0_(An)_nối_lại 300
+waitfor NetSession.state==NetSession.PLAYING&&NetSession.reconnecting==false 500
+check Coop.active==true && Coop.me==0 && NetSession.slot==0 cùng slot
+check NetPeer.answered[0]>=1 máy giả gửi snapshot cho máy nối lại
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+waitfor PlayerSlots.present[1]==true&&PlayerSlots.players==2 300
+check Player.x>200&&Player.x<280
+key -4 25
+wait 40
+check Player.x>280 phím của máy đi qua server sau khi nối lại
+waitfor Player.action==1 200
+call LocalInput.command 3 0 0 0
+waitfor log~Đã_lưu_save 200
+#
+# --- B. Thoát ứng dụng giữa chừng (không báo rời phiên), mở lại và kết nối: lấy lại slot cũ nhờ mã đã nhớ
+call NetSession.onAppExit
+call NetSession.backToMenu
+waitfor GameState.current==GameState.MAIN_MENU 300
+waitfor log~giữ_slot 200
+call NetSession.connect 127.0.0.1:19981 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1&&NetSession.state==NetSession.PLAYING 500
+check NetSession.slot==0&&Coop.me==0 slot 0 được giữ chờ nối lại (người mới thì vào slot 2)
+check NetPeer.answered[0]>=2
+check log!~Lệch_trạng_thái
+#
+# --- C. Server tắt rồi chạy lại (phiên mới từ save): máy tự nối lại, chơi tiếp save
+peer drop 0
+waitfor PlayerSlots.present[1]==false 600
+server stop
+waitfor NetSession.reconnecting==true 300
+server start r2 port=19981 max_player=4 save=r1/coop.sav
+waitfor NetSession.state==NetSession.PLAYING&&NetSession.reconnecting==false 500
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+check Coop.active==true && NetSession.slot==0
+check Player.x>280 vị trí lúc lưu
+#
+# --- D. Server tắt hẳn: thử nối lại tới hết hạn thì báo lỗi, phím mềm trái về menu
+server stop
+waitfor NetSession.reconnecting==true 300
+wait 100
+check GameState.current==GameState.PLAYING&&NetSession.reconnecting==true vẫn đang thử nối lại
+waitfor NetSession.state==NetSession.FAILED&&GameState.current==GameState.NET 1200
+check NetSession.reconnecting==false
+key -6
+waitfor GameState.current==GameState.MAIN_MENU 300
+check Coop.active==false
+#
+# --- E. Rời phiên (báo server) thì quên mã: vào lại là người mới
+server start r3 new port=19982 max_player=4
+call NetSession.connect 127.0.0.1:19982 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&NetSession.state==NetSession.PLAYING 500
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+waitfor log~slot_0_(An)_rời_phiên 100
+call NetSession.connect 127.0.0.1:19982 An
+set NetForm.connectRequested true
+waitfor NetSession.state==NetSession.PLAYING 500
+check log!~nối_lại
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+same menu -GameState.tick sau các lần chơi mạng, trạng thái mô phỏng như ở menu chính lúc đầu
+server stop

@@ -1,5 +1,7 @@
 package core.item;
 
+import core.coop.Snapshot;
+
 /**
  * Tài sản của người chơi: tiền, số bình thuốc và cấp kiếm đang dùng.
  *
@@ -33,5 +35,12 @@ public final class Inventory {
     public static int[] potionRestoreAmounts = new int[]{100, 400, 1000, 100, 200, 300};
 
     private Inventory() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        money = s.i(money);
+        swordLevel = s.i(swordLevel);
+        potionCounts = s.ints(potionCounts);
     }
 }

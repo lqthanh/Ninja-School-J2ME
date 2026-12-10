@@ -1,0 +1,75 @@
+# Co-op step 2d, more snapshot cases (see snapshot.txt): riding motorbikes (bikes of the teammates are
+# not bikes of the map: restored from another map), then a player talking to an NPC (dialogue pages).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/final_bike.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==95 2000
+waitfor Dialogue.visible==true 500
+pressuntil Cutscene.playing==false -5 1500
+wait 20
+call Coop.start 4
+wait 20
+check Motorbikes.count==4&&PlayerSlots.motorbike[3]==3 everyone rides
+# D: snapshot, 80 frames of riding, the team goes to map 2, restore: map 95 again with 4 bikes
+call Loopback.capture 80
+pkey 1 -4 40
+pkey 2 -4 30
+pkey 3 -1 3
+key -4 50
+wait 30
+pkey 3 -4 30
+waitfor Loopback.stalled==true 300
+mark D
+call Loopback.resume
+set Player.x 200
+set Player.y 100
+set Player.checkpointX 200
+set Player.checkpointY 100
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+wait 20
+call Loopback.restore
+waitfor GameState.current==GameState.PLAYING&&Loopback.stalled==true&&GameMap.id==95 2000
+same D riding, restored from another map
+check Motorbikes.count==4&&PlayerSlots.motorbike[1]==1 4 bikes again
+shot restored_d
+call Loopback.resume
+wait 30
+check GameState.current==GameState.PLAYING&&GameMap.id==95 playing on
+call Coop.stop
+# E: map 0, player 2 talks to the guard (5, at 1860, 360; one page); snapshot while the dialogue is open,
+# the others play on
+call MapLoader.change 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==0 2000
+set Player.motorbike -1
+set Player.action 4
+wait 10
+call Coop.start 3
+set Player.x 1700
+set Player.y 360
+set PlayerSlots.x[1] 1750
+set PlayerSlots.y[1] 360
+set PlayerSlots.x[2] 1860
+set PlayerSlots.y[2] 360
+wait 40
+check PlayerSlots.nearNpc[2]==5 player 2 stands at the guard
+pkey 2 -7
+wait 3
+check Dialogue.visible==true&&Coop.talker==2 player 2 talks
+call Loopback.capture 60
+pkey 1 -3 20
+wait 20
+key -3 10
+waitfor Loopback.stalled==true 200
+mark E
+call Loopback.restore
+waitfor GameState.current==GameState.PLAYING&&Loopback.stalled==true 2000
+same E while player 2 talks
+shot restored_e
+check Dialogue.visible==true&&Coop.npcTalk==true&&Coop.talker==2 still the talk of player 2
+call Loopback.resume
+wait 5
+call Coop.stop

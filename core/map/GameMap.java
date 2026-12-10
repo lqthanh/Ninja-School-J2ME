@@ -1,6 +1,7 @@
 package core.map;
 
 import assets.MapFile;
+import core.coop.Snapshot;
 
 /**
  * Map đang chơi: lưới tile và cờ thuộc tính của từng ô.
@@ -93,5 +94,13 @@ public final class GameMap {
 
     public static int alignToTileX(int value) {
         return value / TILE_SIZE * TILE_SIZE;
+    }
+
+    /**
+     * Trạng thái mô phỏng trong snapshot ({@link core.coop.Snapshot}): cờ của từng ô (cầu đang bị đạp,
+     * ô bị xóa trong cutscene). Lưới tile không đổi khi chơi, được nạp lại cùng map.
+     */
+    public static void snapshot(Snapshot s) {
+        flags = s.ints(flags);
     }
 }

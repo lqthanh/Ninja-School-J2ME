@@ -1,5 +1,7 @@
 package core.player;
 
+import core.coop.Snapshot;
+
 /**
  * Trạng thái của nhân vật chính: vị trí, vận tốc, hành động, hộp va chạm...
  * Chỉ số (HP, MP, cấp...) nằm ở {@link PlayerStats}. Cập nhật ở {@link PlayerController#update()}.
@@ -103,5 +105,45 @@ public final class Player {
     public static int crate = -1;
 
     private Player() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        x = s.i(x);
+        y = s.i(y);
+        vx = s.i(vx);
+        vy = s.i(vy);
+        facing = s.i(facing);
+        action = s.i(action);
+        pose = s.i(pose);
+        actionTimer = s.i(actionTimer);
+        actionTimer2 = s.i(actionTimer2);
+        weapon = s.i(weapon);
+        slashEffect = s.i(slashEffect);
+        comboStep = s.i(comboStep);
+        comboCount = s.i(comboCount);
+        comboQueued = s.b(comboQueued);
+        launchHit = s.b(launchHit);
+        width = s.i(width);
+        height = s.i(height);
+        halfWidth = s.i(halfWidth);
+        halfHeight = s.i(halfHeight);
+        quarterWidth = s.i(quarterWidth);
+        quarterHeight = s.i(quarterHeight);
+        checkpointX = s.i(checkpointX);
+        checkpointY = s.i(checkpointY);
+        sprintBonus = s.i(sprintBonus);
+        moveSpeed = s.i(moveSpeed);
+        runOnWaterSpeed = s.i(runOnWaterSpeed);
+        underwaterSpeed = s.i(underwaterSpeed);
+        motorbikeSpeed = s.i(motorbikeSpeed);
+        hurtRecovery = s.i(hurtRecovery);
+        hidden = s.b(hidden);
+        transformed = s.b(transformed);
+        nearNpc = s.i(nearNpc);
+        nearClassmate = s.i(nearClassmate);
+        nearGirl = s.b(nearGirl);
+        motorbike = s.i(motorbike);
+        crate = s.i(crate);
     }
 }

@@ -1,0 +1,23 @@
+# Co-op step 1g: 4 players, teammates driven by the bot (Coop.bots). The local player does not attack;
+# the bots kill monsters of the training ground (EXP rises) and follow the local player around.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 60
+call Coop.start 4
+set Coop.bots true
+key -3 30
+wait 600
+shot fight
+check PlayerStats.exp>0 the bots killed monsters (the local player never attacked)
+check PlayerSlots.x[1]<260&&PlayerSlots.x[2]<260&&PlayerSlots.x[3]<260 the bots left the start ledge after the local player
+key -4 60
+wait 200
+check PlayerSlots.x[1]>300&&PlayerSlots.x[2]>300&&PlayerSlots.x[3]>300 the bots followed the local player to the right
+shot follow
+call Coop.stop
+exit

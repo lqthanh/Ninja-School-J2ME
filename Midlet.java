@@ -1,10 +1,12 @@
 import assets.*;
 import core.app.*;
+import core.coop.*;
 import core.fx.*;
 import core.input.*;
 import core.item.*;
 import core.map.*;
 import core.monster.*;
+import core.net.*;
 import core.npc.*;
 import core.player.*;
 import core.quest.*;
@@ -32,7 +34,7 @@ public class Midlet extends MIDlet implements Runnable {
         try {
             Thread.sleep(200L);
             Thread.yield();
-            GameState.tick = MathUtil.abs((int) System.currentTimeMillis() % 1000);
+            GameState.tick = Coop.active ? Coop.mapSeed : MathUtil.abs((int) System.currentTimeMillis() % 1000);
             LoadingScreen.target = 30;
             Thread.yield();
             MapStory.apply(GameMap.id);
@@ -63,6 +65,10 @@ public class Midlet extends MIDlet implements Runnable {
             LoadingScreen.target = 78;
             Thread.yield();
             Crates.setup(GameMap.id);
+            if (Coop.active) {
+                Coop.beforeMapSetup();
+            }
+
             Motorbikes.setup(GameMap.id);
             LoadingScreen.target = 80;
             Dust.init();
@@ -114,9 +120,22 @@ public class Midlet extends MIDlet implements Runnable {
             if (Save.pendingLoad) {
                 SaveGame.load();
                 Save.pendingLoad = false;
+                if (Coop.active) {
+                    Coop.onSaveLoaded();
+                }
             } else if (Save.pendingSave) {
-                SaveGame.save();
+                if (NetSession.online()) {
+                    // Chơi mạng: save tự động gửi lên server, không ghi save chơi đơn của máy.
+                    NetSession.onAutoSave();
+                } else {
+                    SaveGame.save();
+                }
+
                 Save.pendingSave = false;
+            }
+
+            if (Coop.active && !Snapshot.applyPending()) {
+                Coop.onMapLoaded();
             }
 
             Sound.loadTrack(Sound.trackForMap(GameMap.id));

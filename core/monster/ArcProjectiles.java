@@ -1,6 +1,9 @@
 package core.monster;
 
 import assets.Effect;
+import core.coop.Coop;
+import core.coop.LogicView;
+import core.coop.Snapshot;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -77,7 +80,7 @@ public final class ArcProjectiles {
                 x[i] += vx[i];
                 y[i] += vy[i];
                 ++vy[i];
-                if (y[i] > cameraY + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.belowAll(y[i], 0) : y[i] > cameraY + Viewport.viewHeight) {
                     state[i] = FREE;
                 }
 
@@ -122,5 +125,18 @@ public final class ArcProjectiles {
 
     private static int abs(int v) {
         return v > 0 ? v : -v;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        state = s.ints(state);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        damage = s.ints(damage);
+        hitDamage = s.i(hitDamage);
+        hitDirection = s.i(hitDirection);
     }
 }

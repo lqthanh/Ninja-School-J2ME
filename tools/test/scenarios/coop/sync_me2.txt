@@ -1,0 +1,3 @@
+# Co-op step 2a: sync/play.txt with this machine playing slot 2 (run with different screens).
+set Coop.me 2
+include sync/play.txt

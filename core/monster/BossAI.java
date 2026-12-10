@@ -2,6 +2,8 @@ package core.monster;
 
 import core.app.GameState;
 import core.combat.Combat;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.fx.Dust;
 import core.map.GameMap;
 import core.map.TileFlags;
@@ -448,7 +450,7 @@ public final class BossAI {
                         ++BoarBoss.vx;
                     }
 
-                    if (BoarBoss.y > Camera.y + Viewport.viewHeight + BoarBoss.height || BoarBoss.y >= GameMap.pixelHeight + BoarBoss.height) {
+                    if ((Coop.active ? LogicView.belowAll(BoarBoss.y, BoarBoss.height) : BoarBoss.y > Camera.y + Viewport.viewHeight + BoarBoss.height) || BoarBoss.y >= GameMap.pixelHeight + BoarBoss.height) {
                         BoarBoss.timer = 0;
                         BoarBoss.state = BoarBoss.STATE_GONE;
                     }

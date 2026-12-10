@@ -3,9 +3,12 @@ package core.ui;
 import assets.FontGraph;
 import assets.Item;
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.CoopCommands;
 import core.input.Input;
 import core.item.Inventory;
 import core.item.PotionDrops;
+import core.net.LocalInput;
 import core.player.PlayerStats;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -39,12 +42,12 @@ public final class InventoryScreen {
 
         if (Input.pressed[Input.KEY_FIRE] || Input.pressed[Input.KEY_SOFT_LEFT]) {
             if (Inventory.potionCounts[cursor] > 0) {
-                --Inventory.potionCounts[cursor];
                 blink = blinkColors.length - 1;
-                if (cursor <= Inventory.POTION_HP_LARGE) {
-                    PlayerStats.restoreHp(Inventory.potionRestoreAmounts[cursor]);
+                if (Coop.active) {
+                    // Bình dùng chung: lệnh được chạy trong mô phỏng (CoopCommands).
+                    LocalInput.command(CoopCommands.USE_POTION, cursor, 0, 0);
                 } else {
-                    PlayerStats.restoreMp(Inventory.potionRestoreAmounts[cursor]);
+                    drink(cursor);
                 }
             }
 
@@ -69,6 +72,20 @@ public final class InventoryScreen {
                     cursor = 0;
                 }
             }
+        }
+    }
+
+    /** Uống một bình loại {@code potion} (nếu còn): hồi HP / MP của nhân vật đang được nạp. */
+    public static void drink(int potion) {
+        if (Inventory.potionCounts[potion] <= 0) {
+            return;
+        }
+
+        --Inventory.potionCounts[potion];
+        if (potion <= Inventory.POTION_HP_LARGE) {
+            PlayerStats.restoreHp(Inventory.potionRestoreAmounts[potion]);
+        } else {
+            PlayerStats.restoreMp(Inventory.potionRestoreAmounts[potion]);
         }
     }
 

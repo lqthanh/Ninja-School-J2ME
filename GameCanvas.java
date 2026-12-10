@@ -8,6 +8,7 @@ import core.input.*;
 import core.item.*;
 import core.map.*;
 import core.monster.*;
+import core.net.*;
 import core.npc.*;
 import core.player.*;
 import core.quest.*;
@@ -29,6 +30,8 @@ import javax.microedition.lcdui.Graphics;
  */
 public final class GameCanvas extends Canvas implements Runnable {
     private static int frameDurationMs = 40;
+    /** Chơi mạng, máy chạy chậm hơn server: số frame mô phỏng chạy bù tối đa trong một frame. */
+    private static final int MAX_CATCH_UP = 4;
     private static GameCanvas instance;
 
     static {
@@ -107,7 +110,9 @@ public final class GameCanvas extends Canvas implements Runnable {
     }
 
     protected final void keyPressed(int keyCode) {
-        int cheat = CheatCodes.onKeyPressed(keyCode);
+        // Chơi nhiều người: không có mã cheat (áp dụng ngay ở máy này, không qua bundle, sẽ làm trạng thái
+        // các máy lệch nhau).
+        int cheat = Coop.active ? CheatCodes.RESULT_NOT_TRIGGERED : CheatCodes.onKeyPressed(keyCode);
         if (cheat != CheatCodes.RESULT_NOT_TRIGGERED) {
             if (cheat == CheatCodes.RESULT_GAIN_EXP) {
                 Combat.gainExp(CheatCodes.EXP_BONUS);
@@ -127,7 +132,8 @@ public final class GameCanvas extends Canvas implements Runnable {
      * (vd. "bị trọng thương", đóng bằng phím mềm) đang mở, nên chết trong cutscene là kẹt game.
      */
     private static boolean acceptsKey(int keyCode) {
-        return !Cutscene.playing || GameState.current == GameState.MESSAGE || keyCode == Input.CODE_FIRE;
+        return !Cutscene.playing || GameState.current == GameState.MESSAGE || GameState.current == GameState.NET || keyCode == Input.CODE_FIRE
+                || Coop.active && CoopUi.isOpen();
     }
 
     protected final void keyReleased(int keyCode) {
@@ -142,6 +148,9 @@ public final class GameCanvas extends Canvas implements Runnable {
             switch (GameState.current) {
                 case GameState.PLAYING:
                     WorldRenderer.draw(g);
+                    if (Coop.active) {
+                        CoopUi.draw(g);
+                    }
                     return;
                 case GameState.LOADING:
                     g.setColor(0);
@@ -150,6 +159,9 @@ public final class GameCanvas extends Canvas implements Runnable {
                     return;
                 case GameState.MAIN_MENU:
                     MainMenu.draw(g);
+                    return;
+                case GameState.NET:
+                    NetScreen.draw(g);
                     return;
                 case GameState.LOGO:
                     LogoScreen.draw(g);
@@ -191,7 +203,23 @@ public final class GameCanvas extends Canvas implements Runnable {
             long frameStart = System.currentTimeMillis();
             switch (GameState.current) {
                 case GameState.PLAYING:
-                    updatePlaying();
+                    if (Coop.active) {
+                        // Giao diện riêng của máy (menu, cửa hàng...): game không dừng. Mô phỏng chỉ chạy
+                        // khi đã có bundle của frame (phím, lệnh của mọi người).
+                        CoopUi.update();
+                        if (NetSession.updatePlaying()) {
+                            break;
+                        }
+
+                        if (CoopFeed.ready()) {
+                            updatePlaying();
+                            for (int i = 0; i < MAX_CATCH_UP && GameState.current == GameState.PLAYING && CoopFeed.behind() && CoopFeed.ready(); ++i) {
+                                updatePlaying();
+                            }
+                        }
+                    } else {
+                        updatePlaying();
+                    }
                     break;
                 case GameState.LOADING:
                     if (LoadingScreen.progress < LoadingScreen.target) {
@@ -200,6 +228,9 @@ public final class GameCanvas extends Canvas implements Runnable {
                     break;
                 case GameState.MAIN_MENU:
                     MainMenu.update();
+                    break;
+                case GameState.NET:
+                    NetScreen.update();
                     break;
                 case GameState.LOGO:
                     if (LogoScreen.update()) {
@@ -246,7 +277,7 @@ public final class GameCanvas extends Canvas implements Runnable {
                             Hud.dirty = true;
                             break;
                         case ShopScreen.RESULT_SWORD_PURCHASED:
-                            ShopScreen.onSwordPurchased();
+                            ShopScreen.onSwordPurchased(Inventory.swordLevel);
                             break;
                     }
                     break;
@@ -266,15 +297,35 @@ public final class GameCanvas extends Canvas implements Runnable {
                     break;
             }
 
+            // Chơi nhiều người: vẽ với nhân vật của máy này được nạp (HUD, nhân vật, menu). Không làm khi
+            // đang nạp map: thread nạp map cũng đổi nhân vật được nạp.
+            boolean drawMe = Coop.active && GameState.current != GameState.LOADING;
+            if (drawMe) {
+                PlayerSlots.select(Coop.me);
+            }
+
             repaint();
             serviceRepaints();
+            if (drawMe) {
+                PlayerSlots.select(Coop.anchor);
+            }
 
             while (System.currentTimeMillis() - frameStart < (long) frameDurationMs) {
                 Thread.yield();
             }
         }
 
-        SaveGame.save();
+        if (NetSession.online()) {
+            // Chơi mạng: save nằm trên server, không ghi save chơi đơn của máy.
+            NetSession.onAppExit();
+        } else {
+            if (Coop.active) {
+                Coop.beforeSaveAndExit();
+            }
+
+            SaveGame.save();
+        }
+
         App.midlet.notifyDestroyed();
     }
 
@@ -284,7 +335,11 @@ public final class GameCanvas extends Canvas implements Runnable {
             GameState.tick = 0;
         }
 
-        if (MapExits.leaveAtEdge()) {
+        if (Coop.active && CoopFeed.apply()) {
+            return;
+        }
+
+        if (Coop.active ? Coop.leaveAtEdge() : MapExits.leaveAtEdge()) {
             return;
         }
 
@@ -298,8 +353,10 @@ public final class GameCanvas extends Canvas implements Runnable {
             Sky.updateClouds(GameState.tick, Viewport.viewWidth);
         }
 
-        if (Dialogue.visible) {
-            if (Input.pressed[Input.KEY_FIRE]) {
+        if (Dialogue.visible && !(Coop.active && Coop.npcTalk)) {
+            // Chơi nhiều người: sang trang khi mọi người đã nhấn phím bắn hoặc hết giờ (lời thoại của
+            // cutscene đã được Cutscene.update xử lý).
+            if (Coop.active ? !Cutscene.dialogueOpen() && CoopDialogue.step() : Input.pressed[Input.KEY_FIRE]) {
                 Input.clearPressed();
                 Dialogue.advance();
                 if (Dialogue.isFinished()) {
@@ -315,10 +372,18 @@ public final class GameCanvas extends Canvas implements Runnable {
             PlayerInput.update();
         }
 
-        Camera.update();
+        if (Coop.active) {
+            Coop.updateCameras();
+        } else {
+            Camera.update();
+        }
+
         TileRenderer.updateVisibleRange();
         Crates.update();
         Motorbikes.update();
+        if (Coop.active) {
+            Coop.animateTeammateBikes();
+        }
 
         FloatingText.update();
         WaterSplash.update(GameState.tick);

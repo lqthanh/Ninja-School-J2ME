@@ -1,6 +1,7 @@
 package core.npc;
 
 import assets.Npc;
+import core.coop.Snapshot;
 import core.map.GameMap;
 import core.map.MapId;
 import core.render.Viewport;
@@ -146,5 +147,14 @@ public final class Npcs {
                 g.drawImage(sprites[types[i]][Npc.PART_BODY], x[i], y[i] - bodyOffsetY[types[i]] + (tick % (15 + types[i]) > 4 ? 0 : 1), Graphics.BOTTOM | Graphics.HCENTER);
             }
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        types = s.ints(types);
+        x = s.ints(x);
+        y = s.ints(y);
+        bodyOffsetY = s.ints(bodyOffsetY);
     }
 }

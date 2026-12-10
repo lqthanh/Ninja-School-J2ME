@@ -1,5 +1,6 @@
 package core.app;
 
+import core.coop.Coop;
 import core.map.Crates;
 import core.map.GameMap;
 import core.monster.BoarBoss;
@@ -39,6 +40,10 @@ public final class MapLoader {
 
     /** Chuyển sang map {@code targetMap}: hiện màn hình tải và nạp map ở thread riêng (Midlet.run). */
     public static void change(int targetMap) {
+        if (Coop.active) {
+            Coop.onMapChange();
+        }
+
         GameState.current = GameState.LOADING;
         GameMap.id = targetMap;
         GameState.next = GameState.PLAYING;

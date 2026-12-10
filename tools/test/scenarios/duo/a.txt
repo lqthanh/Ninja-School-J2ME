@@ -1,0 +1,87 @@
+# Bước 2i: hai emulator thật chơi cùng nhau qua server thật. Máy A ("An", slot 0, chạy server).
+# Chạy cùng duo/b.txt bằng run_duo.sh (README); hai máy chờ nhau bằng signal / sig~.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+#
+# Save của phiên 2: 2 người ở bãi tập (map 1)
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+call Coop.start 2
+set Player.x 240
+set Player.y 100
+set Player.action 4
+wait 30
+snapfile train.snap
+call Coop.stop
+call MainMenu.start
+waitfor GameState.current==GameState.MAIN_MENU 2000
+wait 5
+mark menu
+#
+# --- 1. Game mới: B vào giữa cảnh mở đầu; lời thoại đi tiếp khi cả hai bấm
+server start d1 new port=19971 max_player=2
+call NetSession.connect 127.0.0.1:19971 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==99&&NetSession.state==NetSession.PLAYING 500
+check Coop.me==0
+signal d1
+waitfor PlayerSlots.players==2 1500 B vào giữa chừng
+waitfor log~slot_1_(Binh)_nhận_snapshot 100 máy này gửi snapshot cho B
+waitfor Dialogue.visible==true 1500
+pressuntil Cutscene.playing==false -5 3000
+check Cutscene.playing==false cảnh mở đầu xong
+signal a1
+waitfor sig~b1 1500
+wait 50
+check log!~Lệch_trạng_thái
+waitfor sig~b1left 1500
+waitfor PlayerSlots.players==1 300 B rời phiên
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+server stop
+#
+# --- 2. Chơi tiếp save ở bãi tập: hai người bấm phím ngẫu nhiên (đánh nhau, chết, hồi sinh, ẩn thân...); A ra
+# lối trái, B bỏ phiếu "Có"
+server start d2 port=19972 max_player=2 save=train.snap
+call NetSession.connect 127.0.0.1:19972 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1&&NetSession.state==NetSession.PLAYING 500
+signal d2
+waitfor PlayerSlots.players==2 1500
+monkey 121 700
+wait 15
+signal a2
+waitfor sig~b2 1200
+waitfor Player.action==1 300
+down -3
+waitfor CoopVote.kind==1&&CoopVote.initiator==0 1500 A tới lối trái: mở bỏ phiếu (B có thể vừa tự mở một cuộc khác)
+up -3
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 1000 B bỏ phiếu "Có": cả đội sang map 5
+check log!~Lệch_trạng_thái
+#
+# --- 3. B rớt mạng rồi tự nối lại; chơi tiếp
+signal a3
+waitfor PlayerSlots.present[1]==false 600 B mất kết nối
+waitfor PlayerSlots.present[1]==true 1500 B nối lại
+waitfor log~slot_1_(Binh)_nối_lại 100
+monkey 323 600
+wait 15
+signal a4
+waitfor sig~b4 1200
+#
+# --- 4. Lưu trên server, B rời phiên, A rời phiên
+waitfor Player.action==1 300
+call LocalInput.command 3 0 0 0
+waitfor log~Đã_lưu_save 300
+signal a5
+waitfor sig~b5 600
+waitfor PlayerSlots.players==1 300
+wait 30
+check log!~Lệch_trạng_thái
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+same menu -GameState.tick sau khi chơi mạng, trạng thái mô phỏng như ở menu chính
+server stop

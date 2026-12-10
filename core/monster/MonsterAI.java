@@ -93,7 +93,7 @@ public final class MonsterAI {
         }
 
         if (Coop.active) {
-            PlayerSlots.select(Coop.LOCAL);
+            PlayerSlots.select(Coop.anchor);
         }
     }
 

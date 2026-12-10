@@ -4,6 +4,9 @@ import assets.FontGraph;
 import core.app.GameState;
 import core.app.Settings;
 import core.combat.Combat;
+import core.coop.Coop;
+import core.coop.LogicView;
+import core.coop.PlayerSlots;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -26,6 +29,7 @@ import core.quest.Skills;
 import core.render.Camera;
 import core.render.HeroSprites;
 import core.render.Viewport;
+import core.ui.CoopUi;
 import core.ui.Hud;
 import core.ui.MessageBox;
 import core.ui.MessageType;
@@ -387,6 +391,10 @@ public final class PlayerController {
             Dust.spawn(1, Player.x - 8, Player.y);
             if (Skills.motorbikeLicense) {
                 for (int i = 0; i < Motorbikes.count; ++i) {
+                    if (Coop.active && PlayerSlots.bikeTakenByOther(i)) {
+                        continue;
+                    }
+
                     if (Player.y == Motorbikes.y[i] && MathUtil.abs(Player.x - Motorbikes.x[i]) < 16) {
                         Player.x = Motorbikes.x[i];
                         Player.action = PlayerAction.MOTORBIKE_STAND;
@@ -824,7 +832,11 @@ public final class PlayerController {
         ++Player.vy;
         Player.y += Player.vy;
         Player.pose = 21;
-        if (Player.y >= GameMap.pixelHeight || Player.y > Camera.y + Viewport.viewHeight + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
+        if (Player.y >= GameMap.pixelHeight || Player.y > (Coop.active ? LogicView.bottom(PlayerSlots.current) : Camera.y + Viewport.viewHeight) + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
+            if (Coop.active && Coop.onCorpseGone()) {
+                return;
+            }
+
             Player.x = Player.checkpointX;
             Player.y = Player.checkpointY;
             Player.action = PlayerAction.FALL;
@@ -843,8 +855,13 @@ public final class PlayerController {
                 FinalBoss.hp = FinalBoss.maxHp;
             }
 
-            MessageBox.show(MessageType.GAME_NOTICE);
-            GameState.current = GameState.MESSAGE;
+            if (Coop.active) {
+                CoopUi.notice(MessageType.GAME_NOTICE, null);
+                Coop.onWipe();
+            } else {
+                MessageBox.show(MessageType.GAME_NOTICE);
+                GameState.current = GameState.MESSAGE;
+            }
         }
     }
 
@@ -1179,9 +1196,12 @@ public final class PlayerController {
         }
     }
 
-    /** Ván cầu dưới chân lún xuống, ván hai bên bật lên lại (chỉ ở đồ họa cao). */
+    /**
+     * Ván cầu dưới chân lún xuống, ván hai bên bật lên lại (chỉ ở đồ họa cao; chơi nhiều người thì
+     * luôn chạy, để trạng thái map như nhau trên mọi máy).
+     */
     private static void updateBridges() {
-        if (!Settings.lowGraphics) {
+        if (Coop.active || !Settings.lowGraphics) {
             if (GameMap.hasFlag(Player.x, Player.y + 1, TileFlags.BRIDGE)) {
                 GameMap.pressBridge(Player.x, Player.y + 1);
                 GameMap.pressBridge(Player.x, Player.y - 2);

@@ -2,6 +2,7 @@ package core.player;
 
 import assets.Effect;
 import core.app.GameState;
+import core.coop.Snapshot;
 import core.map.GameMap;
 import core.map.MapId;
 import core.map.TileFlags;
@@ -136,17 +137,54 @@ public final class Motorbikes {
         facing[i] = Facing.RIGHT;
     }
 
+    /** Co-op: thêm một xe riêng cho đồng đội đang cưỡi, ở (px, py) hướng {@code bikeFacing}; trả về chỉ số xe. */
+    public static int add(int px, int py, int bikeFacing) {
+        try {
+            sprites = Effect.ensureMotorbike(sprites);
+        } catch (Exception ignored) {
+            // Không nạp được thì giữ ảnh cũ (như alloc).
+        }
+
+        int i = count;
+        resize(count + 1);
+        x[i] = px;
+        y[i] = py;
+        facing[i] = bikeFacing;
+        return i;
+    }
+
+    /** Co-op: bỏ các xe từ chỉ số {@code n} trở đi (các xe đã thêm bằng {@link #add}). */
+    public static void truncate(int n) {
+        if (n < count) {
+            resize(n);
+        }
+    }
+
+    private static void resize(int n) {
+        x = copyOf(x, n);
+        y = copyOf(y, n);
+        facing = copyOf(facing, n);
+        frame = copyOf(frame, n);
+        falling = copyOf(falling, n);
+        vy = copyOf(vy, n);
+        count = n;
+    }
+
+    /** {@code n} phần tử đầu của mảng xe; phần thêm mới là 0. Chỉ chép trong {@link #count} xe hiện có. */
+    private static int[] copyOf(int[] a, int n) {
+        int[] b = new int[n];
+        if (a != null) {
+            System.arraycopy(a, 0, b, 0, Math.min(Math.min(n, count), a.length));
+        }
+
+        return b;
+    }
+
     /** Xe máy: khung hình của xe đang chở nhân vật, xe đang rơi thì rơi tới khi chạm đất. */
     public static void update() {
         for (int i = 0; i < count; ++i) {
             if (i == Player.motorbike) {
-                if (Player.actionTimer > 1) {
-                    frame[i] = 2;
-                } else if (GameState.tick % 8 > 3) {
-                    frame[i] = 1;
-                } else {
-                    frame[i] = 0;
-                }
+                animateRidden(i);
             }
 
             if (falling[i] == 1) {
@@ -162,5 +200,27 @@ public final class Motorbikes {
                 }
             }
         }
+    }
+
+    /** Khung hình của xe {@code i} đang chở nhân vật đang được nạp. */
+    public static void animateRidden(int i) {
+        if (Player.actionTimer > 1) {
+            frame[i] = 2;
+        } else if (GameState.tick % 8 > 3) {
+            frame[i] = 1;
+        } else {
+            frame[i] = 0;
+        }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        facing = s.ints(facing);
+        frame = s.ints(frame);
+        falling = s.ints(falling);
+        vy = s.ints(vy);
     }
 }

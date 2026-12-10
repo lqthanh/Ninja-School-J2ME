@@ -38,6 +38,6 @@ javac -nowarn -encoding UTF-8 --release 8 -cp "$LIB/midpapi20-2.0.4.jar:$LIB/cld
 (cd "$O/src" && find . -type f ! -name '*.java' | grep -v '^./META-INF' | while read -r f; do
   mkdir -p "$O/classes/$(dirname "$f")"; cp "$f" "$O/classes/$f"; done)
 (cd "$O/classes" && find . -name '*.class' | sed 's#^\./##; s#\.class$##; s#/#.#g' | grep -v '\$' \
-  | grep -v -E '^(TestHook|GameCanvasAccess)$' | sort > "$O/classes.txt")
+  | grep -v -E '^(TestHook|GameCanvasAccess|NetPeer)$' | sort > "$O/classes.txt")
 (cd "$O/classes" && jar cfm "$O/test.jar" "$O/src/META-INF/MANIFEST.MF" . 2>&1 | grep -v "^Picked up" || true)
 echo "built $O/test.jar ($(wc -l < "$O/classes.txt") classes)"

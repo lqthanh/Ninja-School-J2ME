@@ -1,5 +1,6 @@
 package core.monster;
 
+import core.coop.Snapshot;
 import core.map.GameMap;
 import javax.microedition.lcdui.Image;
 
@@ -489,5 +490,41 @@ public final class Monsters {
                 }
             }
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        respawnDelay = s.i(respawnDelay);
+        type = s.ints(type);
+        group = s.ints(group);
+        x = s.ints(x);
+        y = s.ints(y);
+        height = s.ints(height);
+        width = s.ints(width);
+        healthBarTimer = s.ints(healthBarTimer);
+        state = s.ints(state);
+        rangeA = s.ints(rangeA);
+        rangeB = s.ints(rangeB);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        timer = s.ints(timer);
+        aux1 = s.ints(aux1);
+        aux2 = s.ints(aux2);
+        frame = s.ints(frame);
+        direction = s.ints(direction);
+        hp = s.ints(hp);
+        maxHp = s.ints(maxHp);
+        damage = s.ints(damage);
+        attackCooldown = s.ints(attackCooldown);
+        attackRangeX = s.ints(attackRangeX);
+        attackRangeY = s.ints(attackRangeY);
+        spawnPoint = s.ints(spawnPoint);
+        money = s.ints(money);
+        attackingGirl = s.bools(attackingGirl);
+        spawnX = s.ints2(spawnX);
+        spawnY = s.ints2(spawnY);
+        spawnUsed = s.bools2(spawnUsed);
+        groupSpriteSets = s.ints(groupSpriteSets);
     }
 }

@@ -1,6 +1,7 @@
 package core.npc;
 
 import assets.Character;
+import core.coop.Snapshot;
 import core.map.MapId;
 import core.quest.Skills;
 import core.text.DialogueText;
@@ -222,5 +223,29 @@ public final class Classmates {
         maxX[i] = maxTileX * 24 + 12;
         wanderRange[i] = range;
         lines[i] = npcLines;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        state = s.ints(state);
+        animTimer = s.ints(animTimer);
+        target = s.ints(target);
+        pose = s.ints(pose);
+        skin = s.ints(skin);
+        slashEffect = s.ints(slashEffect);
+        facing = s.ints(facing);
+        wanderRange = s.ints(wanderRange);
+        targetMonster = s.ints(targetMonster);
+        minX = s.ints(minX);
+        maxX = s.ints(maxX);
+        lines = s.strs2(lines);
+        stayPut = s.b(stayPut);
+        gathering = s.b(gathering);
+        gatherX = s.i(gatherX);
     }
 }

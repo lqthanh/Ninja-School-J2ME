@@ -1,6 +1,9 @@
 package core.monster;
 
 import assets.Effect;
+import core.coop.Coop;
+import core.coop.LogicView;
+import core.coop.Snapshot;
 import core.map.MapId;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -100,7 +103,7 @@ public final class Projectiles {
         for (int i = 0; i < count; ++i) {
             if (state[i] == ACTIVE) {
                 x[i] += vx[i];
-                if (x[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.inAny(x[i], y[i]) : x[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight) {
                     int result = collide(i, playerX, playerY, halfWidth, halfHeight, slashing);
                     if (result != MISS) {
                         return result == HIT;
@@ -160,5 +163,18 @@ public final class Projectiles {
 
     private static int abs(int v) {
         return v > 0 ? v : -v;
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        state = s.ints(state);
+        vx = s.ints(vx);
+        damage = s.ints(damage);
+        type = s.ints(type);
+        hitDamage = s.i(hitDamage);
+        hitDirection = s.i(hitDirection);
     }
 }

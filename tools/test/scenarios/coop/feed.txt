@@ -1,0 +1,81 @@
+# Co-op step 2c: the frame feed (local loopback). Everything that reaches the simulation comes from the
+# bundle of each frame: keys (this machine's too), commands, join / leave, timer config. Join / leave
+# rescale enemy HP; an absent slot is not updated, drawn or targeted; when the anchor leaves, the present
+# player with the lowest slot becomes the anchor; the last player cannot leave; a joining player appears
+# at the anchor with full HP / MP.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+waitfor Monsters.state[0]==2&&Monsters.hp[0]==Monsters.maxHp[0] 600
+set Monsters.hp[0] 1000
+set Monsters.maxHp[0] 1000
+call Coop.start 4
+check CoopFeed.frame==0&&CoopConfig.reviveTicks==375&&CoopConfig.voteTicks==375&&CoopConfig.dialogueTicks==125 default timers
+check PlayerSlots.players==4&&Coop.anchor==0 4 players, anchor 0
+wait 10
+check CoopFeed.frame>=10 one bundle per simulated frame
+# this machine's keys reach its character only through the bundle
+set Player.x 300
+set PlayerSlots.x[1] 300
+key -4 10
+pkey 1 -3 10
+wait 15
+check PlayerSlots.x[0]>300 my right key moved me
+check PlayerSlots.x[1]<300 teammate 1 went left
+check Input.deviceHeld[6]==false key released
+# player 3 leaves: enemy HP for 3 players, slot 3 frozen and ignored
+call Loopback.leave 3
+wait 2
+check PlayerSlots.players==3&&PlayerSlots.present[3]==false player 3 left
+check Monsters.maxHp[0]==3000 enemy HP x3
+set PlayerSlots.x[3] 500
+pkey 3 -4 8
+wait 12
+check PlayerSlots.x[3]==500 keys of an absent slot are ignored
+shot left3
+# timers from the server; an invalid value is ignored
+call Loopback.config 0 5
+call Loopback.config 1 0
+call Loopback.config 2 3601
+wait 2
+check CoopConfig.reviveTicks==125&&CoopConfig.voteTicks==375&&CoopConfig.dialogueTicks==125 revive 5 s, invalid values ignored
+set PlayerSlots.hp[2] 0
+set PlayerSlots.vy[2] -7
+set PlayerSlots.action[2] 6
+wait 5
+check PlayerSlots.respawnTimer[2]>110&&PlayerSlots.respawnTimer[2]<=125 respawn timer from the config
+# the anchor (slot 0) leaves while this machine is slot 1: slot 1 becomes the anchor
+set Coop.me 1
+call Loopback.leave 0
+wait 2
+check PlayerSlots.players==2&&PlayerSlots.present[0]==false&&Coop.anchor==1 slot 1 is the anchor
+check Monsters.maxHp[0]==2000 enemy HP x2
+# the dead player 2 leaves: revived first, then gone; the last player cannot leave
+call Loopback.leave 2
+wait 2
+check PlayerSlots.players==1&&PlayerSlots.present[2]==false&&PlayerSlots.waiting[2]==false&&PlayerSlots.action[2]!=6 player 2 left alive
+check Monsters.maxHp[0]==1000 enemy HP x1
+call Loopback.leave 1
+wait 2
+check PlayerSlots.players==1&&PlayerSlots.present[1]==true the last player stays
+# player 0 joins again: at the anchor, full HP / MP, becomes the anchor (lowest slot)
+set PlayerStats.hp 100
+call Loopback.join 0
+wait 1
+check PlayerSlots.players==2&&PlayerSlots.present[0]==true&&Coop.anchor==0 player 0 back, anchor 0
+check PlayerSlots.hp[0]==PlayerStats.maxHp full HP
+check PlayerSlots.hp[1]==100 the copied player keeps its HP
+check Monsters.maxHp[0]==2000 enemy HP x2
+call Loopback.join 0
+wait 1
+check PlayerSlots.players==2 joining a present slot does nothing
+call Loopback.join 3
+wait 30
+check PlayerSlots.players==3&&PlayerSlots.action[3]==1 player 3 joined and landed
+shot joined
+call Coop.stop
+check CoopFeed.frame==0&&CoopConfig.reviveTicks==0&&Monsters.maxHp[0]==1000 alone again

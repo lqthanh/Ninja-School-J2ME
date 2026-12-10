@@ -1,5 +1,6 @@
 package core.npc;
 
+import core.coop.Snapshot;
 import core.map.MapId;
 import core.quest.Story;
 import core.util.Facing;
@@ -39,5 +40,15 @@ public final class Toniku {
             Classmates.state[0] = Classmates.STATE_TONIKU_WAITING;
             Classmates.facing[0] = Facing.RIGHT;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        active = s.b(active);
+        healthBarVisible = s.b(healthBarVisible);
+        pacified = s.b(pacified);
+        damage = s.i(damage);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
     }
 }

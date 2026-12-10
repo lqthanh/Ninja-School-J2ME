@@ -2,6 +2,8 @@ package core.combat;
 
 import assets.FontGraph;
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.FloatingText;
@@ -32,6 +34,7 @@ import core.quest.QuestState;
 import core.render.Camera;
 import core.render.Viewport;
 import core.text.GameText;
+import core.ui.CoopUi;
 import core.ui.Hud;
 import core.ui.MessageBox;
 import core.ui.MessageType;
@@ -47,9 +50,15 @@ public final class Combat {
     public static void gainExp(int amount) {
         if (Leveling.addExp(amount)) {
             FloatingText.spawn("level-up", FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
-            MessageBox.show(MessageType.LEVEL_UP);
-            MessageBox.setText("Chúc mừng! Bạn đạt được cấp " + PlayerStats.level + '\n' + "HP: " + PlayerStats.maxHp + '\n' + "MP: " + PlayerStats.maxMp + '\n' + "Sức đánh: " + PlayerStats.getDisplayedAttack(Inventory.swordLevel));
-            GameState.current = GameState.MESSAGE;
+            String text = "Chúc mừng! Bạn đạt được cấp " + PlayerStats.level + '\n' + "HP: " + PlayerStats.maxHp + '\n' + "MP: " + PlayerStats.maxMp + '\n' + "Sức đánh: " + PlayerStats.getDisplayedAttack(Inventory.swordLevel);
+            if (Coop.active) {
+                // Cấp dùng chung: mọi máy báo, game không dừng.
+                CoopUi.notice(text);
+            } else {
+                MessageBox.show(MessageType.LEVEL_UP);
+                MessageBox.setText(text);
+                GameState.current = GameState.MESSAGE;
+            }
         } else {
             FloatingText.spawn("+" + amount, FontGraph.SMALL_GREEN, Player.x, Player.y - Player.height, -2);
         }
@@ -324,7 +333,7 @@ public final class Combat {
             if (Darts.state[i] == Darts.STATE_FLYING) {
                 Darts.x[i] += Darts.vx[i];
                 Darts.y[i] += Darts.vy[i];
-                if (Darts.x[i] >= Camera.x && Darts.x[i] <= Camera.x + Viewport.viewWidth && Darts.y[i] >= Camera.y && Darts.y[i] <= Camera.y + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.inAny(Darts.x[i], Darts.y[i]) : Darts.x[i] >= Camera.x && Darts.x[i] <= Camera.x + Viewport.viewWidth && Darts.y[i] >= Camera.y && Darts.y[i] <= Camera.y + Viewport.viewHeight) {
                     if (Darts.vx[i] > 0 && (GameMap.flagsAtPixel(Darts.x[i], Darts.y[i]) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                         Darts.state[i] = Darts.STATE_STUCK;
                         Darts.x[i] = GameMap.alignToTileX(Darts.x[i]);

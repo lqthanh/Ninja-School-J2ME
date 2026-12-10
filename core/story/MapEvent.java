@@ -1,6 +1,8 @@
 package core.story;
 
 import core.app.App;
+import core.coop.Coop;
+import core.coop.Snapshot;
 import core.monster.BoarBoss;
 import core.monster.FinalBoss;
 import core.monster.RiverMonster;
@@ -14,6 +16,8 @@ import javax.microedition.lcdui.Display;
 /**
  * Sự kiện của map: dãy bước chờ điều kiện rồi phát cutscene. Mỗi map có sự kiện dùng
  * chỉ số {@link #current}; trình chạy là {@link #update()}.
+ *
+ * <p>Chơi nhiều người: điều kiện vị trí nhân vật được xét với mọi người còn sống ({@link Coop#eventReached}).
  */
 public final class MapEvent {
     /** Chờ nhân vật đi qua x = {@link #paramX}. */
@@ -64,7 +68,7 @@ public final class MapEvent {
         if (active) {
             switch (conditions[current][step]) {
                 case WAIT_PLAYER_PAST_X:
-                    if (Player.x > paramX[current][step]) {
+                    if (Coop.active ? Coop.eventReached(WAIT_PLAYER_PAST_X, paramX[current][step], 0) : Player.x > paramX[current][step]) {
                     Cutscene.start(cutscenes[current][step]);
                     ++step;
                     return;
@@ -78,14 +82,15 @@ public final class MapEvent {
                 default:
                     return;
                 case WAIT_PLAYER_OFFSCREEN_RIGHT:
-                    if (Player.x > Camera.x + Viewport.viewWidth) {
+                    if (Coop.active ? Coop.eventReached(WAIT_PLAYER_OFFSCREEN_RIGHT, 0, 0) : Player.x > Camera.x + Viewport.viewWidth) {
                         Cutscene.start(cutscenes[current][step]);
                         ++step;
                         return;
                     }
                     break;
                 case WAIT_PLAYER_AT:
-                    if (Player.x < paramX[current][step] && Player.x > paramX[current][step] - 96 && Player.y == paramY[current][step]) {
+                    if (Coop.active ? Coop.eventReached(WAIT_PLAYER_AT, paramX[current][step], paramY[current][step])
+                            : Player.x < paramX[current][step] && Player.x > paramX[current][step] - 96 && Player.y == paramY[current][step]) {
                         Cutscene.start(cutscenes[current][step]);
                         ++step;
                     }
@@ -125,5 +130,12 @@ public final class MapEvent {
             Display.getDisplay(App.midlet).setCurrent(App.canvas);
             current = 0;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        current = s.i(current);
+        active = s.b(active);
+        step = s.i(step);
     }
 }

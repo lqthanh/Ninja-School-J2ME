@@ -12,10 +12,11 @@ import java.util.*;
  *   waitfor COND [timeout]      wait until COND holds; on timeout log FAIL (default 600)
  *   check COND [label]          log PASS/FAIL
  *   key CODE [hold]             keyPressed now, keyReleased after hold frames (default 1)
- *   pkey SLOT CODE [hold]       same for co-op player SLOT (core.coop.PlayerSlots)
+ *   pkey SLOT CODE [hold]       same for co-op player SLOT (through core.net.Loopback: the
+ *                               feed of that slot; SLOT == Coop.me is this machine's keyboard)
  *   down CODE / up CODE         raw press / release
  *   set Cls.field[i] VALUE      reflection write (int/boolean/long)
- *   call Cls.method [int args]  static method call
+ *   call Cls.method [args]      static method call (int args; any other arg is a String)
  *   shot NAME                   X screenshot into out dir
  *   rmsput NAME FILE            write a RecordStore record from FILE (relative to tools/test)
  *   rmsget NAME FILE            save a RecordStore record into the out dir
@@ -24,10 +25,23 @@ import java.util.*;
  *   monkey SEED FRAMES [soft]   seeded random keys (soft: also soft keys)
  *   fight Cls.field FRAMES      walk towards x = Cls.field and slash
  *   dump FILE                   full state dump
- *   trace on|off                per-frame state hashes into trace.txt
+ *   trace on|sim|off            per-frame state hashes into trace.txt; sim: only the game simulation
+ *                               (no core.render / core.ui / core.fx class except the dialogue, no
+ *                               field of this machine only), the same on every co-op machine
+ *                               whatever its screen, slot and open menus
+ *   mark NAME                   remember every simulation field (as "trace sim" sees them)
+ *   same NAME [-Cls.f ...] [label]  log PASS if every simulation field (but the -Cls.f ones) equals
+ *                               mark NAME, else FAIL with the fields that differ
  *   include FILE                (read time) splice another script, path relative to this one
+ *   snapfile FILE               write Snapshot.capture() into the out dir
+ *   server ... / peer ...       co-op server process and fake network players (NetPeer)
+ *   netdrop                     this machine loses its connection (socket closed, no BYE to the server)
+ *   signal NAME                 two-emulator runs (run_duo.sh): tell the other machine (COND sig~NAME)
  *   log TEXT / exit
- * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && .
+ * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && ; log~TEXT / log!~TEXT: the server
+ * log has / has not TEXT ('_' = space); sig~NAME: the other machine of a run_duo.sh run sent signal NAME.
+ * Network play: every state hash this machine sends to the server is also written to hashes.txt
+ * ("port frame hash"), so run_duo.sh can compare the two machines frame by frame.
  * While tracing, every counted frame appends "frame state ALL:hash Class:hash ..." to trace.txt.
  * The hashes do not depend on field names or order, so renaming / moving fields keeps them.
  */
@@ -41,6 +55,7 @@ public final class TestHook {
     private static long frame;
     private static PrintWriter log;
     private static PrintWriter trace;
+    private static boolean traceSimOnly;
     private static String out;
     private static List<Class> classes;
     private static int[] releaseAt = new int[0];
@@ -54,7 +69,9 @@ public final class TestHook {
     private static String fightTarget;
     private static int failures;
     private static final Set<String> NO_TRACE = new HashSet<String>(Arrays.asList(
-            "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu"));
+            "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu",
+            // network play screens (UI only, constant texts)
+            "NetForm", "NetScreen"));
 
     /**
      * Fields written by paint() on the UI thread (racy w.r.t. the game thread) or from the wall clock,
@@ -65,8 +82,22 @@ public final class TestHook {
             "TileRenderer.parallaxScaled",
             // alias of Input.held / Input.pressed when playing alone (added with co-op)
             "Input.deviceHeld", "Input.devicePressed",
+            // which images are in HeroSprites.heads (added with co-op snapshots; images of this machine)
+            "HeroSprites.transformHeadShown",
+            // menu text (the main menu got "Chơi mạng" with network play)
+            "GameText.mainMenuItems",
             // unused, removed in clean-code step 1
             "GameCanvas.unusedFontLineHeight"));
+
+    /** Left out of "trace sim": drawing / UI / effects of this machine. */
+    private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx.", "core.net."};
+    /** In "trace sim" although in a package above: the dialogue pages decide when its action runs. */
+    private static final Set<String> SIM_CLASSES = new HashSet<String>(Arrays.asList("core.ui.Dialogue"));
+    /** Left out of "trace sim": fields of this machine only (its slot, its screen). */
+    private static final Set<String> NOT_SIM_FIELDS = new HashSet<String>(Arrays.asList(
+            "Coop.me", "Coop.spectated", "LogicView.savedCameraX", "LogicView.savedCameraY",
+            "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current",
+            "Dialogue.boxX", "CoopFeed.link", "CoopFeed.bundle", "CoopFeed.sent"));
 
     public static int seed() {
         return 123;
@@ -87,6 +118,8 @@ public final class TestHook {
                 }
             }
             lastFrameWall = System.currentTimeMillis();
+            logHash();
+            dumpSim();
             int state = getInt("GameState.current");
             if (state == getInt("GameState.LOADING")) {
                 return;
@@ -233,12 +266,57 @@ public final class TestHook {
                 }
                 w.close();
             } else if (op.equals("trace")) {
-                if (c[1].equals("on")) {
+                if (c[1].equals("on") || c[1].equals("sim")) {
+                    traceSimOnly = c[1].equals("sim");
                     trace = new PrintWriter(new BufferedWriter(new FileWriter(new File(out, "trace.txt"))));
                 } else if (trace != null) {
                     trace.close();
                     trace = null;
                 }
+            } else if (op.equals("mark")) {
+                marks.put(c[1], simFields());
+            } else if (op.equals("same")) {
+                Map<String, String> was = marks.get(c[1]);
+                Map<String, String> now = simFields();
+                List<String> diff = new ArrayList<String>();
+                Set<String> skip = new HashSet<String>();
+                int from = 2;
+                while (from < c.length && c[from].startsWith("-")) {
+                    skip.add(c[from++].substring(1));
+                }
+                for (String k : now.keySet()) {
+                    if (!skip.contains(k) && !now.get(k).equals(was.get(k))) {
+                        String a = String.valueOf(was.get(k));
+                        String b = now.get(k);
+                        diff.add(k + ": " + (a.length() > 80 ? a.substring(0, 80) + "..." : a) + " / "
+                                + (b.length() > 80 ? b.substring(0, 80) + "..." : b));
+                    }
+                }
+                String label = "same as " + c[1] + (c.length > from ? " " + join(c, from) : "");
+                if (diff.isEmpty()) {
+                    log("PASS " + label + " (" + now.size() + " fields)");
+                } else {
+                    fail(label + ": " + diff.size() + " fields differ " + diff);
+                }
+            } else if (op.equals("snapfile")) {
+                byte[] b = (byte[]) callStatic("Snapshot.capture", new Class[0], new Object[0]);
+                FileOutputStream f = new FileOutputStream(new File(out, c[1]));
+                f.write(b);
+                f.close();
+            } else if (op.equals("server")) {
+                NetPeer.server(c);
+            } else if (op.equals("peer")) {
+                NetPeer.peer(c);
+            } else if (op.equals("signal")) {
+                duoDir().mkdirs();
+                new FileOutputStream(new File(duoDir(), "signal_" + c[1])).close();
+            } else if (op.equals("netdrop")) { // máy này mất kết nối: đóng socket, không báo server
+                Field f = cls("NetSession").getDeclaredField("link");
+                f.setAccessible(true);
+                Object l = f.get(null);
+                Method m = l.getClass().getDeclaredMethod("closeStreams");
+                m.setAccessible(true);
+                m.invoke(l);
             } else if (op.equals("log")) {
                 log("# " + join(c, 1));
             } else if (op.equals("exit")) {
@@ -253,6 +331,9 @@ public final class TestHook {
     // ---------------------------------------------------------------- state access
 
     private static Class cls(String simple) throws Exception {
+        if (simple.equals("NetPeer")) {
+            return NetPeer.class;
+        }
         for (Class k : classes) {
             if (k.getSimpleName().equals(simple)) {
                 return k;
@@ -314,8 +395,15 @@ public final class TestHook {
     }
 
     private static void slotKey(String method, int slot, int code) throws Exception {
-        callStatic("PlayerSlots." + method, new Class[]{int.class, int.class},
-                new Object[]{Integer.valueOf(slot), Integer.valueOf(code)});
+        Class[] types = {int.class, int.class};
+        Object[] args = {Integer.valueOf(slot), Integer.valueOf(code)};
+        String owner = "Loopback";
+        try {
+            cls(owner);
+        } catch (IllegalArgumentException e) {
+            owner = "PlayerSlots"; // bản build trước bước 2c
+        }
+        callStatic(owner + "." + method, types, args);
     }
 
     private static void call(String[] c) throws Exception {
@@ -323,14 +411,89 @@ public final class TestHook {
         Class[] types = new Class[n];
         Object[] args = new Object[n];
         for (int i = 0; i < n; ++i) {
-            types[i] = int.class;
-            args[i] = Integer.valueOf(c[i + 2]);
+            try {
+                args[i] = Integer.valueOf(c[i + 2]);
+                types[i] = int.class;
+            } catch (NumberFormatException e) {
+                args[i] = c[i + 2];
+                types[i] = String.class;
+            }
         }
         callStatic(c[1], types, args);
     }
 
+    /** Shared directory of a run_duo.sh run (signals). */
+    private static File duoDir() {
+        String d = System.getenv("NS_DUO");
+        return new File(d != null ? d : out);
+    }
+
+    private static int loggedHashFrame = -1;
+    private static PrintWriter hashLog;
+
+    private static boolean noHashLog;
+
+    /** Writes the state hash NetSession sent last, once per hash (builds without it: nothing). */
+    private static void logHash() throws Exception {
+        if (noHashLog) {
+            return;
+        }
+        int f;
+        try {
+            f = getInt("NetSession.hashedFrame");
+            getInt("NetSession.lastHash");
+        } catch (Exception e) {
+            noHashLog = true;
+            return;
+        }
+        if (f <= 0 || f == loggedHashFrame) {
+            loggedHashFrame = f;
+            return;
+        }
+        loggedHashFrame = f;
+        if (hashLog == null) {
+            hashLog = new PrintWriter(new FileWriter(new File(out, "hashes.txt")), true);
+        }
+        hashLog.println(getInt("NetSession.port") + " " + (f - 1) + " " + Integer.toHexString(getInt("NetSession.lastHash")));
+    }
+
+    private static int dumpedSimFrame = -1;
+
+    /**
+     * Two-emulator runs: at every 50th co-op frame, all simulation fields into sim_PORT_FRAME.txt, so
+     * run_duo.sh can name the fields that differ when the hashes do.
+     */
+    private static void dumpSim() throws Exception {
+        if (System.getenv("NS_DUO") == null || noHashLog || getInt("NetSession.state") != getInt("NetSession.PLAYING")) {
+            return;
+        }
+        int f = getInt("CoopFeed.frame");
+        if (f <= 0 || f % 50 != 0 || f == dumpedSimFrame) {
+            return;
+        }
+        dumpedSimFrame = f;
+        PrintWriter w = new PrintWriter(new FileWriter(new File(out, "sim_" + getInt("NetSession.port") + "_" + f + ".txt")));
+        for (Map.Entry<String, String> e : simFields().entrySet()) {
+            w.println(e.getKey() + " = " + e.getValue());
+        }
+        w.close();
+    }
+
     private static boolean cond(String expr) throws Exception {
         for (String part : expr.split("&&")) {
+            if (part.startsWith("sig~")) {
+                if (!new File(duoDir(), "signal_" + part.substring(4)).exists()) {
+                    return false;
+                }
+                continue;
+            }
+            if (part.startsWith("log~") || part.startsWith("log!~")) {
+                boolean has = NetPeer.log(part.substring(part.indexOf('~') + 1).replace('_', ' '));
+                if (has != part.startsWith("log~")) {
+                    return false;
+                }
+                continue;
+            }
             String[] ops = {"==", "!=", "<=", ">=", "<", ">"};
             boolean done = false;
             for (String op : ops) {
@@ -398,6 +561,25 @@ public final class TestHook {
         return r;
     }
 
+    private static Map<String, Map<String, String>> marks = new HashMap<String, Map<String, String>>();
+
+    /** Every simulation field ("trace sim") -> its value as text. */
+    private static Map<String, String> simFields() throws Exception {
+        Map<String, String> r = new TreeMap<String, String>();
+        for (Class k : classes) {
+            if (NO_TRACE.contains(k.getSimpleName()) || !isSim(k)) {
+                continue;
+            }
+            for (Field f : fields(k)) {
+                String key = k.getSimpleName() + "." + f.getName();
+                if (!NOT_SIM_FIELDS.contains(key)) {
+                    r.put(key, str(f.get(null)));
+                }
+            }
+        }
+        return r;
+    }
+
     private static Map<Class, List<Field>> fieldCache = new HashMap<Class, List<Field>>();
 
     private static void traceFrame(int state) throws Exception {
@@ -405,7 +587,7 @@ public final class TestHook {
         b.append(frame).append(' ').append(state);
         int total = 0;
         for (Class k : classes) {
-            if (NO_TRACE.contains(k.getSimpleName())) {
+            if (NO_TRACE.contains(k.getSimpleName()) || traceSimOnly && !isSim(k)) {
                 continue;
             }
             List<Field> fs = fieldCache.get(k);
@@ -419,12 +601,27 @@ public final class TestHook {
             // a field that always holds its default value (0 / false / null) contributes nothing
             int h = 0;
             for (Field f : fs) {
+                if (traceSimOnly && NOT_SIM_FIELDS.contains(k.getSimpleName() + "." + f.getName())) {
+                    continue;
+                }
                 h += hash(f.get(null)) * 0x9E3779B1;
             }
             total += h;
             b.append(' ').append(k.getSimpleName()).append(':').append(Integer.toHexString(h));
         }
         trace.println(frame + " " + state + " ALL:" + Integer.toHexString(total) + b.substring(b.indexOf(" ", b.indexOf(" ") + 1)));
+    }
+
+    private static boolean isSim(Class k) {
+        if (SIM_CLASSES.contains(k.getName())) {
+            return true;
+        }
+        for (String p : NOT_SIM_PACKAGES) {
+            if (k.getName().startsWith(p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int hash(Object v) {
@@ -542,6 +739,8 @@ public final class TestHook {
     }
 
     private static void finish() {
+        NetPeer.closeAll();
+        NetPeer.stopServer();
         log("END failures=" + failures + " frames=" + frame);
         if (trace != null) {
             trace.close();
@@ -565,6 +764,7 @@ public final class TestHook {
 
     private static void init() throws Exception {
         out = System.getProperty("test.out");
+        NetPeer.init(out);
         log = new PrintWriter(new FileWriter(new File(out, "log.txt")));
         script = new ArrayList<String[]>();
         readScript(new File(System.getProperty("test.script")));

@@ -1,0 +1,115 @@
+# Co-op step 2g: votes to change the map (leaving at a map exit, travelling on the world map).
+# One vote at a time, the opener counts as yes, it passes with more than half yes of the present players
+# (dead ones too), the ones who did not vote count as no at the end of the time, a failed vote blocks new
+# ones for a while; the fare is paid only when the vote passes.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 60
+call Coop.start 4
+wait 5
+# A: player 2 walks out on the left of map 1: a vote opens, nobody leaves yet
+set PlayerSlots.x[2] -1
+wait 2
+check CoopVote.kind==1&&CoopVote.initiator==2&&CoopVote.target==1&&CoopVote.id==1&&CoopVote.yes==4 player 2 opened a vote to the left exit (counts as yes)
+check GameMap.id==1&&PlayerSlots.x[2]>=0&&PlayerSlots.x[2]<24 no map change, player 2 waits at the edge
+shot vote
+# player 1 walks out of the same exit: a yes too, 2 of 4 is not more than half
+set PlayerSlots.x[1] -1
+wait 2
+check CoopVote.yes==6&&GameMap.id==1&&PlayerSlots.x[1]>=0 player 1 counts as yes, still not enough
+# the local player votes yes with the left soft key (the menu does not open)
+key -6
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 2000
+check CoopUi.screen==0&&CoopVote.kind==0 3 of 4: the team left, the vote is over
+check PlayerSlots.checkpointX[0]==455&&PlayerSlots.checkpointX[3]==455 everybody arrives at the entry of map 5
+wait 40
+# B: player 3 walks out on the right of map 5, players 1 and 2 vote no: it cannot pass any more
+set PlayerSlots.x[3] 470
+wait 2
+check CoopVote.kind==1&&CoopVote.id==2&&CoopVote.initiator==3 player 3 opened a vote
+call Loopback.command 1 5 2 0 0
+call Loopback.command 2 5 2 0 0
+wait 3
+check CoopVote.kind==0&&CoopVote.cooldown>0&&GameMap.id==5&&Notice.visible==true 2 no of 4: the vote failed at once, everybody is told
+check PlayerSlots.x[3]==455 player 3 stays at the edge
+set PlayerSlots.x[3] 470
+wait 3
+check CoopVote.kind==0&&PlayerSlots.x[3]==455 no new vote right after a failed one
+# time out: only the opener votes, the others count as no
+wait 80
+set PlayerSlots.x[3] 470
+wait 2
+check CoopVote.kind==1&&CoopVote.id==3 a new vote after the waiting time
+set CoopVote.timer 5
+wait 8
+check CoopVote.kind==0&&GameMap.id==5 time out: not enough yes
+wait 80
+# C: a dead player votes yes with the local player: 3 of 4
+set PlayerSlots.hp[1] 0
+set PlayerSlots.vy[1] -7
+set PlayerSlots.action[1] 6
+wait 40
+check PlayerSlots.waiting[1]==true player 1 is dead, waiting to respawn
+set PlayerSlots.x[3] 470
+wait 2
+check CoopVote.kind==1&&CoopVote.id==4 vote 4 open
+call Loopback.command 1 5 4 1 0
+call Loopback.command 0 5 4 1 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+check PlayerSlots.waiting[1]==false&&PlayerSlots.action[1]!=6 the dead voter is revived on the new map
+wait 20
+# D: a travel vote; the fare is not paid yet; no money any more when it passes: nobody travels
+set Inventory.money 1000
+call Loopback.command 2 4 2 0 0
+wait 3
+check CoopVote.kind==2&&CoopVote.target==2&&CoopVote.id==5&&Inventory.money==1000 travel vote open, nothing paid
+set Inventory.money 0
+call Loopback.command 1 5 5 1 0
+call Loopback.command 3 5 5 1 0
+wait 3
+check CoopVote.kind==0&&GameMap.id==1&&Notice.visible==true not enough money when the vote passed: no travel
+# E: the same with money: the fare is paid when it passes
+set Inventory.money 1000
+call Loopback.command 2 4 2 0 0
+wait 3
+check CoopVote.kind==2&&CoopVote.id==6&&Inventory.money==1000 travel vote 6 open
+call Loopback.command 1 5 6 1 0
+call Loopback.command 3 5 6 1 0
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Inventory.money<1000&&PlayerSlots.x[0]==PlayerSlots.x[2] paid, everyone travelled
+# F: map 4 has an exit at the bottom: the player who falls there waits just above it
+call MapLoader.change 4
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==4 2000
+wait 30
+set PlayerSlots.y[1] 358
+set PlayerSlots.vy[1] 5
+wait 10
+check CoopVote.kind==1&&CoopVote.target==4&&CoopVote.id==7&&CoopVote.parked==2&&PlayerSlots.y[1]==355 player 1 waits above the bottom exit
+call Loopback.command 2 5 7 0 0
+call Loopback.command 3 5 7 0 0
+wait 3
+check CoopVote.kind==0&&CoopVote.parked==0&&PlayerSlots.x[1]==PlayerSlots.checkpointX[1]&&GameMap.id==4 failed: player 1 back at the start of the map
+# G: the opener leaves the session: the vote is cancelled
+wait 80
+set PlayerSlots.y[2] 358
+set PlayerSlots.vy[2] 5
+wait 3
+check CoopVote.kind==1&&CoopVote.initiator==2&&CoopVote.id==8 vote 8 open
+call Loopback.leave 2
+wait 3
+check CoopVote.kind==0&&CoopVote.parked==0&&GameMap.id==4 the opener left: cancelled
+# H: alone, a vote passes at once
+call Loopback.leave 1
+call Loopback.leave 3
+wait 80
+check PlayerSlots.players==1 alone
+set Player.x -1
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==3 2000
+check CoopVote.kind==0&&CoopVote.id==9 vote 9 passed at once
+call Coop.stop
+exit

@@ -1,6 +1,7 @@
 package core.player;
 
 import assets.Effect;
+import core.coop.Snapshot;
 import core.quest.Skills;
 import javax.microedition.lcdui.Image;
 
@@ -71,5 +72,17 @@ public final class Darts {
             vy[slot] = speedY;
             powered[slot] = isPowered;
         }
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        x = s.ints(x);
+        y = s.ints(y);
+        state = s.ints(state);
+        frame = s.ints(frame);
+        vx = s.ints(vx);
+        vy = s.ints(vy);
+        powered = s.bools(powered);
     }
 }

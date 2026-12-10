@@ -24,6 +24,8 @@ public final class HeroSprites {
     public static Image[] heads;
     public static Image[] transformHeads;
     public static Image[] legs;
+    /** Ảnh trong {@link #heads} đang là ảnh đầu biến hình (đã đổi chỗ một số lẻ lần). */
+    public static boolean transformHeadShown;
 
     /** Ảnh vệt chém theo cấp kiếm. */
     public static Image[] slashEffects;
@@ -60,6 +62,12 @@ public final class HeroSprites {
 
     /** Đổi chỗ 2 bộ ảnh đầu (thường / biến hình). */
     public static void swapHeadImages() {
+        if (heads == null || transformHeads == null) {
+            // Chưa nạp ảnh (máy vừa vào phiên chơi, chưa nạp map): ảnh được khớp lại sau khi nạp.
+            return;
+        }
+
+        transformHeadShown = !transformHeadShown;
         for (int i = 0; i < TRANSFORM_HEAD_SLOTS; ++i) {
             Image swap = heads[i];
             heads[i] = transformHeads[i];
@@ -111,17 +119,22 @@ public final class HeroSprites {
         slashEffects = Effect.loadSlashes(Inventory.swordLevel);
     }
 
-    /** Vẽ nhân vật (đầu, chân, thân) theo tư thế hiện tại và vệt chém; đang ẩn thân thì dùng tư thế ẩn. */
+    /**
+     * Vẽ nhân vật (đầu, chân, thân) theo tư thế hiện tại và vệt chém; đang ẩn thân thì dùng tư thế ẩn.
+     * Không ghi vào {@link Player#pose} (trạng thái mô phỏng: chơi nhiều người thì mỗi máy chỉ vẽ nhân
+     * vật của mình, ghi vào đó làm trạng thái các máy lệch nhau).
+     */
     public static void drawPlayer(Graphics g) {
+        int pose = Player.pose;
         if (Player.hidden) {
             if (GameState.tick % 20 > 2) {
-                Player.pose = 25;
+                pose = 25;
             } else {
-                Player.pose = 26;
+                pose = 26;
             }
         }
 
-        drawHero(g, heads, Player.x, Player.y, Player.pose, Player.facing, Player.slashEffect);
+        drawHero(g, heads, Player.x, Player.y, pose, Player.facing, Player.slashEffect);
     }
 
     /** Vẽ một nhân vật chính (đầu {@code headImages}, thân, chân) ở tư thế {@code pose} và vệt chém {@code slash} (-1 nếu không có). */

@@ -1,6 +1,7 @@
 package core.map;
 
 import assets.Tile;
+import core.coop.Snapshot;
 import javax.microedition.lcdui.Image;
 
 /** Nhà ở làng (vẽ kiểu parallax trong WorldRenderer.draw()). */
@@ -68,5 +69,15 @@ public final class Houses {
         y = new int[count];
         halfWidth = new int[count];
         height = new int[count];
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        count = s.i(count);
+        types = s.ints(types);
+        x = s.ints(x);
+        y = s.ints(y);
+        halfWidth = s.ints(halfWidth);
+        height = s.ints(height);
     }
 }
