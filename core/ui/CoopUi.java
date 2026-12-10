@@ -332,6 +332,25 @@ public final class CoopUi {
         if (CoopVote.active()) {
             drawVote(g);
         }
+
+        if (NetSession.reconnecting) {
+            drawReconnect(g);
+        }
+    }
+
+    /** Khung giữa màn hình khi mất kết nối, đang tự nối lại (game đứng). */
+    private static void drawReconnect(Graphics g) {
+        g.translate(-g.getTranslateX(), -g.getTranslateY());
+        g.setClip(0, 0, Viewport.screenWidth, Viewport.screenHeight);
+        int height = 37;
+        int y = (Viewport.screenHeight - height) / 2;
+        g.setColor(0);
+        g.fillRect(0, y, Viewport.screenWidth, height);
+        g.setColor(10275899);
+        g.fillRect(0, y, Viewport.screenWidth, 1);
+        g.fillRect(0, y + height - 1, Viewport.screenWidth, 1);
+        FontGraph.drawBold(g, "Mất kết nối", Viewport.viewCenterX, y + 3, FontGraph.ALIGN_CENTER);
+        FontGraph.drawBold(g, "Nối lại... " + NetSession.reconnectSeconds() + "s", Viewport.viewCenterX, y + 19, FontGraph.ALIGN_CENTER);
     }
 
     private static void drawScreen(Graphics g) {

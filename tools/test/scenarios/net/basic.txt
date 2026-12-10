@@ -68,7 +68,8 @@ check log!~Lệch_trạng_thái
 peer drop 0
 waitfor PlayerSlots.present[1]==false 600
 server stop
-waitfor NetSession.state==NetSession.FAILED&&GameState.current==GameState.NET 600
+waitfor NetSession.reconnecting==true 300
+waitfor NetSession.state==NetSession.FAILED&&GameState.current==GameState.NET 1200 thử nối lại tới hết hạn
 key -6
 waitfor GameState.current==GameState.MAIN_MENU 300
 check Coop.active==false

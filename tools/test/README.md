@@ -150,9 +150,11 @@ Chạy với nhịp 40 ms / frame như máy thật (tham số thứ 5 của `run
 | Kịch bản | Nội dung |
 |---|---|
 | `basic` | game mới (máy này vào đầu tiên: cảnh mở đầu, thông số thời gian từ server), rời phiên về menu; chơi tiếp save của phiên (snapshot chụp từ save chơi đơn), phím của máy đi qua server; máy giả vào giữa chừng (máy này trả lời server xin snapshot), phím của máy giả điều khiển slot 1; lệnh "Lưu" ghi save trên server; máy giả rớt mạng thì rời game; server tắt thì báo mất kết nối, phím mềm trái về menu; chơi tiếp save server vừa ghi; sảnh chờ dữ liệu game, rồi vào giữa chừng với 90 bundle phải chạy bù; server đủ người thì bị từ chối; sau tất cả, trạng thái mô phỏng như ở menu chính lúc đầu (chơi đơn không bị ảnh hưởng) |
+| `reconnect` | bước 2h: máy này rớt mạng (lệnh `netdrop`: đóng socket, không báo server) lúc chơi cùng máy giả: game đứng ở màn chơi với khung "Mất kết nối", tự nối lại vào slot cũ bằng mã nối lại, nhận snapshot từ máy giả, phím đi qua server; thoát ứng dụng (không báo rời phiên) rồi kết nối lại thì lấy lại slot đang được giữ nhờ mã đã nhớ (bản ghi `netcode`); server tắt rồi chạy lại từ save: tự nối lại, chơi tiếp save; server tắt hẳn: thử nối lại 30 giây rồi báo lỗi; rời phiên thì quên mã |
 
 ```bash
 NS_SV=/path/ninja-sv.jar tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/net/basic.txt /tmp/ns/out/net 81 40
+NS_SV=/path/ninja-sv.jar tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/net/reconnect.txt /tmp/ns/out/reconnect 81 40
 ```
 
 Từ bước 2f, chơi mạng không ghi save chơi đơn của máy (`SaveGame.save`): lệnh "Lưu" và save tự động khi vào map
