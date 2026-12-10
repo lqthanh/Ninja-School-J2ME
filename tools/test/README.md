@@ -15,6 +15,7 @@ Hạt ngẫu nhiên (`GameState.tick`) được cố định nên mỗi kịch b
 - JDK 11+ (`javac`, `jar`, `java`), Python 3, `Xvfb`; ImageMagick (`import`) nếu kịch bản có lệnh `shot`.
 - `NS_LIB`: thư mục chứa `midpapi20-2.0.4.jar` và `cldcapi11-2.0.4.jar` (MIDP 2.0 / CLDC 1.1 API).
 - `NS_EMU`: đường dẫn `microemulator-2.0.4.jar` (bản standalone của MicroEmulator 2.0.4).
+- `NS_SV` (chỉ cho `scenarios/net/`): đường dẫn `ninja-sv.jar` (server, repo Ninja-School-SV).
 
 Mã nguồn hook để đuôi `.java.in` để bản build J2ME thật không compile nhầm (hook dùng reflection của J2SE).
 
@@ -138,7 +139,24 @@ frame) rồi chạy các bundle từ frame của snapshot. Mỗi lớp có trạ
 sẽ báo trường lệch (lệnh `same` in ra tên trường). Chỉ các bundle được chạy lại: test không được `set` trạng
 thái trong khoảng giữa `Loopback.capture` và lúc giữ đủ bundle.
 
-Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
+`scenarios/net/` — chơi mạng (bước 2f) với server thật: jar của repo Ninja-School-SV (`./build.sh` trong repo đó
+tạo `build/ninja-sv.jar`), đường dẫn đặt ở biến `NS_SV`. Lệnh `server start TÊN [new] [khóa=giá_trị...]` chạy
+server trong thư mục `OUT/TÊN` (`save=FILE` dùng `OUT/FILE` làm save của phiên), `peer ...` là máy chơi giả nói đúng
+giao thức qua socket thật (`harness/NetPeer.java.in`), điều kiện `log~CHỮ` đọc log server (`_` là dấu cách).
+Chạy với nhịp 40 ms / frame như máy thật (tham số thứ 5 của `run_test.sh`):
+
+| Kịch bản | Nội dung |
+|---|---|
+| `basic` | game mới (máy này vào đầu tiên: cảnh mở đầu, thông số thời gian từ server), rời phiên về menu; chơi tiếp save của phiên (snapshot chụp từ save chơi đơn), phím của máy đi qua server; máy giả vào giữa chừng (máy này trả lời server xin snapshot), phím của máy giả điều khiển slot 1; lệnh "Lưu" ghi save trên server; máy giả rớt mạng thì rời game; server tắt thì báo mất kết nối, phím mềm trái về menu; chơi tiếp save server vừa ghi; sảnh chờ dữ liệu game, rồi vào giữa chừng với 90 bundle phải chạy bù; server đủ người thì bị từ chối; sau tất cả, trạng thái mô phỏng như ở menu chính lúc đầu (chơi đơn không bị ảnh hưởng) |
+
+```bash
+NS_SV=/path/ninja-sv.jar tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/net/basic.txt /tmp/ns/out/net 81 40
+```
+
+Từ bước 2f, chơi mạng không ghi save chơi đơn của máy (`SaveGame.save`): lệnh "Lưu" và save tự động khi vào map
+gửi snapshot lên server. Trạng thái lúc ở menu chính được chụp khi vào game và khôi phục khi quay về.
+
+Lệnh kịch bản: xem đầu file `harness/TestHook.java.in` (lệnh `server` / `peer`: `harness/NetPeer.java.in`).
 
 ## Ghi chú
 

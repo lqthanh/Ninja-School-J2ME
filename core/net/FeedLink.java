@@ -11,4 +11,7 @@ public interface FeedLink {
 
     /** Bundle của frame tiếp theo, null nếu chưa có (mô phỏng chờ, game vẫn vẽ). */
     byte[] receive();
+
+    /** Số bundle đã nhận nhưng chưa chạy (máy chạy chậm hơn server: chạy bù). */
+    int backlog();
 }

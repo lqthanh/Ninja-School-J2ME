@@ -140,6 +140,11 @@ public final class CoopFeed {
         return mapChanged;
     }
 
+    /** Còn bundle đã nhận chờ chạy (máy chạy chậm hơn server): nên chạy bù thêm frame. */
+    public static boolean behind() {
+        return link != null && link.backlog() > 0;
+    }
+
     /** Số thứ tự frame ghi ở đầu bundle. */
     private static int bundleFrame(byte[] data) {
         return (data[0] & 0xFF) << 24 | (data[1] & 0xFF) << 16 | (data[2] & 0xFF) << 8 | data[3] & 0xFF;

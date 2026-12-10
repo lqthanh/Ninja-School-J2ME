@@ -95,6 +95,10 @@ public final class Loopback implements FeedLink {
         return bundle;
     }
 
+    public int backlog() {
+        return 0;
+    }
+
     private byte[] build() {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);

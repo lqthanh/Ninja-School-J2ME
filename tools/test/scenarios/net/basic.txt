@@ -1,0 +1,118 @@
+# Bước 2f: chơi mạng với server thật (jar của repo Ninja-School-SV, biến NS_SV) và máy giả (NetPeer).
+# Chạy với nhịp 40 ms / frame như máy thật:
+#   NS_SV=.../ninja-sv.jar tools/test/run_test.sh BUILD tools/test/scenarios/net/basic.txt OUT 81 40
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+#
+# --- A. Game mới: server chạy --new, máy này là người đầu tiên (slot 0)
+server start sv1 new port=19991 max_player=4 timer_revive=20
+call NetSession.connect 127.0.0.1:19991 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.NET 50
+waitfor NetSession.state==NetSession.PLAYING 200
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==99 500
+check Coop.active==true
+check Coop.me==0 && NetSession.slot==0
+waitfor PlayerSlots.players==1 200
+check CoopConfig.reviveTicks==500 timer_revive=20 giây từ server
+waitfor CoopFeed.frame>60 300
+check Cutscene.playing==true cảnh mở đầu chạy
+# rời phiên (mục "Thoát" của menu trong game): về menu chính, không còn chơi nhiều người
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+check Coop.active==false && NetSession.state==NetSession.IDLE
+waitfor log~slot_0_(An)_rời_phiên 100
+#
+# --- B. Save của phiên làm từ save chơi đơn: 4 người ở bãi tập (map 1), chụp snapshot ra file
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+call Coop.start 4
+set Player.x 240
+set Player.y 100
+set Player.action 4
+wait 30
+snapfile train.snap
+call Coop.stop
+call MainMenu.start
+waitfor GameState.current==GameState.MAIN_MENU 2000
+wait 5
+mark menu
+#
+# --- C. Chơi tiếp save đó; máy giả vào giữa chừng, đi sang phải; lưu; máy giả rớt mạng; server tắt
+server start sv2 port=19992 max_player=4 save=train.snap
+call NetSession.connect 127.0.0.1:19992 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+waitfor PlayerSlots.players==1 200
+check Player.x>200&&Player.x<280 vị trí trong save
+key -4 25
+wait 40
+check Player.x>280 phím của máy đi qua server
+peer connect 0 19992 Binh
+waitfor NetPeer.welcomed[0]==1 100
+check NetPeer.slot[0]==1
+waitfor NetPeer.snapshots[0]==1 200 máy này trả lời server xin snapshot
+waitfor NetPeer.joined[0]==1 100
+waitfor PlayerSlots.present[1]==true&&PlayerSlots.players==2 100
+wait 30
+peer key 0 6 30
+wait 60
+check PlayerSlots.x[1]>PlayerSlots.x[0] phím của máy giả (slot 1) đi qua server
+waitfor Player.action==1 200
+call LocalInput.command 3 0 0 0
+waitfor log~Đã_lưu_save 200
+check log!~Lệch_trạng_thái
+peer drop 0
+waitfor PlayerSlots.present[1]==false 600
+server stop
+waitfor NetSession.state==NetSession.FAILED&&GameState.current==GameState.NET 600
+key -6
+waitfor GameState.current==GameState.MAIN_MENU 300
+check Coop.active==false
+#
+# --- D. Chơi tiếp save server vừa ghi (vị trí sau khi đi sang phải)
+server start sv3 port=19993 max_player=4 save=sv2/coop.sav
+call NetSession.connect 127.0.0.1:19993 An
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+check Player.x>280 vị trí lúc lưu
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+server stop
+#
+# --- E. Sảnh chờ, rồi vào giữa chừng với nhiều bundle phải chạy bù
+server start sv4 new port=19994 max_player=4
+peer connect 1 19994 Dung
+waitfor NetPeer.started[1]==1 100
+wait 100
+call NetSession.connect 127.0.0.1:19994 An
+set NetForm.connectRequested true
+waitfor NetSession.state==NetSession.WAITING 200
+check NetSession.slot==1
+waitfor NetPeer.requests[1]==1 100
+wait 20
+check GameState.current==GameState.NET&&NetSession.state==NetSession.WAITING sảnh chờ snapshot
+peer answer 1 train.snap
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 500
+waitfor CoopFeed.frame>=NetPeer.lastFrame[1] 100 chạy bù kịp server
+check Coop.me==1&&PlayerSlots.present[1]==true
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+server stop
+#
+# --- F. Server đủ người: bị từ chối, thông báo, về menu
+server start sv5 new port=19995 max_player=2
+peer connect 2 19995 E
+peer connect 3 19995 G
+waitfor NetPeer.welcomed[2]==1&&NetPeer.welcomed[3]==1 100
+call NetSession.connect 127.0.0.1:19995 An
+set NetForm.connectRequested true
+waitfor NetSession.state==NetSession.FAILED 200
+check GameState.current==GameState.NET bị từ chối: đủ người
+key -6
+waitfor GameState.current==GameState.MAIN_MENU 300
+same menu -GameState.tick sau các lần chơi mạng, trạng thái mô phỏng như ở menu chính
+server stop

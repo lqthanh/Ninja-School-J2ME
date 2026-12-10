@@ -16,7 +16,7 @@ import java.util.*;
  *                               feed of that slot; SLOT == Coop.me is this machine's keyboard)
  *   down CODE / up CODE         raw press / release
  *   set Cls.field[i] VALUE      reflection write (int/boolean/long)
- *   call Cls.method [int args]  static method call
+ *   call Cls.method [args]      static method call (int args; any other arg is a String)
  *   shot NAME                   X screenshot into out dir
  *   rmsput NAME FILE            write a RecordStore record from FILE (relative to tools/test)
  *   rmsget NAME FILE            save a RecordStore record into the out dir
@@ -30,11 +30,14 @@ import java.util.*;
  *                               field of this machine only), the same on every co-op machine
  *                               whatever its screen, slot and open menus
  *   mark NAME                   remember every simulation field (as "trace sim" sees them)
- *   same NAME [label]           log PASS if every simulation field equals mark NAME, else FAIL
- *                               with the fields that differ
+ *   same NAME [-Cls.f ...] [label]  log PASS if every simulation field (but the -Cls.f ones) equals
+ *                               mark NAME, else FAIL with the fields that differ
  *   include FILE                (read time) splice another script, path relative to this one
+ *   snapfile FILE               write Snapshot.capture() into the out dir
+ *   server ... / peer ...       co-op server process and fake network players (NetPeer)
  *   log TEXT / exit
- * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && .
+ * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && ; log~TEXT / log!~TEXT: the server
+ * log has / has not TEXT ('_' = space).
  * While tracing, every counted frame appends "frame state ALL:hash Class:hash ..." to trace.txt.
  * The hashes do not depend on field names or order, so renaming / moving fields keeps them.
  */
@@ -62,7 +65,9 @@ public final class TestHook {
     private static String fightTarget;
     private static int failures;
     private static final Set<String> NO_TRACE = new HashSet<String>(Arrays.asList(
-            "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu"));
+            "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu",
+            // network play screens (UI only, constant texts)
+            "NetForm", "NetScreen"));
 
     /**
      * Fields written by paint() on the UI thread (racy w.r.t. the game thread) or from the wall clock,
@@ -75,6 +80,8 @@ public final class TestHook {
             "Input.deviceHeld", "Input.devicePressed",
             // which images are in HeroSprites.heads (added with co-op snapshots; images of this machine)
             "HeroSprites.transformHeadShown",
+            // menu text (the main menu got "Chơi mạng" with network play)
+            "GameText.mainMenuItems",
             // unused, removed in clean-code step 1
             "GameCanvas.unusedFontLineHeight"));
 
@@ -266,20 +273,34 @@ public final class TestHook {
                 Map<String, String> was = marks.get(c[1]);
                 Map<String, String> now = simFields();
                 List<String> diff = new ArrayList<String>();
+                Set<String> skip = new HashSet<String>();
+                int from = 2;
+                while (from < c.length && c[from].startsWith("-")) {
+                    skip.add(c[from++].substring(1));
+                }
                 for (String k : now.keySet()) {
-                    if (!now.get(k).equals(was.get(k))) {
+                    if (!skip.contains(k) && !now.get(k).equals(was.get(k))) {
                         String a = String.valueOf(was.get(k));
                         String b = now.get(k);
                         diff.add(k + ": " + (a.length() > 80 ? a.substring(0, 80) + "..." : a) + " / "
                                 + (b.length() > 80 ? b.substring(0, 80) + "..." : b));
                     }
                 }
-                String label = "same as " + c[1] + (c.length > 2 ? " " + join(c, 2) : "");
+                String label = "same as " + c[1] + (c.length > from ? " " + join(c, from) : "");
                 if (diff.isEmpty()) {
                     log("PASS " + label + " (" + now.size() + " fields)");
                 } else {
                     fail(label + ": " + diff.size() + " fields differ " + diff);
                 }
+            } else if (op.equals("snapfile")) {
+                byte[] b = (byte[]) callStatic("Snapshot.capture", new Class[0], new Object[0]);
+                FileOutputStream f = new FileOutputStream(new File(out, c[1]));
+                f.write(b);
+                f.close();
+            } else if (op.equals("server")) {
+                NetPeer.server(c);
+            } else if (op.equals("peer")) {
+                NetPeer.peer(c);
             } else if (op.equals("log")) {
                 log("# " + join(c, 1));
             } else if (op.equals("exit")) {
@@ -294,6 +315,9 @@ public final class TestHook {
     // ---------------------------------------------------------------- state access
 
     private static Class cls(String simple) throws Exception {
+        if (simple.equals("NetPeer")) {
+            return NetPeer.class;
+        }
         for (Class k : classes) {
             if (k.getSimpleName().equals(simple)) {
                 return k;
@@ -371,14 +395,26 @@ public final class TestHook {
         Class[] types = new Class[n];
         Object[] args = new Object[n];
         for (int i = 0; i < n; ++i) {
-            types[i] = int.class;
-            args[i] = Integer.valueOf(c[i + 2]);
+            try {
+                args[i] = Integer.valueOf(c[i + 2]);
+                types[i] = int.class;
+            } catch (NumberFormatException e) {
+                args[i] = c[i + 2];
+                types[i] = String.class;
+            }
         }
         callStatic(c[1], types, args);
     }
 
     private static boolean cond(String expr) throws Exception {
         for (String part : expr.split("&&")) {
+            if (part.startsWith("log~") || part.startsWith("log!~")) {
+                boolean has = NetPeer.log(part.substring(part.indexOf('~') + 1).replace('_', ' '));
+                if (has != part.startsWith("log~")) {
+                    return false;
+                }
+                continue;
+            }
             String[] ops = {"==", "!=", "<=", ">=", "<", ">"};
             boolean done = false;
             for (String op : ops) {
@@ -624,6 +660,8 @@ public final class TestHook {
     }
 
     private static void finish() {
+        NetPeer.closeAll();
+        NetPeer.stopServer();
         log("END failures=" + failures + " frames=" + frame);
         if (trace != null) {
             trace.close();
@@ -647,6 +685,7 @@ public final class TestHook {
 
     private static void init() throws Exception {
         out = System.getProperty("test.out");
+        NetPeer.init(out);
         log = new PrintWriter(new FileWriter(new File(out, "log.txt")));
         script = new ArrayList<String[]>();
         readScript(new File(System.getProperty("test.script")));

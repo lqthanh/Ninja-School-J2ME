@@ -6,6 +6,7 @@ import core.input.*;
 import core.item.*;
 import core.map.*;
 import core.monster.*;
+import core.net.*;
 import core.npc.*;
 import core.player.*;
 import core.quest.*;
@@ -123,7 +124,13 @@ public class Midlet extends MIDlet implements Runnable {
                     Coop.onSaveLoaded();
                 }
             } else if (Save.pendingSave) {
-                SaveGame.save();
+                if (NetSession.online()) {
+                    // Chơi mạng: save tự động gửi lên server, không ghi save chơi đơn của máy.
+                    NetSession.onAutoSave();
+                } else {
+                    SaveGame.save();
+                }
+
                 Save.pendingSave = false;
             }
 

@@ -100,10 +100,23 @@ public final class MainMenu {
         FontGraph.drawBold(g, GameText.mainMenuItems[selected], Viewport.screenCenterX, textY, FontGraph.ALIGN_CENTER);
     }
 
+    /** Rời menu chính vào game: bỏ ảnh tiêu đề và ảnh của map nền. */
+    public static void release() {
+        titleImage = null;
+        MapLoader.releaseSprites();
+    }
+
     /** Menu chính: chọn mục, camera lượn qua map nền, rèm mở dần. */
     public static void update() {
         if (++GameState.tick == 10000) {
             GameState.tick = 0;
+        }
+
+        if (NetForm.takeConnect()) {
+            // Vừa nhập xong địa chỉ server và tên (form chơi mạng).
+            Input.clearPressed();
+            GameState.current = GameState.NET;
+            return;
         }
 
         if (Input.pressed[Input.KEY_LEFT]) {
@@ -213,12 +226,14 @@ public final class MainMenu {
             GameMap.id = MapId.TUTORIAL;
             App.startLoader();
         } else if (selected == 3) {
+            NetForm.open();
+        } else if (selected == 4) {
             try {
                 App.midlet.platformRequest("http://wap.teamobi.com/");
             } catch (Exception ignored) {
                 // Máy không mở được trình duyệt: bỏ qua.
             }
-        } else if (selected == 4) {
+        } else if (selected == 5) {
             App.midlet.notifyDestroyed();
         }
 

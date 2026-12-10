@@ -28,6 +28,7 @@ public final class GameText {
     public static final String[] mainMenuItems = new String[]{"Chơi mới",
             "Chơi tiếp",
             "Chỉ dẫn",
+            "Chơi mạng",
             "Game khác",
             "Thoát"};
 

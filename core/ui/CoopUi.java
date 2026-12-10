@@ -9,6 +9,7 @@ import core.coop.PlayerSlots;
 import core.input.Input;
 import core.map.GameMap;
 import core.net.LocalInput;
+import core.net.NetSession;
 import core.player.PlayerAction;
 import core.render.HeroSprites;
 import core.render.Viewport;
@@ -243,6 +244,14 @@ public final class CoopUi {
                 GameState.current = GameState.PLAYING;
                 break;
             case GameMenu.ITEM_EXIT:
+                if (NetSession.online()) {
+                    // Chơi mạng: rời phiên, về menu chính (ở vòng lặp game, sau giao diện).
+                    NetSession.requestLeave();
+                    UiFrame.release();
+                    GameState.current = GameState.PLAYING;
+                    break;
+                }
+
                 PlayerSlots.storeCurrent();
                 if (PlayerSlots.action[Coop.me] != PlayerAction.STAND) {
                     MessageBox.show(MessageType.GAME_NOTICE);

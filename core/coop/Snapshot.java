@@ -86,11 +86,17 @@ public final class Snapshot {
     // =====================================================================================
     // Chụp / khôi phục
 
-    /** Chụp trạng thái hiện tại (gọi giữa hai frame mô phỏng, khi đang chơi nhiều người). */
+    /**
+     * Chụp trạng thái hiện tại (gọi giữa hai frame mô phỏng, khi đang chơi nhiều người; hoặc khi chơi
+     * đơn, để {@link #restoreLocal} sau này).
+     */
     public static byte[] capture() {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         Snapshot s = new Snapshot(new DataOutputStream(bytes), null);
-        PlayerSlots.storeCurrent();
+        if (Coop.active) {
+            PlayerSlots.storeCurrent();
+        }
+
         s.i(VERSION);
         s.i(CoopFeed.frame);
         s.i(GameMap.id);
@@ -163,6 +169,18 @@ public final class Snapshot {
         return true;
     }
 
+    /**
+     * Khi không chơi nhiều người: đặt lại trạng thái mô phỏng về snapshot {@code data} chụp lúc không
+     * chơi nhiều người (vd. ở menu chính, trước khi vào chơi mạng), không nạp map.
+     */
+    public static boolean restoreLocal(byte[] data) {
+        if (Coop.active || data == null || header(data, 0) != VERSION || slotsOf(data) != 0) {
+            return false;
+        }
+
+        return apply(data);
+    }
+
     private static boolean apply(byte[] data) {
         Snapshot s = new Snapshot(null, new DataInputStream(new ByteArrayInputStream(data)));
         for (int k = 0; k < HEADER_INTS; ++k) {
@@ -170,7 +188,10 @@ public final class Snapshot {
         }
 
         s.all();
-        PlayerSlots.onRestored();
+        if (Coop.active) {
+            PlayerSlots.onRestored();
+        }
+
         return !s.failed;
     }
 

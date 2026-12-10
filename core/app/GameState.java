@@ -31,6 +31,8 @@ public final class GameState {
     public static final int TUTORIAL = 11;
     /** Xử lý giống TUTORIAL nhưng không có chỗ nào chuyển sang trạng thái này. */
     public static final int UNUSED_12 = 12;
+    /** Màn hình chơi mạng: đang kết nối, sảnh chờ, báo lỗi / mất kết nối (core.ui.NetScreen). */
+    public static final int NET = 13;
 
     /** Trạng thái hiện tại, một trong các hằng số ở trên. */
     public static int current;

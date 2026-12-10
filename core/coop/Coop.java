@@ -14,6 +14,8 @@ import core.monster.BossAI;
 import core.monster.FinalBoss;
 import core.monster.Projectiles;
 import core.monster.RiverMonster;
+import core.net.FeedLink;
+import core.net.NetSession;
 import core.npc.ClassmateAI;
 import core.npc.Classmates;
 import core.npc.Girl;
@@ -86,11 +88,19 @@ public final class Coop {
 
     /** Bắt đầu chơi {@code playerCount} người; mọi nhân vật bắt đầu là bản sao của nhân vật hiện tại. */
     public static void start(int playerCount) {
+        start(playerCount, null);
+    }
+
+    /**
+     * Bắt đầu chơi {@code playerCount} người với đường truyền frame {@code link} (null: không có mạng,
+     * {@link core.net.Loopback}).
+     */
+    public static void start(int playerCount, FeedLink link) {
         anchor = 0;
         PlayerSlots.create(playerCount);
         LogicView.create(playerCount);
         CoopConfig.reset();
-        CoopFeed.start(null, playerCount);
+        CoopFeed.start(link, playerCount);
         EnemyHp.rescale(1, playerCount);
         active = true;
         initiator = anchor;
@@ -593,6 +603,17 @@ public final class Coop {
         if (Player.action != PlayerAction.STAND) {
             if (mine) {
                 CoopUi.notice(MessageType.GAME_NOTICE, "Bạn chỉ có thể lưu khi nhân vật đang đứng yên.");
+            }
+
+            return;
+        }
+
+        if (NetSession.online()) {
+            // Chơi mạng: save nằm trên server (snapshot do máy của người ra lệnh gửi lên), không ghi
+            // save chơi đơn của máy.
+            if (mine) {
+                NetSession.requestSave();
+                CoopUi.notice("Đã lưu!");
             }
 
             return;
