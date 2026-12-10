@@ -148,9 +148,17 @@ public final class Coop {
 
         updateInput(anchor);
         if (PlayerSlots.present[me] && PlayerSlots.waiting[me]) {
-            PlayerSlots.select(me);
-            updateSpectateInput();
-            PlayerSlots.select(anchor);
+            updateSpectateInput(PlayerSlots.pressed[me]);
+        }
+
+        // Phím của người đang chờ hồi sinh bị bỏ, ở mọi máy như nhau (không dồn lại tới lúc hồi sinh).
+        for (int slot = 0; slot < PlayerSlots.count; ++slot) {
+            if (PlayerSlots.present[slot] && PlayerSlots.waiting[slot]) {
+                boolean[] pressed = PlayerSlots.pressed[slot];
+                for (int k = 0; k < pressed.length; ++k) {
+                    pressed[k] = false;
+                }
+            }
         }
     }
 
@@ -927,15 +935,16 @@ public final class Coop {
     // =====================================================================================
     // Camera khi nhân vật của máy đang chờ hồi sinh
 
-    /** Phím trái / phải đổi đồng đội đang được camera theo dõi. */
-    private static void updateSpectateInput() {
-        if (Input.pressed[Input.KEY_LEFT]) {
+    /**
+     * Phím trái / phải ({@code pressed}: phím của máy) đổi đồng đội đang được camera theo dõi. Chỉ đổi
+     * trạng thái riêng của máy (chỉ máy này chạy).
+     */
+    private static void updateSpectateInput(boolean[] pressed) {
+        if (pressed[Input.KEY_LEFT]) {
             spectated = nextAlive(spectated, -1);
-        } else if (Input.pressed[Input.KEY_RIGHT]) {
+        } else if (pressed[Input.KEY_RIGHT]) {
             spectated = nextAlive(spectated, 1);
         }
-
-        Input.clearPressed();
     }
 
     /** Đồng đội còn sống kế tiếp sau {@code from} theo chiều {@code step} (±1); không có thì trả về {@code from}. */

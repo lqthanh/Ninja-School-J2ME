@@ -119,17 +119,22 @@ public final class HeroSprites {
         slashEffects = Effect.loadSlashes(Inventory.swordLevel);
     }
 
-    /** Vẽ nhân vật (đầu, chân, thân) theo tư thế hiện tại và vệt chém; đang ẩn thân thì dùng tư thế ẩn. */
+    /**
+     * Vẽ nhân vật (đầu, chân, thân) theo tư thế hiện tại và vệt chém; đang ẩn thân thì dùng tư thế ẩn.
+     * Không ghi vào {@link Player#pose} (trạng thái mô phỏng: chơi nhiều người thì mỗi máy chỉ vẽ nhân
+     * vật của mình, ghi vào đó làm trạng thái các máy lệch nhau).
+     */
     public static void drawPlayer(Graphics g) {
+        int pose = Player.pose;
         if (Player.hidden) {
             if (GameState.tick % 20 > 2) {
-                Player.pose = 25;
+                pose = 25;
             } else {
-                Player.pose = 26;
+                pose = 26;
             }
         }
 
-        drawHero(g, heads, Player.x, Player.y, Player.pose, Player.facing, Player.slashEffect);
+        drawHero(g, heads, Player.x, Player.y, pose, Player.facing, Player.slashEffect);
     }
 
     /** Vẽ một nhân vật chính (đầu {@code headImages}, thân, chân) ở tư thế {@code pose} và vệt chém {@code slash} (-1 nếu không có). */

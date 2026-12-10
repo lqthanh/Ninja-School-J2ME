@@ -18,8 +18,10 @@ for i in $(seq 50); do [ -e "/tmp/.X11-unix/X$D" ] && break; sleep 0.2; done
 cd "$O"
 DEVICE=""
 if [ -n "$NS_SCREEN" ]; then DEVICE="--resizableDevice ${NS_SCREEN%x*} ${NS_SCREEN#*x}"; fi
-timeout 600 java -Duser.home="$O/home" -Dtest.script="$SC" -Dtest.out="$O" -Dtest.root="$T" \
-  -Dtest.classes="$B/classes.txt" -Dtest.frameMs="$MS" \
+# NS_TIMEOUT_MS: wall-clock limit of the run (default 300000 = 5 minutes)
+TMS=${NS_TIMEOUT_MS:-300000}
+timeout $((TMS / 1000 + 300)) java -Duser.home="$O/home" -Dtest.script="$SC" -Dtest.out="$O" -Dtest.root="$T" \
+  -Dtest.classes="$B/classes.txt" -Dtest.frameMs="$MS" -Dtest.timeoutMs="$TMS" \
   -cp "$EMU:$B/test.jar" org.microemu.app.Main $DEVICE Midlet > "$O/emu.log" 2>&1
 kill $XP 2>/dev/null
 grep -E "FAIL|END" "$O/log.txt" 2>/dev/null || { echo "NO LOG"; grep -v "^Picked" "$O/emu.log" | tail -20; }

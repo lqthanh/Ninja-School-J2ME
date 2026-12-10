@@ -36,9 +36,12 @@ import java.util.*;
  *   snapfile FILE               write Snapshot.capture() into the out dir
  *   server ... / peer ...       co-op server process and fake network players (NetPeer)
  *   netdrop                     this machine loses its connection (socket closed, no BYE to the server)
+ *   signal NAME                 two-emulator runs (run_duo.sh): tell the other machine (COND sig~NAME)
  *   log TEXT / exit
  * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && ; log~TEXT / log!~TEXT: the server
- * log has / has not TEXT ('_' = space).
+ * log has / has not TEXT ('_' = space); sig~NAME: the other machine of a run_duo.sh run sent signal NAME.
+ * Network play: every state hash this machine sends to the server is also written to hashes.txt
+ * ("port frame hash"), so run_duo.sh can compare the two machines frame by frame.
  * While tracing, every counted frame appends "frame state ALL:hash Class:hash ..." to trace.txt.
  * The hashes do not depend on field names or order, so renaming / moving fields keeps them.
  */
@@ -115,6 +118,8 @@ public final class TestHook {
                 }
             }
             lastFrameWall = System.currentTimeMillis();
+            logHash();
+            dumpSim();
             int state = getInt("GameState.current");
             if (state == getInt("GameState.LOADING")) {
                 return;
@@ -302,6 +307,9 @@ public final class TestHook {
                 NetPeer.server(c);
             } else if (op.equals("peer")) {
                 NetPeer.peer(c);
+            } else if (op.equals("signal")) {
+                duoDir().mkdirs();
+                new FileOutputStream(new File(duoDir(), "signal_" + c[1])).close();
             } else if (op.equals("netdrop")) { // máy này mất kết nối: đóng socket, không báo server
                 Field f = cls("NetSession").getDeclaredField("link");
                 f.setAccessible(true);
@@ -414,8 +422,71 @@ public final class TestHook {
         callStatic(c[1], types, args);
     }
 
+    /** Shared directory of a run_duo.sh run (signals). */
+    private static File duoDir() {
+        String d = System.getenv("NS_DUO");
+        return new File(d != null ? d : out);
+    }
+
+    private static int loggedHashFrame = -1;
+    private static PrintWriter hashLog;
+
+    private static boolean noHashLog;
+
+    /** Writes the state hash NetSession sent last, once per hash (builds without it: nothing). */
+    private static void logHash() throws Exception {
+        if (noHashLog) {
+            return;
+        }
+        int f;
+        try {
+            f = getInt("NetSession.hashedFrame");
+            getInt("NetSession.lastHash");
+        } catch (Exception e) {
+            noHashLog = true;
+            return;
+        }
+        if (f <= 0 || f == loggedHashFrame) {
+            loggedHashFrame = f;
+            return;
+        }
+        loggedHashFrame = f;
+        if (hashLog == null) {
+            hashLog = new PrintWriter(new FileWriter(new File(out, "hashes.txt")), true);
+        }
+        hashLog.println(getInt("NetSession.port") + " " + (f - 1) + " " + Integer.toHexString(getInt("NetSession.lastHash")));
+    }
+
+    private static int dumpedSimFrame = -1;
+
+    /**
+     * Two-emulator runs: at every 50th co-op frame, all simulation fields into sim_PORT_FRAME.txt, so
+     * run_duo.sh can name the fields that differ when the hashes do.
+     */
+    private static void dumpSim() throws Exception {
+        if (System.getenv("NS_DUO") == null || noHashLog || getInt("NetSession.state") != getInt("NetSession.PLAYING")) {
+            return;
+        }
+        int f = getInt("CoopFeed.frame");
+        if (f <= 0 || f % 50 != 0 || f == dumpedSimFrame) {
+            return;
+        }
+        dumpedSimFrame = f;
+        PrintWriter w = new PrintWriter(new FileWriter(new File(out, "sim_" + getInt("NetSession.port") + "_" + f + ".txt")));
+        for (Map.Entry<String, String> e : simFields().entrySet()) {
+            w.println(e.getKey() + " = " + e.getValue());
+        }
+        w.close();
+    }
+
     private static boolean cond(String expr) throws Exception {
         for (String part : expr.split("&&")) {
+            if (part.startsWith("sig~")) {
+                if (!new File(duoDir(), "signal_" + part.substring(4)).exists()) {
+                    return false;
+                }
+                continue;
+            }
             if (part.startsWith("log~") || part.startsWith("log!~")) {
                 boolean has = NetPeer.log(part.substring(part.indexOf('~') + 1).replace('_', ' '));
                 if (has != part.startsWith("log~")) {

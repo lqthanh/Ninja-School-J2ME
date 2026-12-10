@@ -110,7 +110,9 @@ public final class GameCanvas extends Canvas implements Runnable {
     }
 
     protected final void keyPressed(int keyCode) {
-        int cheat = CheatCodes.onKeyPressed(keyCode);
+        // Chơi nhiều người: không có mã cheat (áp dụng ngay ở máy này, không qua bundle, sẽ làm trạng thái
+        // các máy lệch nhau).
+        int cheat = Coop.active ? CheatCodes.RESULT_NOT_TRIGGERED : CheatCodes.onKeyPressed(keyCode);
         if (cheat != CheatCodes.RESULT_NOT_TRIGGERED) {
             if (cheat == CheatCodes.RESULT_GAIN_EXP) {
                 Combat.gainExp(CheatCodes.EXP_BONUS);

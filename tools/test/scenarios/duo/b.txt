@@ -1,0 +1,57 @@
+# Bước 2i: máy B ("Binh", slot 1) — chạy cùng duo/a.txt bằng run_duo.sh.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+mark menu
+#
+# --- 1. Vào giữa cảnh mở đầu của game mới
+waitfor sig~d1 3000
+call NetSession.connect 127.0.0.1:19971 Binh
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==99&&NetSession.state==NetSession.PLAYING 1000
+check Coop.me==1&&NetSession.slot==1
+waitfor Dialogue.visible==true 1500
+shot dialogue
+pressuntil Cutscene.playing==false -5 3000
+check Cutscene.playing==false cảnh mở đầu xong
+signal b1
+waitfor sig~a1 1500
+wait 50
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+signal b1left
+#
+# --- 2. Chơi tiếp save ở bãi tập; bỏ phiếu "Có" khi A ra lối trái
+waitfor sig~d2 2000
+call NetSession.connect 127.0.0.1:19972 Binh
+set NetForm.connectRequested true
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1&&NetSession.state==NetSession.PLAYING 1000
+check Coop.me==1
+monkey 222 700
+wait 15
+signal b2
+waitfor sig~a2 1200
+waitfor CoopVote.kind==1&&CoopVote.initiator==0 1500 A mở bỏ phiếu
+shot vote
+key -6
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 1000 cả đội sang map 5
+#
+# --- 3. Rớt mạng, tự nối lại
+waitfor sig~a3 600
+netdrop
+waitfor NetSession.reconnecting==true 100
+waitfor NetSession.state==NetSession.PLAYING&&NetSession.reconnecting==false 1000 nối lại được
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==5 1000
+check Coop.me==1
+monkey 424 600
+wait 15
+signal b4
+waitfor sig~a4 1200
+#
+# --- 4. A lưu; B rời phiên
+waitfor sig~a5 1000
+call NetSession.requestLeave
+waitfor GameState.current==GameState.MAIN_MENU 300
+same menu -GameState.tick sau khi chơi mạng, trạng thái mô phỏng như ở menu chính
+signal b5

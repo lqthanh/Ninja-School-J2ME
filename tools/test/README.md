@@ -157,6 +157,20 @@ NS_SV=/path/ninja-sv.jar tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios
 NS_SV=/path/ninja-sv.jar tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/net/reconnect.txt /tmp/ns/out/reconnect 81 40
 ```
 
+`scenarios/duo/` — bước 2i: hai emulator thật chơi cùng nhau qua server thật (`run_duo.sh`: máy A chạy `a.txt`,
+máy B chạy `b.txt`, cùng lúc; hai kịch bản chờ nhau bằng lệnh `signal TÊN` / điều kiện `sig~TÊN`). Mỗi máy ghi
+mọi hash trạng thái gửi lên server vào `hashes.txt` và toàn bộ trường mô phỏng ở mỗi frame thứ 50 vào
+`sim_CỔNG_FRAME.txt`; cuối cùng `run_duo.sh` so hash của hai máy theo từng frame (`HASH OK n frames` = hai bản
+mô phỏng giống hệt nhau ở mọi frame đó; lệch thì in các trường khác nhau). Nội dung: game mới, B vào giữa cảnh
+mở đầu, lời thoại đi tiếp khi cả hai bấm; chơi tiếp save ở bãi tập, hai máy bấm phím ngẫu nhiên (đánh, chết,
+hồi sinh, ẩn thân, đổi vũ khí...), A ra lối trái mở bỏ phiếu, B bấm "Có", cả đội sang map 5; B rớt mạng rồi tự
+nối lại; bấm ngẫu nhiên tiếp; A lưu trên server; hai người rời phiên. `NS_SCREEN_A` / `NS_SCREEN_B`: cỡ màn hình
+của từng máy; `NS_TIMEOUT_MS`: giới hạn thời gian chạy (mặc định 5 phút, kịch bản này cần khoảng 3-4 phút).
+
+```bash
+NS_SV=/path/ninja-sv.jar NS_TIMEOUT_MS=1200000 NS_SCREEN_B=240x320 tools/test/run_duo.sh /tmp/ns/cur tools/test/scenarios/duo/a.txt tools/test/scenarios/duo/b.txt /tmp/ns/out/duo
+```
+
 Từ bước 2f, chơi mạng không ghi save chơi đơn của máy (`SaveGame.save`): lệnh "Lưu" và save tự động khi vào map
 gửi snapshot lên server. Trạng thái lúc ở menu chính được chụp khi vào game và khôi phục khi quay về.
 

@@ -80,8 +80,9 @@ public final class NetSession {
     private static byte[] menuState;
     /** Chụp và gửi save ở lúc giữa hai frame tới. */
     private static boolean saveRequested;
-    /** Frame đã gửi hash gần nhất. */
+    /** Frame đã gửi hash gần nhất, và hash đó (test đọc để so giữa các máy). */
     private static int hashedFrame;
+    private static int lastHash;
     /** Người chơi chọn rời phiên (xử lý ở vòng lặp game, ngoài giao diện). */
     private static boolean leaveRequested;
     /** Server và tên của lần kết nối. */
@@ -433,8 +434,9 @@ public final class NetSession {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             DataOutputStream out = new DataOutputStream(bytes);
             try {
+                lastHash = hash(Snapshot.capture());
                 out.writeInt(frame - 1);
-                out.writeInt(hash(Snapshot.capture()));
+                out.writeInt(lastHash);
                 out.close();
             } catch (IOException ignored) {
                 // Ghi vào bộ nhớ, không lỗi.
