@@ -72,6 +72,11 @@ public final class NetSession {
     /** Đang tự nối lại sau khi mất kết nối lúc chơi (vẫn ở màn chơi, game đứng). */
     public static boolean reconnecting;
 
+    /**
+     * Khóa cho {@link #link} / {@link #attempt} (thread kết nối và vòng lặp game). Không dùng
+     * {@code NetSession.class}: biên dịch cho CLDC 1.0 nó cần lớp NoClassDefFoundError, CLDC 1.0 không có.
+     */
+    private static final Object LOCK = new Object();
     /** Đường truyền đang dùng. */
     private static volatile NetLink link;
     /** Kết nối đang mở ở thread riêng: lần thử thứ mấy (bỏ kết quả của lần thử cũ đã hủy). */
@@ -161,7 +166,7 @@ public final class NetSession {
         try {
             l = NetLink.open(host, port);
         } catch (Exception e) {
-            synchronized (NetSession.class) {
+            synchronized (LOCK) {
                 if (myAttempt == attempt && state == CONNECTING) {
                     fail("Không kết nối được tới server " + host + ":" + port + ".");
                 }
@@ -170,7 +175,7 @@ public final class NetSession {
             return;
         }
 
-        synchronized (NetSession.class) {
+        synchronized (LOCK) {
             if (myAttempt != attempt || state != CONNECTING) {
                 l.close(NetLink.C_BYE);
                 return;
@@ -195,7 +200,7 @@ public final class NetSession {
 
     /** Bỏ phiên trước (nếu còn). */
     private static void reset() {
-        synchronized (NetSession.class) {
+        synchronized (LOCK) {
             ++attempt;
             if (link != null) {
                 link.close(0);
@@ -217,7 +222,7 @@ public final class NetSession {
     }
 
     private static void fail(String text) {
-        synchronized (NetSession.class) {
+        synchronized (LOCK) {
             if (link != null) {
                 link.close(0);
                 link = null;
@@ -337,7 +342,7 @@ public final class NetSession {
             }
 
             // Game đứng (không còn bundle) tới khi nối lại được; thử nối lại ngay.
-            synchronized (NetSession.class) {
+            synchronized (LOCK) {
                 l.close(0);
                 link = null;
             }
@@ -610,7 +615,7 @@ public final class NetSession {
     /** Rời phiên (báo server; quên mã nối lại), về menu chính. */
     public static void leave() {
         storeCode(0);
-        synchronized (NetSession.class) {
+        synchronized (LOCK) {
             if (link != null) {
                 link.close(NetLink.C_BYE);
                 link = null;
@@ -632,7 +637,7 @@ public final class NetSession {
      * (mở lại ứng dụng và kết nối tới cùng server với cùng tên trong lúc đó thì chơi tiếp slot cũ).
      */
     public static void onAppExit() {
-        synchronized (NetSession.class) {
+        synchronized (LOCK) {
             ++attempt;
             if (link != null) {
                 link.close(0);
