@@ -80,7 +80,7 @@ public final class MapEvent {
                 default:
                     return;
                 case WAIT_PLAYER_OFFSCREEN_RIGHT:
-                    if (Player.x > (Coop.active ? LogicView.right(Coop.ANCHOR) : Camera.x + Viewport.viewWidth)) {
+                    if (Player.x > (Coop.active ? LogicView.right(Coop.anchor) : Camera.x + Viewport.viewWidth)) {
                         Cutscene.start(cutscenes[current][step]);
                         ++step;
                         return;

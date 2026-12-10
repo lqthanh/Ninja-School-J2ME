@@ -142,7 +142,7 @@ public final class NinjaAI {
         }
 
         if (Coop.active) {
-            PlayerSlots.select(Coop.ANCHOR);
+            PlayerSlots.select(Coop.anchor);
         }
     }
 

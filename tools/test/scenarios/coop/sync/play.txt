@@ -66,12 +66,20 @@ wait 20
 pkey 1 -5
 pkey 3 -5
 wait 100
+# 2c: events of the feed: player 1 (the second player) leaves (its keys are ignored), the revive timer changes, player 1 joins
+call Loopback.leave 1
+pkey 1 -4 20
+pkey 3 -3 20
+wait 30
+call Loopback.config 0 3
+call Loopback.join 1
+wait 30
 # 2b: the menu of this machine is open (its player gets no key, as no slot gets keys from here on);
 # commands of other players (a potion, a purchase) and a level-up notice: the same simulation everywhere
 key -6
 wait 5
-call CoopCommands.push 1 1 0 0 0
-call CoopCommands.push 3 2 0 3 0
+call Loopback.command 1 1 0 0 0
+call Loopback.command 3 2 0 3 0
 wait 10
 call Combat.gainExp 100000
 wait 20

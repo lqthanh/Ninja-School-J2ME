@@ -8,6 +8,7 @@ import core.coop.CoopCommands;
 import core.input.Input;
 import core.item.Inventory;
 import core.item.PotionDrops;
+import core.net.LocalInput;
 import core.player.PlayerStats;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -44,7 +45,7 @@ public final class InventoryScreen {
                 blink = blinkColors.length - 1;
                 if (Coop.active) {
                     // Bình dùng chung: lệnh được chạy trong mô phỏng (CoopCommands).
-                    CoopCommands.push(Coop.me, CoopCommands.USE_POTION, cursor, 0, 0);
+                    LocalInput.command(CoopCommands.USE_POTION, cursor, 0, 0);
                 } else {
                     drink(cursor);
                 }

@@ -46,17 +46,17 @@ public final class EnemyHp {
 
     /** HP gốc (chơi một người) ứng với HP {@code hp} hiện tại. */
     public static int base(int hp) {
-        return convert(hp, PlayerSlots.count, 1);
+        return convert(hp, PlayerSlots.players, 1);
     }
 
     /** Ninja thứ {@code i} vừa hồi sinh với HP gốc: nhân với số người chơi. */
     public static void onNinjaRespawn(int i) {
-        Ninjas.hp[i] *= PlayerSlots.count;
+        Ninjas.hp[i] *= PlayerSlots.players;
     }
 
     /** HP tối đa của ninja loại {@code type} (dùng cho thanh máu). */
     public static int ninjaMaxHp(int type) {
-        return NinjaStats.maxHp[type] * PlayerSlots.count;
+        return NinjaStats.maxHp[type] * PlayerSlots.players;
     }
 
     /** {@code hp * to / from}, làm tròn lên để kẻ địch còn sống (HP > 0) không thành đã bị hạ. */

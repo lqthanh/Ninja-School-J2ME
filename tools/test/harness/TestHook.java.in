@@ -12,7 +12,8 @@ import java.util.*;
  *   waitfor COND [timeout]      wait until COND holds; on timeout log FAIL (default 600)
  *   check COND [label]          log PASS/FAIL
  *   key CODE [hold]             keyPressed now, keyReleased after hold frames (default 1)
- *   pkey SLOT CODE [hold]       same for co-op player SLOT (core.coop.PlayerSlots)
+ *   pkey SLOT CODE [hold]       same for co-op player SLOT (through core.net.Loopback: the
+ *                               feed of that slot; SLOT == Coop.me is this machine's keyboard)
  *   down CODE / up CODE         raw press / release
  *   set Cls.field[i] VALUE      reflection write (int/boolean/long)
  *   call Cls.method [int args]  static method call
@@ -73,14 +74,14 @@ public final class TestHook {
             "GameCanvas.unusedFontLineHeight"));
 
     /** Left out of "trace sim": drawing / UI / effects of this machine. */
-    private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx."};
+    private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx.", "core.net."};
     /** In "trace sim" although in a package above: the dialogue pages decide when its action runs. */
     private static final Set<String> SIM_CLASSES = new HashSet<String>(Arrays.asList("core.ui.Dialogue"));
     /** Left out of "trace sim": fields of this machine only (its slot, its screen). */
     private static final Set<String> NOT_SIM_FIELDS = new HashSet<String>(Arrays.asList(
             "Coop.me", "Coop.spectated", "LogicView.savedCameraX", "LogicView.savedCameraY",
             "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current",
-            "Dialogue.boxX"));
+            "Dialogue.boxX", "CoopFeed.link", "CoopFeed.bundle", "CoopFeed.sent"));
 
     public static int seed() {
         return 123;
@@ -329,8 +330,15 @@ public final class TestHook {
     }
 
     private static void slotKey(String method, int slot, int code) throws Exception {
-        callStatic("PlayerSlots." + method, new Class[]{int.class, int.class},
-                new Object[]{Integer.valueOf(slot), Integer.valueOf(code)});
+        Class[] types = {int.class, int.class};
+        Object[] args = {Integer.valueOf(slot), Integer.valueOf(code)};
+        String owner = "Loopback";
+        try {
+            cls(owner);
+        } catch (IllegalArgumentException e) {
+            owner = "PlayerSlots"; // bản build trước bước 2c
+        }
+        callStatic(owner + "." + method, types, args);
     }
 
     private static void call(String[] c) throws Exception {

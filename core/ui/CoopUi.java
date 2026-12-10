@@ -8,6 +8,7 @@ import core.coop.CoopCommands;
 import core.coop.PlayerSlots;
 import core.input.Input;
 import core.map.GameMap;
+import core.net.LocalInput;
 import core.player.PlayerAction;
 import core.render.HeroSprites;
 import core.render.Viewport;
@@ -237,7 +238,7 @@ public final class CoopUi {
                 Sound.setEnabled(Sound.disabled, GameMap.id);
                 break;
             case GameMenu.ITEM_SAVE:
-                CoopCommands.push(Coop.me, CoopCommands.SAVE, 0, 0, 0);
+                LocalInput.command(CoopCommands.SAVE, 0, 0, 0);
                 UiFrame.release();
                 GameState.current = GameState.PLAYING;
                 break;
@@ -271,7 +272,7 @@ public final class CoopUi {
         } else if (result == MessageBox.RESULT_LEFT) {
             if (MessageBox.type == MessageType.TRAVEL_CONFIRM) {
                 // Đủ tiền hay không do lệnh quyết định; đổi map thì bản đồ được đóng.
-                CoopCommands.push(Coop.me, CoopCommands.TRAVEL, WorldMap.selected, 0, 0);
+                LocalInput.command(CoopCommands.TRAVEL, WorldMap.selected, 0, 0);
                 GameState.current = GameState.WORLD_MAP;
             } else {
                 MessageBox.onConfirmed();

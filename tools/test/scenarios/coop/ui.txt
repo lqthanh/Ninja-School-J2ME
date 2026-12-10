@@ -85,20 +85,20 @@ wait 3
 check CoopUi.screen==GameState.WORLD_MAP world map open
 shot worldmap
 set Inventory.money 1000
-call CoopCommands.push 2 4 2 0 0
+call Loopback.command 2 4 2 0 0
 waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
 check CoopUi.screen==0&&Inventory.money<1000 the world map closed, the fare is paid with the shared money
 check PlayerSlots.x[0]==PlayerSlots.x[2]&&PlayerSlots.x[1]==PlayerSlots.x[2] everyone arrives with the traveller
 wait 10
 # not enough money: only the traveller gets a notice
 set Inventory.money 0
-call CoopCommands.push 0 4 1 0 0
+call Loopback.command 0 4 1 0 0
 wait 3
 check CoopUi.screen==GameState.MESSAGE&&GameMap.id==2 not enough money, no travel
 wait 12
 key -6
 wait 3
-call CoopCommands.push 1 4 1 0 0
+call Loopback.command 1 4 1 0 0
 wait 3
 check CoopUi.screen==0&&GameMap.id==2 the notice of a teammate is not shown here
 call Coop.stop

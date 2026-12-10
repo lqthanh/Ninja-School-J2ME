@@ -29,7 +29,7 @@ public final class CoopView {
      */
     public static void drawPlayers(Graphics g) {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot == Coop.me || PlayerSlots.waiting[slot]) {
+            if (slot == Coop.me || !PlayerSlots.present[slot] || PlayerSlots.waiting[slot]) {
                 continue;
             }
 
@@ -66,7 +66,7 @@ public final class CoopView {
         int left = Viewport.viewWidth - BAR_WIDTH - 4;
         int row = 0;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot == Coop.me) {
+            if (slot == Coop.me || !PlayerSlots.present[slot]) {
                 continue;
             }
 

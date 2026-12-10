@@ -131,7 +131,7 @@ public final class LogicView {
     /** Điểm (px, py) nằm trong khung nhìn của ít nhất một nhân vật. */
     public static boolean inAny(int px, int py) {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (px >= x[slot] && px <= x[slot] + WIDTH && py >= y[slot] && py <= y[slot] + HEIGHT) {
+            if (PlayerSlots.present[slot] && px >= x[slot] && px <= x[slot] + WIDTH && py >= y[slot] && py <= y[slot] + HEIGHT) {
                 return true;
             }
         }
@@ -142,7 +142,7 @@ public final class LogicView {
     /** {@code py} thấp hơn đáy khung nhìn của mọi nhân vật quá {@code margin} pixel. */
     public static boolean belowAll(int py, int margin) {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (py <= y[slot] + HEIGHT + margin) {
+            if (PlayerSlots.present[slot] && py <= y[slot] + HEIGHT + margin) {
                 return false;
             }
         }
@@ -234,10 +234,10 @@ public final class LogicView {
     }
 
     private static void copyAnchorToCut() {
-        cutX = cutTargetX = x[Coop.ANCHOR];
-        cutY = cutTargetY = y[Coop.ANCHOR];
-        cutSubX = subX[Coop.ANCHOR];
-        cutSubY = subY[Coop.ANCHOR];
+        cutX = cutTargetX = x[Coop.anchor];
+        cutY = cutTargetY = y[Coop.anchor];
+        cutSubX = subX[Coop.anchor];
+        cutSubY = subY[Coop.anchor];
     }
 
     private static int clampX(int value) {

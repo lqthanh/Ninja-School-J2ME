@@ -195,11 +195,15 @@ public final class GameCanvas extends Canvas implements Runnable {
             switch (GameState.current) {
                 case GameState.PLAYING:
                     if (Coop.active) {
-                        // Giao diện riêng của máy (menu, cửa hàng...): game không dừng.
+                        // Giao diện riêng của máy (menu, cửa hàng...): game không dừng. Mô phỏng chỉ chạy
+                        // khi đã có bundle của frame (phím, lệnh của mọi người).
                         CoopUi.update();
+                        if (CoopFeed.ready()) {
+                            updatePlaying();
+                        }
+                    } else {
+                        updatePlaying();
                     }
-
-                    updatePlaying();
                     break;
                 case GameState.LOADING:
                     if (LoadingScreen.progress < LoadingScreen.target) {
@@ -284,7 +288,7 @@ public final class GameCanvas extends Canvas implements Runnable {
             repaint();
             serviceRepaints();
             if (drawMe) {
-                PlayerSlots.select(Coop.ANCHOR);
+                PlayerSlots.select(Coop.anchor);
             }
 
             while (System.currentTimeMillis() - frameStart < (long) frameDurationMs) {
@@ -306,7 +310,7 @@ public final class GameCanvas extends Canvas implements Runnable {
             GameState.tick = 0;
         }
 
-        if (Coop.active && CoopCommands.apply()) {
+        if (Coop.active && CoopFeed.apply()) {
             return;
         }
 

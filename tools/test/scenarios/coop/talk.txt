@@ -95,11 +95,11 @@ check CoopUi.screen==GameState.SHOP back to the shop
 # a teammate buys a sword (a command as if from its machine): no notice here
 set Inventory.money 100000
 set PlayerStats.level 30
-call CoopCommands.push 1 2 1 1 0
+call Loopback.command 1 2 1 1 0
 wait 3
 check Inventory.swordLevel==1&&Inventory.money<100000&&CoopUi.screen==GameState.SHOP the shared sword is bought, the notice is only for the buyer
 # a map change closes the shop
-call CoopCommands.push 2 4 1 0 0
+call Loopback.command 2 4 1 0 0
 waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
 check CoopUi.screen==0 the shop closed
 call Coop.stop

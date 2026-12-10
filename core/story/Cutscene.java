@@ -274,11 +274,12 @@ public final class Cutscene {
     private static boolean runCommand() {
         switch (commands[current][step]) {
             case CMD_KEY_DOWN:
-                Input.keyDown(args[current][step]);
+                // Phím của nhân vật đang được nạp (chơi đơn: chính là bàn phím của máy).
+                Input.keyDown(Input.held, Input.pressed, args[current][step]);
                 ++step;
                 break;
             case CMD_KEY_UP:
-                Input.keyUp(args[current][step]);
+                Input.keyUp(Input.held, Input.pressed, args[current][step]);
                 ++step;
                 break;
             case CMD_END:

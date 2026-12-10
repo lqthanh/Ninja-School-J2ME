@@ -10,6 +10,7 @@ import core.input.Input;
 import core.item.Inventory;
 import core.item.PotionDrops;
 import core.item.ShopCatalog;
+import core.net.LocalInput;
 import core.player.PlayerStats;
 import core.render.HeroSprites;
 import core.render.TileRenderer;
@@ -166,7 +167,7 @@ public final class ShopScreen {
     private static int buy() {
         if (Coop.active) {
             // Tiền và đồ dùng chung: lệnh mua được chạy trong mô phỏng (CoopCommands).
-            CoopCommands.push(Coop.me, CoopCommands.BUY, row, cursor, mode);
+            LocalInput.command(CoopCommands.BUY, row, cursor, mode);
             return RESULT_NONE;
         }
 
