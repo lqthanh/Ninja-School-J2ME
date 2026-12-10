@@ -29,7 +29,7 @@ public final class CoopView {
      */
     public static void drawPlayers(Graphics g) {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot == Coop.LOCAL || PlayerSlots.waiting[slot]) {
+            if (slot == Coop.me || PlayerSlots.waiting[slot]) {
                 continue;
             }
 
@@ -50,7 +50,7 @@ public final class CoopView {
             FontGraph.drawSmall(g, String.valueOf(slot + 1), FontGraph.SMALL_YELLOW, x, y - height - 18, FontGraph.ALIGN_CENTER);
         }
 
-        if (!PlayerSlots.waiting[Coop.LOCAL]) {
+        if (!PlayerSlots.waiting[Coop.me]) {
             HeroSprites.drawPlayer(g);
         }
     }
@@ -66,7 +66,7 @@ public final class CoopView {
         int left = Viewport.viewWidth - BAR_WIDTH - 4;
         int row = 0;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot == Coop.LOCAL) {
+            if (slot == Coop.me) {
                 continue;
             }
 
@@ -86,8 +86,8 @@ public final class CoopView {
             ++row;
         }
 
-        if (PlayerSlots.respawnTimer[Coop.LOCAL] > 0) {
-            FontGraph.drawBold(g, "hồi sinh sau " + respawnSeconds(Coop.LOCAL), Viewport.viewCenterX, Viewport.viewCenterY - 20, FontGraph.ALIGN_CENTER);
+        if (PlayerSlots.respawnTimer[Coop.me] > 0) {
+            FontGraph.drawBold(g, "hồi sinh sau " + respawnSeconds(Coop.me), Viewport.viewCenterX, Viewport.viewCenterY - 20, FontGraph.ALIGN_CENTER);
         }
 
         g.translate(translateX, translateY);

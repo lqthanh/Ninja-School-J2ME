@@ -54,16 +54,16 @@ public final class CoopBot {
             return;
         }
 
-        if (!PlayerSlots.isAlive(Coop.LOCAL)) {
+        if (!PlayerSlots.isAlive(Coop.me)) {
             return;
         }
 
-        int dx = PlayerSlots.x[Coop.LOCAL] - Player.x;
+        int dx = PlayerSlots.x[Coop.me] - Player.x;
         if (MathUtil.abs(dx) > FOLLOW_DISTANCE) {
             Input.held[dx > 0 ? Input.KEY_RIGHT : Input.KEY_LEFT] = true;
         }
 
-        if (acting && PlayerSlots.y[Coop.LOCAL] < Player.y - JUMP_HEIGHT) {
+        if (acting && PlayerSlots.y[Coop.me] < Player.y - JUMP_HEIGHT) {
             Input.held[Input.KEY_UP] = true;
         }
     }

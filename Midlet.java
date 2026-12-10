@@ -33,7 +33,7 @@ public class Midlet extends MIDlet implements Runnable {
         try {
             Thread.sleep(200L);
             Thread.yield();
-            GameState.tick = MathUtil.abs((int) System.currentTimeMillis() % 1000);
+            GameState.tick = Coop.active ? Coop.mapSeed : MathUtil.abs((int) System.currentTimeMillis() % 1000);
             LoadingScreen.target = 30;
             Thread.yield();
             MapStory.apply(GameMap.id);

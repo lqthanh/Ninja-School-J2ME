@@ -266,8 +266,18 @@ public final class GameCanvas extends Canvas implements Runnable {
                     break;
             }
 
+            // Chơi nhiều người: vẽ với nhân vật của máy này được nạp (HUD, nhân vật, menu). Không làm khi
+            // đang nạp map: thread nạp map cũng đổi nhân vật được nạp.
+            boolean drawMe = Coop.active && GameState.current != GameState.LOADING;
+            if (drawMe) {
+                PlayerSlots.select(Coop.me);
+            }
+
             repaint();
             serviceRepaints();
+            if (drawMe) {
+                PlayerSlots.select(Coop.ANCHOR);
+            }
 
             while (System.currentTimeMillis() - frameStart < (long) frameDurationMs) {
                 Thread.yield();
@@ -319,7 +329,12 @@ public final class GameCanvas extends Canvas implements Runnable {
             PlayerInput.update();
         }
 
-        Camera.update();
+        if (Coop.active) {
+            Coop.updateCameras();
+        } else {
+            Camera.update();
+        }
+
         TileRenderer.updateVisibleRange();
         Crates.update();
         Motorbikes.update();

@@ -1,6 +1,8 @@
 package core.monster;
 
 import assets.Effect;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.map.MapId;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
@@ -100,7 +102,7 @@ public final class Projectiles {
         for (int i = 0; i < count; ++i) {
             if (state[i] == ACTIVE) {
                 x[i] += vx[i];
-                if (x[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.inAny(x[i], y[i]) : x[i] >= cameraX && x[i] <= cameraX + Viewport.viewWidth && y[i] >= cameraY && y[i] <= cameraY + Viewport.viewHeight) {
                     int result = collide(i, playerX, playerY, halfWidth, halfHeight, slashing);
                     if (result != MISS) {
                         return result == HIT;

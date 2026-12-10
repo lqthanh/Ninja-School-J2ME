@@ -16,8 +16,9 @@ import javax.microedition.lcdui.Image;
  * nhân vật {@link #current}; trạng thái của mọi nhân vật nằm trong các mảng cùng tên bên dưới
  * (chỉ số = slot). {@link #select(int)} ghi nhân vật hiện tại vào mảng rồi nạp nhân vật khác ra.
  *
- * Ngoài các hàm của {@link Coop}, nhân vật được nạp luôn là {@link Coop#LOCAL} (nhân vật của máy
- * này), nên phần còn lại của game (camera, HUD, menu, lời thoại) vẫn đọc {@link Player} như cũ.
+ * Ngoài các hàm của {@link Coop}, nhân vật được nạp luôn là {@link Coop#ANCHOR} (như nhau trên mọi
+ * máy), trừ lúc vẽ: khi đó là {@link Coop#me} (nhân vật của máy này), nên phần vẽ và HUD vẫn đọc
+ * {@link Player} như cũ.
  * Mảng của slot đang được nạp có thể cũ hơn {@link Player}; {@link #storeCurrent()} đồng bộ lại.
  *
  * Chỉ số dùng chung (HP / MP tối đa, cấp, EXP, tiền, kỹ năng...) không nằm ở đây.
@@ -82,7 +83,7 @@ public final class PlayerSlots {
     /** Xác đã rơi khỏi màn hình: đang chờ hồi sinh, không cập nhật và không vẽ. */
     public static boolean[] waiting;
 
-    /** Phím của từng nhân vật; slot {@link Coop#LOCAL} dùng chính bàn phím của máy. */
+    /** Phím của từng nhân vật; slot {@link Coop#me} dùng chính bàn phím của máy. */
     public static boolean[][] held;
     public static boolean[][] pressed;
 
@@ -136,10 +137,10 @@ public final class PlayerSlots {
         waiting = new boolean[n];
         held = new boolean[n][];
         pressed = new boolean[n][];
-        held[Coop.LOCAL] = Input.deviceHeld;
-        pressed[Coop.LOCAL] = Input.devicePressed;
+        held[Coop.me] = Input.deviceHeld;
+        pressed[Coop.me] = Input.devicePressed;
         for (int slot = 0; slot < n; ++slot) {
-            if (slot != Coop.LOCAL) {
+            if (slot != Coop.me) {
                 held[slot] = new boolean[Input.KEY_COUNT];
                 pressed[slot] = new boolean[Input.KEY_COUNT];
             }
@@ -150,7 +151,7 @@ public final class PlayerSlots {
 
     /** Bỏ mọi nhân vật trừ slot 0, quay về chơi đơn. */
     static void clear() {
-        select(Coop.LOCAL);
+        select(Coop.ANCHOR);
         count = 0;
         headsSwapped = null;
         respawnTimer = null;
@@ -253,7 +254,7 @@ public final class PlayerSlots {
     /** Nhấn phím {@code code} (mã phím máy) cho nhân vật {@code slot}. */
     public static void keyDown(int slot, int code) {
         Input.keyDown(held[slot], pressed[slot], code);
-        if (slot != Coop.LOCAL) {
+        if (slot != Coop.me) {
             // Menu và nói chuyện (2 phím mềm) chỉ dành cho nhân vật của máy này.
             held[slot][Input.KEY_SOFT_LEFT] = pressed[slot][Input.KEY_SOFT_LEFT] = false;
             held[slot][Input.KEY_SOFT_RIGHT] = pressed[slot][Input.KEY_SOFT_RIGHT] = false;

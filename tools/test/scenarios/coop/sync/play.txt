@@ -1,0 +1,71 @@
+# Co-op step 2a, shared part of sync_*.txt: 4 players on map 9 (ninjas throwing darts), far apart so
+# their views differ; keys per slot (pkey), the same whatever slot this machine is. Per-frame hashes
+# of the game simulation only ("trace sim") must be the same in every run.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+call Coop.start 4
+set Player.x 240
+set Player.y 100
+set Player.checkpointX 240
+set Player.checkpointY 100
+call MapLoader.change 9
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==9 2000
+set PlayerSlots.x[1] 520
+set PlayerSlots.y[1] 100
+set PlayerSlots.action[1] 4
+set PlayerSlots.x[2] 780
+set PlayerSlots.y[2] 100
+set PlayerSlots.action[2] 4
+set PlayerSlots.x[3] 1080
+set PlayerSlots.y[3] 100
+set PlayerSlots.action[3] 4
+trace sim
+wait 20
+# an enemy dart and an arc shot next to player 4 only (far from the others and from the screen of
+# this machine when it plays another slot): kept while player 4 sees them, on every screen
+call Projectiles.spawn 1140 60 0 1 0
+call ArcProjectiles.spawn 1140 60 0 -6 1
+wait 5
+check Projectiles.state[0]==1 a dart seen by player 4 only is kept
+pkey 0 -4 40
+pkey 1 -3 25
+pkey 2 -4 60
+pkey 3 -3 80
+wait 30
+pkey 0 -5
+pkey 1 -1 4
+pkey 2 -5
+wait 20
+pkey 1 -5
+pkey 3 -5
+pkey 0 -1 4
+wait 40
+pkey 0 -3 60
+pkey 1 -4 60
+pkey 2 -5
+pkey 3 -4 30
+wait 50
+pkey 0 -5
+pkey 1 -5
+pkey 2 -1 6
+pkey 3 -5
+wait 30
+pkey 0 -4 100
+pkey 1 -4 100
+pkey 2 -4 100
+pkey 3 -3 100
+wait 60
+pkey 0 -5
+pkey 2 -5
+wait 20
+pkey 1 -5
+pkey 3 -5
+wait 300
+check GameState.current==GameState.PLAYING still playing
+trace off
+exit

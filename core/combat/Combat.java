@@ -2,6 +2,8 @@ package core.combat;
 
 import assets.FontGraph;
 import core.app.GameState;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.FloatingText;
@@ -324,7 +326,7 @@ public final class Combat {
             if (Darts.state[i] == Darts.STATE_FLYING) {
                 Darts.x[i] += Darts.vx[i];
                 Darts.y[i] += Darts.vy[i];
-                if (Darts.x[i] >= Camera.x && Darts.x[i] <= Camera.x + Viewport.viewWidth && Darts.y[i] >= Camera.y && Darts.y[i] <= Camera.y + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.inAny(Darts.x[i], Darts.y[i]) : Darts.x[i] >= Camera.x && Darts.x[i] <= Camera.x + Viewport.viewWidth && Darts.y[i] >= Camera.y && Darts.y[i] <= Camera.y + Viewport.viewHeight) {
                     if (Darts.vx[i] > 0 && (GameMap.flagsAtPixel(Darts.x[i], Darts.y[i]) & TileFlags.WALL_LEFT_SIDE) == TileFlags.WALL_LEFT_SIDE) {
                         Darts.state[i] = Darts.STATE_STUCK;
                         Darts.x[i] = GameMap.alignToTileX(Darts.x[i]);

@@ -3,6 +3,7 @@ package core.story;
 import assets.FontGraph;
 import core.app.MapLoader;
 import core.coop.Coop;
+import core.coop.LogicView;
 import core.fx.Aura;
 import core.fx.Blood;
 import core.fx.Dust;
@@ -219,6 +220,54 @@ public final class Cutscene {
     }
 
     /**
+     * Tâm camera nhảy ngay tới (px, py). Chơi nhiều người: camera cutscene của {@link LogicView} (giống
+     * nhau trên mọi máy), camera vẽ của máy đi theo nó.
+     */
+    private static void jumpCamera(int px, int py) {
+        if (Coop.active) {
+            LogicView.cutJump(px, py);
+        } else {
+            Camera.x = px - Viewport.viewCenterX;
+            Camera.y = py - Viewport.viewCenterY;
+            Camera.clampPosition();
+
+            Camera.targetX = Camera.x;
+            Camera.targetY = Camera.y;
+        }
+    }
+
+    /** Tâm camera trượt dần tới (px, py). */
+    private static void panCamera(int px, int py) {
+        if (Coop.active) {
+            LogicView.cutPan(px, py);
+        } else {
+            Camera.targetX = px - Viewport.viewCenterX;
+            Camera.targetY = py - Viewport.viewCenterY;
+            Camera.clampTarget();
+        }
+    }
+
+    /** Cuộn camera xuống 2 pixel; trả về true khi tâm camera đã xuống quá {@code py}. */
+    private static boolean scrollCameraDown(int py) {
+        if (Coop.active) {
+            return LogicView.cutScrollDown(py);
+        }
+
+        Camera.targetY = Camera.y += 2;
+        return Camera.y > py - Viewport.viewCenterY;
+    }
+
+    /** Cuộn camera sang trái 2 pixel; trả về true khi tâm camera đã sang quá {@code px}. */
+    private static boolean scrollCameraLeft(int px) {
+        if (Coop.active) {
+            return LogicView.cutScrollLeft(px);
+        }
+
+        Camera.targetX = Camera.x -= 2;
+        return Camera.x < px - Viewport.viewCenterX;
+    }
+
+    /**
      * Chạy lệnh cutscene hiện tại ({@code commands[current][step]}).
      * Trả về {@code true} nếu lệnh rời khỏi màn chơi (đổi map, kết thúc game).
      */
@@ -257,39 +306,26 @@ public final class Cutscene {
                 ++step;
                 break;
             case CMD_CAMERA_JUMP:
-                Camera.x = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
-                Camera.y = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                Camera.clampPosition();
-
-                Camera.targetX = Camera.x;
-                Camera.targetY = Camera.y;
+                jumpCamera(cameraPoints[args[current][step]][0], cameraPoints[args[current][step]][1]);
                 ++step;
                 break;
             case CMD_CAMERA_PAN:
-                Camera.targetX = cameraPoints[args[current][step]][0] - Viewport.viewCenterX;
-                Camera.targetY = cameraPoints[args[current][step]][1] - Viewport.viewCenterY;
-                Camera.clampTarget();
-
+                panCamera(cameraPoints[args[current][step]][0], cameraPoints[args[current][step]][1]);
                 ++step;
                 break;
             case CMD_CAMERA_PAN_TO_BOAR_BOSS:
-                Camera.targetX = BoarBoss.x - Viewport.viewCenterX;
-                Camera.targetY = BoarBoss.y - Viewport.viewCenterY;
-                Camera.clampTarget();
-
+                panCamera(BoarBoss.x, BoarBoss.y);
                 ++step;
                 break;
             case CMD_CAMERA_SCROLL_DOWN:
-                Camera.targetY = Camera.y += 2;
-                if (Camera.y > cameraPoints[args[current][step]][1] - Viewport.viewCenterY) {
+                if (scrollCameraDown(cameraPoints[args[current][step]][1])) {
                     ++step;
                 }
             case CMD_WAIT:
             default:
                 break;
             case CMD_CAMERA_SCROLL_LEFT:
-                Camera.targetX = Camera.x -= 2;
-                if (Camera.x < cameraPoints[args[current][step]][0] - Viewport.viewCenterX) {
+                if (scrollCameraLeft(cameraPoints[args[current][step]][0])) {
                     ++step;
                 }
                 break;
@@ -349,9 +385,7 @@ public final class Cutscene {
                 break;
             case CMD_CAMERA_PAN_TO_CLASSMATE:
                 Camera.followsPlayer = false;
-                Camera.targetX = Classmates.x[args[current][step]] - Viewport.viewCenterX;
-                Camera.targetY = Classmates.y[args[current][step]] - Viewport.viewCenterY;
-                Camera.clampTarget();
+                panCamera(Classmates.x[args[current][step]], Classmates.y[args[current][step]]);
 
                 ++step;
                 break;
@@ -374,9 +408,7 @@ public final class Cutscene {
                 break;
             case CMD_CAMERA_PAN_TO_FINAL_BOSS:
                 Camera.followsPlayer = false;
-                Camera.targetX = FinalBoss.x - Viewport.viewCenterX;
-                Camera.targetY = FinalBoss.y - Viewport.viewCenterY;
-                Camera.clampTarget();
+                panCamera(FinalBoss.x, FinalBoss.y);
 
                 ++step;
                 break;
@@ -402,9 +434,7 @@ public final class Cutscene {
                 break;
             case CMD_CAMERA_PAN_TO_GIRL:
                 Camera.followsPlayer = false;
-                Camera.targetX = Girl.x - Viewport.viewCenterX;
-                Camera.targetY = Girl.y - Viewport.viewCenterY;
-                Camera.clampTarget();
+                panCamera(Girl.x, Girl.y);
 
                 ++step;
                 break;

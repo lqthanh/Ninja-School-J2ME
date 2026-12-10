@@ -1,6 +1,8 @@
 package core.monster;
 
 import assets.Effect;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.render.Viewport;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
@@ -77,7 +79,7 @@ public final class ArcProjectiles {
                 x[i] += vx[i];
                 y[i] += vy[i];
                 ++vy[i];
-                if (y[i] > cameraY + Viewport.viewHeight) {
+                if (Coop.active ? LogicView.belowAll(y[i], 0) : y[i] > cameraY + Viewport.viewHeight) {
                     state[i] = FREE;
                 }
 

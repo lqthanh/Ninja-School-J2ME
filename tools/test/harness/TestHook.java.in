@@ -24,7 +24,9 @@ import java.util.*;
  *   monkey SEED FRAMES [soft]   seeded random keys (soft: also soft keys)
  *   fight Cls.field FRAMES      walk towards x = Cls.field and slash
  *   dump FILE                   full state dump
- *   trace on|off                per-frame state hashes into trace.txt
+ *   trace on|sim|off            per-frame state hashes into trace.txt; sim: only the game simulation
+ *                               (no core.render / core.ui / core.fx class, no field of this machine
+ *                               only), the same on every co-op machine whatever its screen and slot
  *   include FILE                (read time) splice another script, path relative to this one
  *   log TEXT / exit
  * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && .
@@ -41,6 +43,7 @@ public final class TestHook {
     private static long frame;
     private static PrintWriter log;
     private static PrintWriter trace;
+    private static boolean traceSimOnly;
     private static String out;
     private static List<Class> classes;
     private static int[] releaseAt = new int[0];
@@ -67,6 +70,13 @@ public final class TestHook {
             "Input.deviceHeld", "Input.devicePressed",
             // unused, removed in clean-code step 1
             "GameCanvas.unusedFontLineHeight"));
+
+    /** Left out of "trace sim": drawing / UI / effects of this machine. */
+    private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx."};
+    /** Left out of "trace sim": fields of this machine only (its slot, its screen). */
+    private static final Set<String> NOT_SIM_FIELDS = new HashSet<String>(Arrays.asList(
+            "Coop.me", "Coop.spectated", "LogicView.savedCameraX", "LogicView.savedCameraY",
+            "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current"));
 
     public static int seed() {
         return 123;
@@ -233,7 +243,8 @@ public final class TestHook {
                 }
                 w.close();
             } else if (op.equals("trace")) {
-                if (c[1].equals("on")) {
+                if (c[1].equals("on") || c[1].equals("sim")) {
+                    traceSimOnly = c[1].equals("sim");
                     trace = new PrintWriter(new BufferedWriter(new FileWriter(new File(out, "trace.txt"))));
                 } else if (trace != null) {
                     trace.close();
@@ -405,7 +416,7 @@ public final class TestHook {
         b.append(frame).append(' ').append(state);
         int total = 0;
         for (Class k : classes) {
-            if (NO_TRACE.contains(k.getSimpleName())) {
+            if (NO_TRACE.contains(k.getSimpleName()) || traceSimOnly && !isSim(k)) {
                 continue;
             }
             List<Field> fs = fieldCache.get(k);
@@ -419,12 +430,24 @@ public final class TestHook {
             // a field that always holds its default value (0 / false / null) contributes nothing
             int h = 0;
             for (Field f : fs) {
+                if (traceSimOnly && NOT_SIM_FIELDS.contains(k.getSimpleName() + "." + f.getName())) {
+                    continue;
+                }
                 h += hash(f.get(null)) * 0x9E3779B1;
             }
             total += h;
             b.append(' ').append(k.getSimpleName()).append(':').append(Integer.toHexString(h));
         }
         trace.println(frame + " " + state + " ALL:" + Integer.toHexString(total) + b.substring(b.indexOf(" ", b.indexOf(" ") + 1)));
+    }
+
+    private static boolean isSim(Class k) {
+        for (String p : NOT_SIM_PACKAGES) {
+            if (k.getName().startsWith(p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int hash(Object v) {

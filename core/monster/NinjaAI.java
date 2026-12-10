@@ -4,6 +4,7 @@ import core.app.GameState;
 import core.combat.Combat;
 import core.coop.Coop;
 import core.coop.EnemyHp;
+import core.coop.LogicView;
 import core.coop.PlayerSlots;
 import core.map.GameMap;
 import core.player.Player;
@@ -99,7 +100,7 @@ public final class NinjaAI {
                     }
 
                     Ninjas.bodyVy[i]++;
-                    if (Ninjas.y[i] <= Camera.y + Viewport.viewHeight + 32 && Ninjas.y[i] < GameMap.pixelHeight) {
+                    if ((Coop.active ? !LogicView.belowAll(Ninjas.y[i], 32) : Ninjas.y[i] <= Camera.y + Viewport.viewHeight + 32) && Ninjas.y[i] < GameMap.pixelHeight) {
                         continue;
                     }
 
@@ -141,7 +142,7 @@ public final class NinjaAI {
         }
 
         if (Coop.active) {
-            PlayerSlots.select(Coop.LOCAL);
+            PlayerSlots.select(Coop.ANCHOR);
         }
     }
 

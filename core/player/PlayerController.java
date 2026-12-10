@@ -5,6 +5,7 @@ import core.app.GameState;
 import core.app.Settings;
 import core.combat.Combat;
 import core.coop.Coop;
+import core.coop.LogicView;
 import core.coop.PlayerSlots;
 import core.fx.Aura;
 import core.fx.Blood;
@@ -830,7 +831,7 @@ public final class PlayerController {
         ++Player.vy;
         Player.y += Player.vy;
         Player.pose = 21;
-        if (Player.y >= GameMap.pixelHeight || Player.y > Camera.y + Viewport.viewHeight + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
+        if (Player.y >= GameMap.pixelHeight || Player.y > (Coop.active ? LogicView.bottom(PlayerSlots.current) : Camera.y + Viewport.viewHeight) + Player.height || GameMap.hasFlag(Player.x, Player.y - Player.height, TileFlags.DEEP_WATER)) {
             if (Coop.active && Coop.onCorpseGone()) {
                 return;
             }
@@ -1192,9 +1193,12 @@ public final class PlayerController {
         }
     }
 
-    /** Ván cầu dưới chân lún xuống, ván hai bên bật lên lại (chỉ ở đồ họa cao). */
+    /**
+     * Ván cầu dưới chân lún xuống, ván hai bên bật lên lại (chỉ ở đồ họa cao; chơi nhiều người thì
+     * luôn chạy, để trạng thái map như nhau trên mọi máy).
+     */
     private static void updateBridges() {
-        if (!Settings.lowGraphics) {
+        if (Coop.active || !Settings.lowGraphics) {
             if (GameMap.hasFlag(Player.x, Player.y + 1, TileFlags.BRIDGE)) {
                 GameMap.pressBridge(Player.x, Player.y + 1);
                 GameMap.pressBridge(Player.x, Player.y - 2);

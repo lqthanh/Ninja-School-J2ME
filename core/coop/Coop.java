@@ -33,20 +33,26 @@ import core.ui.Hud;
  * code gốc chỉ gọi vào đây sau khi kiểm tra {@code if (Coop.active)}.
  *
  * Mỗi nhân vật có trạng thái riêng trong {@link PlayerSlots}; mỗi frame, phần xử lý nhân vật của code
- * gốc được chạy lần lượt cho từng nhân vật. Nhân vật của máy này ({@link #LOCAL}) luôn được xử lý sau
- * cùng, nên camera, nhãn phím mềm và các phần chỉ dành cho một nhân vật vẫn theo nhân vật này.
+ * gốc được chạy lần lượt cho từng nhân vật. Nhân vật neo ({@link #ANCHOR}) luôn được xử lý sau cùng và
+ * là nhân vật được nạp trong phần còn lại của frame (giống nhau trên mọi máy, để mọi máy chạy ra cùng
+ * một trạng thái). Nhân vật của máy này ({@link #me}) chỉ quyết định phím của bàn phím máy, camera vẽ,
+ * HUD và phần vẽ (lúc vẽ, nhân vật được nạp là {@link #me}).
  */
 public final class Coop {
-    /** Slot của nhân vật do máy này điều khiển. */
-    public static final int LOCAL = 0;
+    /** Slot nhân vật được nạp ngoài các hàm của Coop khi đang mô phỏng; như nhau trên mọi máy. */
+    public static final int ANCHOR = 0;
 
     /** Thời gian chờ hồi sinh: 15 giây (25 frame / giây, frame 40 ms). */
     public static final int RESPAWN_TICKS = 375;
 
+    /** Giá trị đầu của {@link GameState#tick} khi nạp map (bản gốc lấy theo đồng hồ của máy). */
+    public static int mapSeed;
     /** Đang chơi nhiều người. */
     public static boolean active;
     /** Đồng đội do {@link CoopBot} điều khiển (giai đoạn 1, chưa có mạng); tắt thì chỉ có phím của test. */
     public static boolean bots;
+    /** Slot của nhân vật do máy này điều khiển (bàn phím của máy, camera vẽ, HUD). */
+    public static int me;
     /** Đồng đội camera đang theo dõi khi nhân vật của máy chờ hồi sinh. */
     public static int spectated;
     /** Người khởi xướng lần đổi map gần nhất: save tự động khi vào map ghi nhân vật này. */
@@ -63,38 +69,51 @@ public final class Coop {
     /** Bắt đầu chơi {@code playerCount} người; mọi nhân vật bắt đầu là bản sao của nhân vật hiện tại. */
     public static void start(int playerCount) {
         PlayerSlots.create(playerCount);
+        LogicView.create(playerCount);
         EnemyHp.rescale(1, playerCount);
         active = true;
-        initiator = LOCAL;
+        initiator = ANCHOR;
         mapBikes = Motorbikes.count;
-        giveOwnBikes(LOCAL);
+        giveOwnBikes(ANCHOR);
+        snapCamera();
     }
 
-    /** Quay về chơi đơn, giữ nhân vật {@link #LOCAL}. */
+    /** Quay về chơi đơn, giữ nhân vật {@link #ANCHOR}. */
     public static void stop() {
         EnemyHp.rescale(PlayerSlots.count, 1);
         PlayerSlots.clear();
+        LogicView.clear();
+        me = ANCHOR;
         active = false;
         bots = false;
     }
 
-    /** Thay {@link PlayerInput#update()}: xử lý phím của từng nhân vật. */
+    /**
+     * Thay {@link PlayerInput#update()}: xử lý phím của từng nhân vật (người đang chờ hồi sinh thì
+     * không); nhân vật của máy đang chờ hồi sinh thì phím trái / phải đổi người được theo dõi.
+     */
     public static void updateInput() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot != LOCAL) {
-                PlayerSlots.select(slot);
-                if (bots) {
-                    CoopBot.think(slot);
-                }
-
-                PlayerInput.update();
+            if (slot != ANCHOR) {
+                updateInput(slot);
             }
         }
 
-        PlayerSlots.select(LOCAL);
-        if (PlayerSlots.waiting[LOCAL]) {
+        updateInput(ANCHOR);
+        if (PlayerSlots.waiting[me]) {
+            PlayerSlots.select(me);
             updateSpectateInput();
-        } else {
+            PlayerSlots.select(ANCHOR);
+        }
+    }
+
+    private static void updateInput(int slot) {
+        PlayerSlots.select(slot);
+        if (bots && slot != me) {
+            CoopBot.think(slot);
+        }
+
+        if (!PlayerSlots.waiting[slot]) {
             PlayerInput.update();
         }
     }
@@ -102,15 +121,48 @@ public final class Coop {
     /** Thay {@link PlayerController#update()}: cập nhật từng nhân vật và bộ đếm hồi sinh. */
     public static void updatePlayers() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot != LOCAL) {
+            if (slot != ANCHOR) {
                 updatePlayer(slot);
             }
         }
 
-        updatePlayer(LOCAL);
+        updatePlayer(ANCHOR);
         PlayerSlots.storeCurrent();
-        if (PlayerSlots.waiting[LOCAL]) {
-            followSpectated();
+    }
+
+    /**
+     * Thay {@link Camera#update()}: camera logic của mọi người ({@link LogicView}), rồi camera vẽ
+     * của máy theo nhân vật của máy (đang chờ hồi sinh thì theo người được theo dõi), hoặc cùng tâm
+     * với camera cutscene; rung màn hình chỉ ở camera vẽ.
+     */
+    public static void updateCameras() {
+        LogicView.update();
+        if (Camera.followsPlayer) {
+            int slot = me;
+            if (PlayerSlots.waiting[me]) {
+                if (!PlayerSlots.isAlive(spectated)) {
+                    spectated = nextAlive(spectated, 1);
+                }
+
+                slot = spectated;
+            }
+
+            Camera.targetX = PlayerSlots.x[slot] - Viewport.viewCenterX + Camera.leadX * PlayerSlots.facing[slot];
+            Camera.targetY = PlayerSlots.y[slot] - Camera.offsetY;
+        } else {
+            LogicView.placeCameraOnCut();
+        }
+
+        Camera.update();
+    }
+
+    /** Camera vẽ tới ngay chỗ nhân vật của máy này (bắt đầu chơi, nạp map xong). */
+    private static void snapCamera() {
+        if (Camera.followsPlayer) {
+            PlayerSlots.storeCurrent();
+            Camera.x = Camera.targetX = PlayerSlots.x[me] - Viewport.viewCenterX + Camera.leadX * PlayerSlots.facing[me];
+            Camera.y = Camera.targetY = PlayerSlots.y[me] - Camera.offsetY;
+            Camera.clampPosition();
         }
     }
 
@@ -147,10 +199,10 @@ public final class Coop {
         PlayerSlots.storeCurrent();
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             if (PlayerSlots.isAlive(slot)) {
-                int me = PlayerSlots.current;
-                PlayerSlots.waiting[me] = true;
-                if (me == LOCAL) {
-                    spectated = nextAlive(LOCAL, 1);
+                int cur = PlayerSlots.current;
+                PlayerSlots.waiting[cur] = true;
+                if (cur == me) {
+                    spectated = nextAlive(me, 1);
                 }
 
                 return true;
@@ -165,10 +217,10 @@ public final class Coop {
      * EXP bị trừ một lần): đưa mọi người còn lại về điểm đầu map với 1/3 HP / MP.
      */
     public static void onWipe() {
-        int me = PlayerSlots.current;
+        int cur = PlayerSlots.current;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             PlayerSlots.select(slot);
-            if (slot == me) {
+            if (slot == cur) {
                 PlayerSlots.waiting[slot] = false;
                 PlayerSlots.respawnTimer[slot] = 0;
             } else {
@@ -176,12 +228,12 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(me);
+        PlayerSlots.select(cur);
     }
 
     /** Gọi khi lên cấp: người còn sống hồi đầy HP / MP, người đang chết hồi sinh với đầy HP / MP. */
     public static void onLevelUp() {
-        int me = PlayerSlots.current;
+        int cur = PlayerSlots.current;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             PlayerSlots.select(slot);
             if (Player.action == PlayerAction.DEAD) {
@@ -192,12 +244,12 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(me);
+        PlayerSlots.select(cur);
     }
 
     /** Bắt đầu cutscene: người đang chết hồi sinh ngay ở điểm đầu map với 1/3 HP / MP. */
     public static void reviveDead() {
-        int me = PlayerSlots.current;
+        int cur = PlayerSlots.current;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             PlayerSlots.select(slot);
             if (Player.action == PlayerAction.DEAD) {
@@ -205,7 +257,7 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(me);
+        PlayerSlots.select(cur);
     }
 
     /** Hồi sinh nhân vật đang được nạp ở điểm đầu map, với đầy HP / MP hoặc 1/3 như bản gốc. */
@@ -241,13 +293,13 @@ public final class Coop {
             if (PlayerSlots.isAlive(slot)) {
                 PlayerSlots.select(slot);
                 if (MapExits.leaveAtEdge()) {
-                    PlayerSlots.select(LOCAL);
+                    PlayerSlots.select(ANCHOR);
                     return true;
                 }
             }
         }
 
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
         return false;
     }
 
@@ -297,9 +349,14 @@ public final class Coop {
         PlayerSlots.copyCurrentToAll();
     }
 
-    /** Nạp map xong (sau save / nạp save): quay về nhân vật của máy, mỗi người đang cưỡi có xe riêng. */
+    /**
+     * Nạp map xong (sau save / nạp save): quay về nhân vật neo, đặt lại camera logic và camera vẽ, mỗi
+     * người đang cưỡi có xe riêng.
+     */
     public static void onMapLoaded() {
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
+        LogicView.reset();
+        snapCamera();
         mapBikes = Motorbikes.count;
         giveOwnBikes(initiator);
         EnemyHp.rescale(1, PlayerSlots.count);
@@ -316,7 +373,7 @@ public final class Coop {
     /** Sau {@link Motorbikes#update()} (chỉ đổi khung hình xe của máy): đổi khung hình xe đồng đội đang cưỡi. */
     public static void animateTeammateBikes() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot != LOCAL) {
+            if (slot != ANCHOR) {
                 PlayerSlots.select(slot);
                 if (Player.motorbike != -1) {
                     Motorbikes.animateRidden(Player.motorbike);
@@ -324,12 +381,12 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
     }
 
     /** Mọi người đang cưỡi xe, trừ {@code owner} (đã có xe của map), được thêm một xe riêng. */
     private static void giveOwnBikes(int owner) {
-        int me = PlayerSlots.current;
+        int cur = PlayerSlots.current;
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
             if (slot != owner) {
                 PlayerSlots.select(slot);
@@ -339,7 +396,7 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(me);
+        PlayerSlots.select(cur);
     }
 
     // =====================================================================================
@@ -356,23 +413,12 @@ public final class Coop {
         Input.clearPressed();
     }
 
-    private static void followSpectated() {
-        if (!PlayerSlots.isAlive(spectated)) {
-            spectated = nextAlive(spectated, 1);
-        }
-
-        if (Camera.followsPlayer && PlayerSlots.isAlive(spectated)) {
-            Camera.targetX = PlayerSlots.x[spectated] - Viewport.viewCenterX + Camera.leadX * PlayerSlots.facing[spectated];
-            Camera.targetY = PlayerSlots.y[spectated] - Camera.offsetY;
-        }
-    }
-
     /** Đồng đội còn sống kế tiếp sau {@code from} theo chiều {@code step} (±1); không có thì trả về {@code from}. */
     private static int nextAlive(int from, int step) {
         int n = PlayerSlots.count;
         for (int i = 1; i < n; ++i) {
             int slot = ((from + step * i) % n + n) % n;
-            if (slot != LOCAL && PlayerSlots.isAlive(slot)) {
+            if (slot != me && PlayerSlots.isAlive(slot)) {
                 return slot;
             }
         }
@@ -383,8 +429,10 @@ public final class Coop {
     /** Thay {@link GirlAI#update()}: cô gái đi theo người còn sống gần nhất. */
     public static void updateGirl() {
         PlayerSlots.selectTarget(Girl.x, Girl.y);
+        LogicView.enter(PlayerSlots.current);
         GirlAI.update();
-        PlayerSlots.select(LOCAL);
+        LogicView.exit();
+        PlayerSlots.select(ANCHOR);
     }
 
     /** Thay phần cập nhật boss và Toniku: mỗi boss nhắm người gần nhất. */
@@ -400,16 +448,16 @@ public final class Coop {
             ClassmateAI.updateTonikuFight();
         }
 
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
     }
 
     /**
-     * Gọi sau khi đạn đã được cập nhật và va chạm với {@link #LOCAL}: đạn trúng (hoặc bị chém bật
+     * Gọi sau khi đạn đã được cập nhật và va chạm với {@link #ANCHOR}: đạn trúng (hoặc bị chém bật
      * bởi) đồng đội còn sống.
      */
     public static void hitTeammates() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot != LOCAL && PlayerSlots.isAlive(slot)) {
+            if (slot != ANCHOR && PlayerSlots.isAlive(slot)) {
                 PlayerSlots.select(slot);
                 if (Projectiles.hitTest(Player.x, Player.y, Player.halfWidth, Player.halfHeight, Player.action == PlayerAction.ATTACK && Player.weapon == 0)) {
                     Combat.damagePlayer(Projectiles.hitDamage, Projectiles.hitDirection);
@@ -421,13 +469,13 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
     }
 
-    /** Gọi sau phần nhặt đồ của {@link #LOCAL}: đồng đội còn sống nhặt tiền, bình và bí kíp. */
+    /** Gọi sau phần nhặt đồ của {@link #ANCHOR}: đồng đội còn sống nhặt tiền, bình và bí kíp. */
     public static void pickUpItems() {
         for (int slot = 0; slot < PlayerSlots.count; ++slot) {
-            if (slot != LOCAL && PlayerSlots.isAlive(slot)) {
+            if (slot != ANCHOR && PlayerSlots.isAlive(slot)) {
                 PlayerSlots.select(slot);
                 if (MoneyDrops.pickUp(Player.x, Player.y, Player.height) | PotionDrops.pickUp(Player.x, Player.y, Player.height)) {
                     Hud.dirty = true;
@@ -437,6 +485,6 @@ public final class Coop {
             }
         }
 
-        PlayerSlots.select(LOCAL);
+        PlayerSlots.select(ANCHOR);
     }
 }

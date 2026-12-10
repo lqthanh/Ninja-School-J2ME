@@ -1,6 +1,8 @@
 package core.story;
 
 import core.app.App;
+import core.coop.Coop;
+import core.coop.LogicView;
 import core.monster.BoarBoss;
 import core.monster.FinalBoss;
 import core.monster.RiverMonster;
@@ -78,7 +80,7 @@ public final class MapEvent {
                 default:
                     return;
                 case WAIT_PLAYER_OFFSCREEN_RIGHT:
-                    if (Player.x > Camera.x + Viewport.viewWidth) {
+                    if (Player.x > (Coop.active ? LogicView.right(Coop.ANCHOR) : Camera.x + Viewport.viewWidth)) {
                         Cutscene.start(cutscenes[current][step]);
                         ++step;
                         return;

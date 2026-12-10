@@ -82,8 +82,9 @@ Không sửa `GameMap.id` trong save: dữ liệu thùng gỗ / quái trong bả
 sẽ lỗi (NullPointerException ở `Crates.update`). Muốn test ở map khác thì nạp save rồi `call MapLoader.change N`.
 
 `scenarios/coop/` — chơi nhiều người (`core/coop`). Chỉ chạy trên bản build mới (bản cũ chưa có co-op),
-kết quả đọc từ các dòng `check` (mọi dòng phải PASS). Bật co-op bằng `call Coop.start 4`; nhân vật slot 0 là
-nhân vật của máy (lệnh `key`), các slot khác bấm phím bằng `pkey SLOT CODE [hold]` hoặc do bot điều khiển (`set Coop.bots true`). Trạng thái từng nhân vật
+kết quả đọc từ các dòng `check` (mọi dòng phải PASS). Bật co-op bằng `call Coop.start 4`; nhân vật của máy
+(lệnh `key`) là slot `Coop.me` (mặc định 0, đặt trước `Coop.start`), các slot khác bấm phím bằng `pkey SLOT CODE [hold]`
+hoặc do bot điều khiển (`set Coop.bots true`, bot đi theo nhân vật của máy). Trạng thái từng nhân vật
 đọc ở `PlayerSlots.x[i]`, `PlayerSlots.hp[i]`...; riêng nhân vật slot 0 đang được nạp nên đọc ở `Player.*`
 và `PlayerStats.*` cho chắc chắn mới nhất.
 
@@ -97,15 +98,24 @@ và `PlayerStats.*` cho chắc chắn mới nhất.
 | `scale_save` | `transform_edit.sav`: save luôn ghi HP gốc, nạp thì HP nhân số người lúc nạp: save tự động khi 4 người → nạp khi 2 người (Toniku, boss cuối x2); "Lưu và thoát" khi 2 người với boss lợn rừng đã mất máu → nạp khi 4 người (500/1200 thành 2000/4800); save khi chơi đơn → nạp khi 3 người (x3) |
 | `map` | `transform_edit.sav`: đồng đội ra mép trái map 1 thì cả đội sang map 5, tới cùng điểm vào; người đang chờ hồi sinh được hồi sinh ở đó với 1/3 HP; ai cũng giữ HP của mình; save tự động của map mới ghi HP của người khởi xướng (đọc lại bằng `call SaveGame.load`) |
 | `bike` | `final_bike.sav` (map 95, đang cưỡi xe): bật co-op thì mỗi đồng đội có xe riêng, có hiệu ứng chạy; đổi sang map 2 vẫn cưỡi xe riêng; save tự động chỉ ghi các xe của map (xe đỗ + xe của người khởi xướng, như chơi đơn); xe đỗ đã có người cưỡi thì người khác đáp lên cũng không lấy được; nạp save như menu chính (`Save.pendingLoad` + `MapLoader.change`) thì mọi người nhận HP, vị trí của save và ai cũng có xe |
+| `sync_me0`, `sync_me2`, `sync_me3` | `sync/play.txt` (`transform_edit.sav`, 4 người ở xa nhau trên map 9 có ninja, phím từng slot bằng `pkey`) với máy này chơi slot 0 / 2 / 3; `trace sim` chỉ băm trạng thái mô phỏng. Chạy với cỡ màn hình khác nhau thì hash từng frame của 3 lần chạy phải giống hệt (so cột `ALL` của `trace.txt`); phi tiêu chỉ người 4 nhìn thấy vẫn còn dù màn hình của máy ở chỗ khác |
 
 ```bash
 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/slots.txt /tmp/ns/out/slots
 ```
 
+```bash
+# 2a: cùng chuỗi phím, khác slot của máy và khác cỡ màn hình (NS_SCREEN=RộngxCao) => cùng trạng thái
+tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/sync_me0.txt /tmp/ns/out/a
+NS_SCREEN=240x320 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/sync_me2.txt /tmp/ns/out/b
+NS_SCREEN=128x160 tools/test/run_test.sh /tmp/ns/cur tools/test/scenarios/coop/sync_me3.txt /tmp/ns/out/c
+```
+
 Mỗi bước co-op còn phải chạy lại toàn bộ `regression/` và `save/` (chơi đơn) và cho kết quả giống hệt bản trước.
 
-Giới hạn của giai đoạn chạy trên một máy (chỉ có camera của nhân vật slot 0): đạn thẳng ra khỏi camera này thì
-biến mất, cô gái đi theo đồng đội ở ngoài camera thì xuất hiện ở mép camera (như khi đi theo nhân vật trong bản gốc).
+Từ bước 2a, phần logic dùng khung nhìn logic cỡ cố định của từng người (`core/coop/LogicView`): đạn chỉ biến mất
+khi ra khỏi khung nhìn của mọi người, cô gái xuất hiện ở mép khung nhìn của người cô đi theo. Camera của máy
+(`Camera`) chỉ dùng để vẽ và theo nhân vật của máy (`Coop.me`).
 
 Lệnh kịch bản: xem đầu file `harness/TestHook.java.in`.
 
