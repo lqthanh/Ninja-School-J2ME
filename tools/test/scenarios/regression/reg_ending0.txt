@@ -1,0 +1,18 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set QuestState.current Quest.RESCUE_SAKURA
+set Story.sakuraEscorting true
+set Story.sakuraFound true
+set Player.x 984
+set Player.y 408
+set Player.checkpointX 984
+set Player.checkpointY 408
+set Player.motorbike -1
+call MapLoader.change 0
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==0 2000
+trace on
+monkey 43 2500
+dump end.txt
+exit

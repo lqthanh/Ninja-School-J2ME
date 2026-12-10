@@ -1,0 +1,15 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set Player.x 30
+set Player.y 100
+set Player.checkpointX 30
+set Player.checkpointY 100
+set Player.motorbike -1
+call MapLoader.change 10
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==10 2000
+trace on
+monkey 17 2500
+dump end.txt
+exit

@@ -1,8 +1,10 @@
 package core.app;
 
+import core.coop.Snapshot;
+
 /**
- * Các màn hình / trạng thái chính của game (biến b.state).
- * Mỗi frame, b.run() cập nhật và b.paint() vẽ theo trạng thái hiện tại.
+ * Các màn hình / trạng thái chính của game ({@link #current}).
+ * Mỗi frame, GameCanvas.run() cập nhật và GameCanvas.paint() vẽ theo trạng thái hiện tại.
  */
 public final class GameState {
     /** Đang chơi: cập nhật nhân vật, quái, map và vẽ HUD. */
@@ -29,7 +31,20 @@ public final class GameState {
     public static final int TUTORIAL = 11;
     /** Xử lý giống TUTORIAL nhưng không có chỗ nào chuyển sang trạng thái này. */
     public static final int UNUSED_12 = 12;
+    /** Màn hình chơi mạng: đang kết nối, sảnh chờ, báo lỗi / mất kết nối (core.ui.NetScreen). */
+    public static final int NET = 13;
+
+    /** Trạng thái hiện tại, một trong các hằng số ở trên. */
+    public static int current;
+    /** Trạng thái chuyển tới khi màn hình tải xong. */
+    public static int next;
+    public static int tick;
 
     private GameState() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        tick = s.i(tick);
     }
 }

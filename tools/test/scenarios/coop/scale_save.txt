@@ -1,0 +1,62 @@
+# Co-op step 1h, enemy HP with save / load at different player counts: the save always has the HP of one
+# player; loading gives HP x the player count at load time. Toniku and the final boss keep their HP across
+# maps (saved with the map autosave); the boar boss is set up again by each map, so a damaged boar is
+# saved with "save and exit" (Coop.beforeSaveAndExit + SaveGame.save, as GameCanvas does before quitting).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+set Toniku.hp 100
+set FinalBoss.hp 300
+set Player.x 200
+set Player.y 100
+set Player.checkpointX 200
+set Player.checkpointY 100
+# A: map autosave with 4 players, load with 2
+call Coop.start 4
+check Toniku.hp==400&&FinalBoss.hp==1200 4 players: x4
+set Save.pendingSave true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Toniku.hp==400&&FinalBoss.hp==1200 after the map autosave: still x4
+call Coop.stop
+call Coop.start 2
+set Toniku.hp 7
+set FinalBoss.hp 7
+set Save.pendingLoad true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Toniku.hp==200&&FinalBoss.hp==600 saved with 4, loaded with 2: x2
+# B: save and exit with 2 players and a damaged boar boss, load with 4
+check BoarBoss.maxHp==2400 boar boss x2
+set BoarBoss.hp 1000
+call Coop.beforeSaveAndExit
+call SaveGame.save
+check BoarBoss.hp==500&&BoarBoss.maxHp==1200&&Toniku.hp==100 saved HP of one player
+# the game quits after the save; here it goes on: back to x2
+call EnemyHp.rescale 1 2
+call Coop.stop
+call Coop.start 4
+set Save.pendingLoad true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check BoarBoss.hp==2000&&BoarBoss.maxHp==4800 saved with 2, loaded with 4: boar 500 x4 of 1200 x4
+check Toniku.hp==400&&FinalBoss.hp==1200 Toniku and final boss x4
+# C: map autosave alone, load with 3
+call Coop.stop
+set Toniku.hp 50
+set Save.pendingSave true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Toniku.hp==50 alone: unchanged
+call Coop.start 3
+set Save.pendingLoad true
+call MapLoader.change 2
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+check Toniku.hp==150&&BoarBoss.maxHp==3600 saved alone, loaded with 3: x3
+call Coop.stop
+check Toniku.hp==50&&BoarBoss.maxHp==1200 alone again
+exit

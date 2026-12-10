@@ -1,12 +1,14 @@
 package core.player;
 
+import core.coop.Snapshot;
+
 /**
  * Chỉ số của nhân vật chính: cấp độ, kinh nghiệm, HP, MP, sức đánh.
  *
- * Tên field gốc trong b.java (trước khi deobfuscate):
+ * Tên field gốc trong b.java (nay là GameCanvas.java) (trước khi deobfuscate):
  *  level=N, exp=O, hp=H, maxHp=I, mp=J, maxMp=K, attack=F, dartDamage=G
  *
- * Thứ tự ghi/đọc trong save "ninjasave" vẫn do b.a()/b.b() quản lý,
+ * Thứ tự ghi/đọc trong save "ninjasave" do SaveGame.save()/SaveGame.load() quản lý,
  * không được đổi thứ tự để giữ tương thích với save cũ.
  */
 public final class PlayerStats {
@@ -155,8 +157,8 @@ public final class PlayerStats {
     /**
      * Sát thương một nhát kiếm.
      *
-     * @param seed        số ngẫu nhiên/bộ đếm frame (b.x)
-     * @param weaponLevel cấp kiếm đã mua (b.y)
+     * @param seed        số ngẫu nhiên/bộ đếm frame (GameState.tick)
+     * @param weaponLevel cấp kiếm đã mua (Inventory.swordLevel)
      */
     public static int rollMeleeDamage(int seed, int weaponLevel) {
         int damage = attack + seed % (attack >> 1);
@@ -182,4 +184,16 @@ public final class PlayerStats {
 
     // #endregion
     // =====================================================================================
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        level = s.i(level);
+        exp = s.i(exp);
+        hp = s.i(hp);
+        maxHp = s.i(maxHp);
+        mp = s.i(mp);
+        maxMp = s.i(maxMp);
+        attack = s.i(attack);
+        dartDamage = s.i(dartDamage);
+    }
 }

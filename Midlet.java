@@ -1,159 +1,158 @@
 import assets.*;
 import core.app.*;
+import core.coop.*;
+import core.fx.*;
 import core.input.*;
+import core.item.*;
+import core.map.*;
+import core.monster.*;
+import core.net.*;
+import core.npc.*;
 import core.player.*;
 import core.quest.*;
 import core.render.*;
 import core.save.*;
+import core.story.*;
+import core.ui.*;
+import core.util.*;
 
 import javax.microedition.lcdui.Display;
 import javax.microedition.midlet.MIDlet;
 
 public class Midlet extends MIDlet implements Runnable {
-    static b b;
-    static Midlet instance;
     private static boolean needsDefaultsInit = true;
-    public static int nextGameState;
-
-    static {
-        FontGraph.init();
-    }
 
     public Midlet() {
-        instance = this;
-        Display.getDisplay(this).setCurrent(b);
-        b.s();
+        App.midlet = this;
+        App.loader = this;
+        FontGraph.init();
+        Display.getDisplay(this).setCurrent(App.canvas);
+        GameCanvas.start();
     }
 
     public void run() {
         try {
             Thread.sleep(200L);
             Thread.yield();
-            b.tick = b.a((int) System.currentTimeMillis() % 1000);
-            b.loadingTarget = 30;
+            GameState.tick = Coop.active ? Coop.mapSeed : MathUtil.abs((int) System.currentTimeMillis() % 1000);
+            LoadingScreen.target = 30;
             Thread.yield();
-            b.m(b.mapId);
-            b.loadMap(b.mapId);
-            b.setupHouses(b.mapId);
-            b.setupSigns(b.mapId);
-            b.loadingTarget = 50;
+            MapStory.apply(GameMap.id);
+            TileRenderer.loadMap(GameMap.id);
+            Houses.setup(GameMap.id);
+            Signs.setup(GameMap.id);
+            LoadingScreen.target = 50;
             Thread.yield();
-            b.setupNpcs(b.mapId);
-            b.i();
-            b.f(b.mapId);
-            b.setupClassmates(b.mapId);
-            b.e(b.mapId);
-            b.loadingTarget = 65;
+            Npcs.setup(GameMap.id);
+            HeroSprites.load();
+            Girl.setup(GameMap.id);
+            Classmates.setup(GameMap.id);
+            Dog.setup(GameMap.id);
+            LoadingScreen.target = 65;
             Thread.yield();
-            b.r(b.mapId);
-            b.loadingTarget = 70;
+            MonsterSpawns.setup(GameMap.id);
+            LoadingScreen.target = 70;
             Thread.yield();
-            b.h(b.mapId);
-            b.i(b.mapId);
-            b.j(b.mapId);
-            b.k(b.mapId);
-            b.l(b.mapId);
-            b.loadingTarget = 75;
-            b.k();
-            b.g();
-            b.p();
-            b.loadingTarget = 78;
+            Ninjas.setup(GameMap.id);
+            BoarBoss.setup(GameMap.id);
+            RiverMonster.setup(GameMap.id);
+            FinalBoss.setup(GameMap.id);
+            Toniku.setup(GameMap.id);
+            LoadingScreen.target = 75;
+            MoneyDrops.init();
+            QuestItem.loadIcon();
+            PotionDrops.init();
+            LoadingScreen.target = 78;
             Thread.yield();
-            b.d(b.mapId);
-            b.c(b.mapId);
-            b.loadingTarget = 80;
-            b.l();
-            b.r();
-            b.loadingTarget = 82;
-            Thread.yield();
-            b.q();
-            b.n();
-            b.m();
-            b.loadingTarget = 85;
-            b.b(b.mapId);
-            b.f();
-            b.o();
-            b.loadingTarget = 87;
-            b.e();
-            b.setupViewport();
-            b.setupHud();
-            b.loadingTarget = 95;
-            Thread.yield();
-            Sky.setup(Save.backgroundIndex, b.mapId, b.viewWidth, b.viewHeight, b.lowGraphics);
-            if (b.mapId < 19) {
-                b.X[b.mapId] = true;
+            Crates.setup(GameMap.id);
+            if (Coop.active) {
+                Coop.beforeMapSetup();
             }
 
-            b.hudDirty = true;
-            b.leftSoftKeyLabel = "Menu";
-            b.rightSoftKeyLabel = " ";
-            b.U = false;
-            b.onMapEntered(b.mapId);
-            b.loadingTarget = 100;
+            Motorbikes.setup(GameMap.id);
+            LoadingScreen.target = 80;
+            Dust.init();
+            WaterSplash.init();
+            LoadingScreen.target = 82;
+            Thread.yield();
+            Blood.init();
+            FloatingText.init();
+            Darts.init();
+            LoadingScreen.target = 85;
+            Projectiles.init(GameMap.id);
+            ArcProjectiles.init();
+            Aura.init();
+            LoadingScreen.target = 87;
+            Hud.loadArrowIcons();
+            Viewport.setup();
+            Hud.setup();
+            LoadingScreen.target = 95;
+            Thread.yield();
+            Sky.setup(Save.backgroundIndex, GameMap.id, Viewport.viewWidth, Viewport.viewHeight, Settings.lowGraphics);
+            if (GameMap.id < 19) {
+                WorldMap.visited[GameMap.id] = true;
+            }
+
+            Hud.dirty = true;
+            Hud.leftSoftKeyLabel = "Menu";
+            Hud.rightSoftKeyLabel = " ";
+            Story.prologueNoRespawn = false;
+            MapStory.onEnter(GameMap.id);
+            LoadingScreen.target = 100;
             if (needsDefaultsInit) {
                 needsDefaultsInit = false;
                 PlayerStats.initDefaults();
                 QuestState.current = Quest.NONE;
-                b.Q = 5;
-                b.L = 6;
-                b.M = 2;
-                b.R = 8;
-                b.B = 4;
-                b.z = 1;
-                b.A = 1;
-                b.C = 0;
-                b.E = 0;
-                b.D = 0;
+                Player.moveSpeed = 5;
+                Player.runOnWaterSpeed = 6;
+                Player.underwaterSpeed = 2;
+                Player.motorbikeSpeed = 8;
+                Player.action = PlayerAction.FALL;
+                Player.vx = 1;
+                Player.vy = 1;
+                Player.pose = 0;
+                Player.actionTimer2 = 0;
+                Player.actionTimer = 0;
             }
 
             Input.clearPressed();
             Input.clearHeld();
             if (Save.pendingLoad) {
-                b.b();
+                SaveGame.load();
                 Save.pendingLoad = false;
+                if (Coop.active) {
+                    Coop.onSaveLoaded();
+                }
             } else if (Save.pendingSave) {
-                b.a();
+                if (NetSession.online()) {
+                    // Chơi mạng: save tự động gửi lên server, không ghi save chơi đơn của máy.
+                    NetSession.onAutoSave();
+                } else {
+                    SaveGame.save();
+                }
+
                 Save.pendingSave = false;
             }
 
-            switch (b.mapId) {
-                case 0:
-                case 1:
-                case 2:
-                    Sound.loadTrack(1);
-                    break;
-                case 3:
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                    Sound.loadTrack(2);
-                    break;
-                case 95:
-                case 96:
-                case 97:
-                    Sound.loadTrack(4);
-                    break;
-                case 99:
-                    Sound.loadTrack(0);
-                    break;
-                default:
-                    Sound.loadTrack(3);
+            if (Coop.active && !Snapshot.applyPending()) {
+                Coop.onMapLoaded();
             }
+
+            Sound.loadTrack(Sound.trackForMap(GameMap.id));
 
             if (!Sound.isDisabled()) {
                 Sound.start();
             }
         } catch (Exception ex) {
             ex.printStackTrace();
-            instance.shutdownApp();
+            App.shutdown();
         }
 
-        while (b.loadingProgress < 90) {
+        while (LoadingScreen.progress < 90) {
             Thread.yield();
         }
 
-        b.state = nextGameState;
+        GameState.current = GameState.next;
     }
 
     // =====================================================================================
@@ -165,17 +164,10 @@ public class Midlet extends MIDlet implements Runnable {
     protected void pauseApp() {
     }
 
-    protected void destroyApp(boolean var1) {
+    protected void destroyApp(boolean unconditional) {
         Sound.stopAndRelease();
-    }
-
-    public final void shutdownApp() {
-        b.b = false;
-        System.gc();
-        this.notifyDestroyed();
     }
 
     // #endregion
     // =====================================================================================
-
 }

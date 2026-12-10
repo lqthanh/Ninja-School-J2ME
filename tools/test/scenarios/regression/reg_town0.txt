@@ -1,0 +1,12 @@
+include ../to_map.txt
+set Player.x 864
+set Player.y 336
+set Player.checkpointX 864
+set Player.checkpointY 336
+set Player.motorbike -1
+call MapLoader.change 0
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==0 2000
+trace on
+monkey 11 2500 soft
+dump end.txt
+exit

@@ -1,0 +1,7 @@
+# boot to the main menu: sound off, high graphics
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+key -7
+wait 3
+key -6
+waitfor GameState.current==GameState.MAIN_MENU 2000
+wait 10

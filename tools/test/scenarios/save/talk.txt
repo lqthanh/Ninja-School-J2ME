@@ -1,0 +1,597 @@
+# Talk to every NPC on map 0 with two skill sets, then the in-game menu and free play with all skills.
+# Tests the split of PlayerInput.talkToNpc (per-NPC quest dialogues), GameCanvas.updateGameMenu,
+# and the PlayerController / PlayerInput per-action methods (water, burrow, motorbike, combo).
+# Part 1: training_edit.sav (lightness, darts, motorbike licence), moved to the school.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/training_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+trace on
+wait 10
+set Player.x 811
+set Player.y 312
+call MapLoader.change 0
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==0 2000
+wait 20
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[0]-14
+set Player.y Npcs.y[0]
+set Player.facing 1
+waitfor Player.nearNpc==0 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc0
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[1]-14
+set Player.y Npcs.y[1]
+set Player.facing 1
+waitfor Player.nearNpc==1 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc1
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[2]-14
+set Player.y Npcs.y[2]
+set Player.facing 1
+waitfor Player.nearNpc==2 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc2
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[3]-14
+set Player.y Npcs.y[3]
+set Player.facing 1
+waitfor Player.nearNpc==3 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc3
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[4]-14
+set Player.y Npcs.y[4]
+set Player.facing 1
+waitfor Player.nearNpc==4 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc4
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[5]-14
+set Player.y Npcs.y[5]
+set Player.facing 1
+waitfor Player.nearNpc==5 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot early_npc5
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+dump early.txt
+# Part 2: all skills (same values as saves/skills_edit.sav).
+set Skills.lightness true
+set Skills.doubleJump true
+set Skills.tripleJump true
+set Skills.darts true
+set Skills.dartsLevel2 true
+set Skills.burrow true
+set Skills.motorbikeLicense true
+set Skills.doubleStrength true
+set Skills.dive true
+set Skills.runOnWater true
+set Skills.standOnWater true
+set Skills.transform true
+set Skills.sprint true
+set Skills.hide true
+set PlayerStats.level 16
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[0]-14
+set Player.y Npcs.y[0]
+set Player.facing 1
+waitfor Player.nearNpc==0 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc0
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[1]-14
+set Player.y Npcs.y[1]
+set Player.facing 1
+waitfor Player.nearNpc==1 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc1
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[2]-14
+set Player.y Npcs.y[2]
+set Player.facing 1
+waitfor Player.nearNpc==2 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc2
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[3]-14
+set Player.y Npcs.y[3]
+set Player.facing 1
+waitfor Player.nearNpc==3 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc3
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[4]-14
+set Player.y Npcs.y[4]
+set Player.facing 1
+waitfor Player.nearNpc==4 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc4
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+set Player.nearNpc -1
+set Player.action 1
+set Player.vx 0
+set Player.vy 0
+set Player.x Npcs.x[5]-14
+set Player.y Npcs.y[5]
+set Player.facing 1
+waitfor Player.nearNpc==5 200
+key -7
+waitfor Dialogue.visible==true 200
+wait 20
+shot late_npc5
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+key -5
+wait 25
+waitfor Dialogue.visible==false 300
+wait 10
+# in-game menu: open / close (soft right), then world map, music, inventory; after each sub-screen
+# return to the game directly (release the UI frame, reload map images)
+set Player.nearNpc -1
+wait 5
+key -6
+waitfor GameState.current==GameState.GAME_MENU 100
+wait 10
+shot menu
+key -7
+waitfor GameState.current==GameState.PLAYING 100
+wait 10
+key -6
+waitfor GameState.current==GameState.GAME_MENU 100
+wait 10
+set GameMenu.selection 1
+key -5
+waitfor GameState.current==GameState.WORLD_MAP 100
+wait 10
+shot menu_worldmap
+call UiFrame.release
+call TileRenderer.ensureMapImages
+set GameState.current GameState.PLAYING
+set Hud.dirty true
+wait 10
+key -6
+waitfor GameState.current==GameState.GAME_MENU 100
+wait 10
+set GameMenu.selection 3
+key -5
+wait 10
+shot menu_music
+key -7
+waitfor GameState.current==GameState.PLAYING 100
+wait 10
+key -6
+waitfor GameState.current==GameState.GAME_MENU 100
+wait 10
+set GameMenu.selection 0
+key -5
+waitfor GameState.current==GameState.INVENTORY 100
+wait 10
+shot menu_inventory
+call UiFrame.release
+call TileRenderer.ensureMapImages
+set GameState.current GameState.PLAYING
+set Hud.dirty true
+wait 10
+set Player.action 4
+key -6
+waitfor GameState.current==GameState.GAME_MENU 100
+wait 10
+set GameMenu.selection 2
+key -5
+waitfor GameState.current==GameState.MESSAGE 100
+wait 10
+shot menu_save_refused
+dump menu.txt
+exit

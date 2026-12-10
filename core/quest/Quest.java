@@ -1,11 +1,13 @@
 package core.quest;
 
+import core.monster.Monsters;
+
 /**
  * Danh sách nhiệm vụ (id 0..17) và mục tiêu đếm số lượng của từng nhiệm vụ.
  *
  * Nhiệm vụ do các thầy cô ở trường (map 0) giao theo chuỗi, thưởng là kỹ năng ({@link Skills})
  * hoặc mốc cốt truyện ({@link Story}). Điều kiện giao/nhận thưởng nằm trong code hội thoại NPC
- * (b.run, "Giao tiếp"), hành động khi đóng hội thoại nằm ở b.onDialogueFinished ({@link QuestAction}).
+ * (PlayerInput, "Giao tiếp"), hành động khi đóng hội thoại nằm ở {@link QuestAction#onDialogueFinished}.
  *
  * Chỉ nhiệm vụ "giết N con quái" dùng {@link #TARGET_MONSTER}/{@link #TARGET_COUNT}; các nhiệm vụ
  * khác hoàn thành qua bí kíp ({@link QuestState#itemFound}), cờ sự kiện hoặc cutscene.
@@ -54,8 +56,8 @@ public final class Quest {
     /** Giá trị trong {@link #TARGET_MONSTER}: nhiệm vụ không đếm quái. */
     public static final int NO_MONSTER = 100;
 
-    /** Loại quái cần giết (chỉ số vào bảng tên quái b.al), hoặc {@link #NO_MONSTER}. */
-    public static final int[] TARGET_MONSTER = new int[]{1, 7, 100, 100, 6, 100, 100, 13, 100, 15, 100, 100, 18, 17, 10, 100, 100, 100};
+    /** Loại quái cần giết (chỉ số vào bảng tên quái GameText.monsterNames), hoặc {@link #NO_MONSTER}. */
+    public static final int[] TARGET_MONSTER = new int[]{Monsters.TYPE_SNAIL, Monsters.TYPE_SCARECROW, NO_MONSTER, NO_MONSTER, Monsters.TYPE_BEE, NO_MONSTER, NO_MONSTER, Monsters.TYPE_GOLDEN_BAT, NO_MONSTER, Monsters.TYPE_NATIVE, NO_MONSTER, NO_MONSTER, Monsters.TYPE_FLOWER_DEMON, Monsters.TYPE_SCORPION, Monsters.TYPE_RED_TIGER_FISH, NO_MONSTER, NO_MONSTER, NO_MONSTER};
 
     /**
      * Số lượng cần đạt: số quái phải giết, riêng {@link #AIR_HITS} là số đòn trúng trên không.

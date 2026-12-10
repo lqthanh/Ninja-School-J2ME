@@ -1,0 +1,8 @@
+include ../menu.txt
+set MainMenu.selected 2
+key -5
+waitfor GameState.current==GameState.TUTORIAL 2000
+trace on
+monkey 3 2500
+dump end.txt
+exit

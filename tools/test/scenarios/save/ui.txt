@@ -1,0 +1,44 @@
+# Edited village save, then UI screens: world map cursor driven against every edge,
+# and the principal's dialogue box on map 0.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/village_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==2 2000
+trace on
+wait 10
+call WorldMap.open 2
+set GameState.current GameState.WORLD_MAP
+wait 10
+shot map0
+key -1 90
+wait 100
+shot map_top
+key -3 90
+wait 100
+shot map_left
+key -2 150
+wait 160
+shot map_bottom
+key -4 150
+wait 160
+shot map_right
+key -7
+waitfor GameState.current==GameState.PLAYING 300
+set Player.x 811
+set Player.y 312
+call MapLoader.change 0
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==0 2000
+monkey 1 1
+waitfor Player.nearNpc==0 300
+key -7
+waitfor Dialogue.visible==true 200
+wait 30
+shot dialogue1
+key -5
+wait 30
+shot dialogue2
+dump end.txt
+exit

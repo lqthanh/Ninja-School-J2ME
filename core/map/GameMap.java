@@ -1,15 +1,16 @@
 package core.map;
 
 import assets.MapFile;
+import core.coop.Snapshot;
 
 /**
  * Map đang chơi: lưới tile và cờ thuộc tính của từng ô.
  *
- * Tên field gốc trong b.java:
+ * Tên field gốc trong b.java (nay là GameCanvas.java):
  *  width=iM, height=iN, pixelWidth=iO, pixelHeight=iP,
  *  tiles=iQ, flags=iR, usedTiles=iS, TILE_SIZE=je
  *
- * Kích thước map và vị trí xuất phát của từng màn vẫn được đặt trong b.q(int).
+ * Kích thước map và vị trí xuất phát của từng màn được đặt trong {@link MapConfig}.
  */
 public final class GameMap {
     /** Kích thước một ô (pixel). */
@@ -31,7 +32,8 @@ public final class GameMap {
     /** Cờ {@link TileFlags} của từng ô. */
     public static int[] flags;
     /** Mã tile có xuất hiện trong map (index = mã - 1). */
-    public static boolean[] usedTiles;
+    private static boolean[] usedTiles;
+    public static int id;
 
     private GameMap() {
     }
@@ -85,4 +87,20 @@ public final class GameMap {
 
     // #endregion
     // =====================================================================================
+
+    public static int alignToTileY(int value) {
+        return value / TILE_SIZE * TILE_SIZE;
+    }
+
+    public static int alignToTileX(int value) {
+        return value / TILE_SIZE * TILE_SIZE;
+    }
+
+    /**
+     * Trạng thái mô phỏng trong snapshot ({@link core.coop.Snapshot}): cờ của từng ô (cầu đang bị đạp,
+     * ô bị xóa trong cutscene). Lưới tile không đổi khi chơi, được nạp lại cùng map.
+     */
+    public static void snapshot(Snapshot s) {
+        flags = s.ints(flags);
+    }
 }

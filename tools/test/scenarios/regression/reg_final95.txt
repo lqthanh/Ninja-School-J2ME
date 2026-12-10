@@ -1,0 +1,19 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set QuestState.current Quest.RESCUE_SAKURA
+set Skills.transform true
+set Player.x 24
+set Player.y 192
+set Player.checkpointX 24
+set Player.checkpointY 192
+set Player.motorbike -1
+call MapLoader.change 95
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==95 2000
+set FinalBoss.hp 40
+trace on
+fight FinalBoss.x 1500
+monkey 37 4000
+dump end.txt
+exit

@@ -1,0 +1,51 @@
+# Co-op step 2g: the dialogue of a cutscene turns its page when every player pressed fire, or after
+# timer_dialogue (a press while the page is still typing shows the whole page); a map event that waits
+# for the player at a place is started by any living player (the anchor, moved by the cutscene, comes
+# over). Map 3 while escorting the sister of Ayumi: cutscene 7 at once (2 pages), cutscene 8 (3 pages)
+# when a player goes past x = 2784.
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/transform_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 60
+call Coop.start 3
+wait 5
+set QuestState.current Quest.ESCORT_AYUMI_SISTER
+set Girl.following false
+call MapLoader.change 3
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==3 2000
+waitfor Dialogue.visible==true&&CoopDialogue.timer>0 300
+# A: page 1 shown: the local player presses fire, the page waits for the others
+key -5
+wait 4
+check Dialogue.visible==true&&CoopDialogue.ready==1&&CoopDialogue.timer>4 the local player is ready, the page waits
+shot ready
+pkey 1 -5
+wait 3
+check CoopDialogue.ready==3&&CoopDialogue.timer>6 2 of 3 ready
+pkey 2 -5
+wait 2
+check CoopDialogue.ready==0&&CoopDialogue.timer==0&&Dialogue.visible==true everybody ready: page 2, typing
+# B: a press while typing shows the whole page, it is not a ready
+pkey 2 -5
+wait 3
+check CoopDialogue.ready==0&&CoopDialogue.timer>0 page 2 shown at once
+# C: nobody presses: the page turns after timer_dialogue (5 s)
+waitfor CoopDialogue.timer>=120 200
+check Dialogue.visible==true still page 2
+wait 8
+check Dialogue.visible==false time out: the dialogue is over
+waitfor Cutscene.playing==false 1000
+check MapEvent.step==1 waiting for a player past x 2784
+# D: player 2 goes past x 2784: cutscene 8 starts, the anchor comes over
+set PlayerSlots.x[2] 2800
+wait 2
+check MapEvent.step==2&&Cutscene.playing==true&&PlayerSlots.x[0]>2790 player 2 started cutscene 8, the local player came over
+set CoopConfig.dialogueTicks 10
+waitfor Cutscene.playing==false 1500
+check MapEvent.step==2 cutscene 8 over
+call Coop.stop
+exit

@@ -1,0 +1,20 @@
+# cutscene with dialogue started while player action=20 motorbike=0 on map 9
+include ../to_map.txt
+set QuestState.current Quest.GIRL_OUTING
+set Girl.following true
+set Player.x 24
+set Player.y 100
+set Player.motorbike 0
+call MapLoader.change 9
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==9 2000
+set Player.action 20
+set Player.x 24
+set Player.y 100
+when GameState.current==GameState.MESSAGE -6
+waitfor Cutscene.playing==true 300
+waitfor Dialogue.visible==true 400
+shot dialog
+pressuntil Cutscene.playing==false -5 1500
+check Cutscene.playing==false cutscene finished
+shot end
+exit

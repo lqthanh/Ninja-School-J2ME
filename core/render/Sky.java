@@ -1,6 +1,7 @@
 package core.render;
 
 import assets.Background;
+import core.map.MapId;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
 
@@ -21,23 +22,23 @@ public final class Sky {
     public static final int CLOUD_COUNT = 2;
 
     /** Có vẽ 4 lớp cảnh parallax (false: chỉ tô màu trời, mặt trời, mây). */
-    public static boolean parallaxVisible;
-    public static int skyColor;
+    private static boolean parallaxVisible;
+    private static int skyColor;
     /** Chiều cao vùng tô màu trời khi có lớp cảnh. */
-    public static int skyHeight;
-    public static Image[] layers;
-    public static Image cloud;
-    public static Image sun;
-    public static int layer0Y;
-    public static int layer1Y;
-    public static int layer2Y;
-    public static int layer3Y;
+    private static int skyHeight;
+    private static Image[] layers;
+    private static Image cloud;
+    private static Image sun;
+    private static int layer0Y;
+    private static int layer1Y;
+    private static int layer2Y;
+    private static int layer3Y;
     /** Tâm mặt trời. */
-    public static int sunX;
-    public static int sunY;
+    private static int sunX;
+    private static int sunY;
     /** Tâm từng đám mây. */
-    public static int[] cloudX;
-    public static int[] cloudY;
+    private static int[] cloudX;
+    private static int[] cloudY;
 
     private Sky() {
     }
@@ -57,18 +58,22 @@ public final class Sky {
                 cloud = Background.ensureCloud(cloud, backgroundIndex);
                 sun = Background.ensureSun(sun, backgroundIndex);
             }
-        } catch (Exception ex) {
+        } catch (Exception ignored) {
+            // Lỗi nạp thì giữ các ảnh còn lại như cũ (giữ như bản gốc).
         }
 
         parallaxVisible = false;
-        if (mapId != 0 && !lowGraphics) {
+        if (mapId != MapId.HIROSAKI_SCHOOL && !lowGraphics) {
             parallaxVisible = true;
             skyHeight = viewHeight - (layers[0].getHeight() + layers[1].getHeight() + layers[2].getHeight()) + 11;
-            layer2Y = (layer1Y = (layer0Y = viewHeight - layers[0].getHeight()) - layers[1].getHeight()) - layers[2].getHeight();
+            layer0Y = viewHeight - layers[0].getHeight();
+            layer1Y = layer0Y - layers[1].getHeight();
+            layer2Y = layer1Y - layers[2].getHeight();
             layer3Y = layer1Y - layers[3].getHeight() - 10;
         }
 
-        if ((verticalOffset = 2 * viewHeight / 3 - layer1Y) < 0) {
+        verticalOffset = 2 * viewHeight / 3 - layer1Y;
+        if (verticalOffset < 0) {
             verticalOffset = 0;
         }
 
@@ -100,43 +105,40 @@ public final class Sky {
     }
 
     public static void draw(Graphics g, int cameraX, int viewWidth, int viewHeight, boolean lowGraphics) {
-        int x;
         if (parallaxVisible && !lowGraphics) {
             g.setColor(skyColor);
             g.fillRect(0, 0, viewWidth, skyHeight);
 
-            for(x = -((cameraX >> 1) % 24); x < viewWidth; x += 24) {
+            for (int x = -((cameraX >> 1) % 24); x < viewWidth; x += 24) {
                 g.drawImage(layers[0], x, layer0Y, 0);
             }
 
-            for(x = -((cameraX >> 2) % 24); x < viewWidth; x += 24) {
+            for (int x = -((cameraX >> 2) % 24); x < viewWidth; x += 24) {
                 g.drawImage(layers[1], x, layer1Y, 0);
             }
 
-            for(x = -((cameraX >> 4) % 64); x < viewWidth; x += 64) {
+            for (int x = -((cameraX >> 4) % 64); x < viewWidth; x += 64) {
                 g.drawImage(layers[3], x, layer3Y, 0);
             }
 
-            g.drawImage(sun, sunX, sunY, 3);
+            g.drawImage(sun, sunX, sunY, Graphics.VCENTER | Graphics.HCENTER);
 
-            for(x = 0; x < 2; ++x) {
-                g.drawImage(cloud, cloudX[x], cloudY[x], 3);
+            for (int x = 0; x < 2; ++x) {
+                g.drawImage(cloud, cloudX[x], cloudY[x], Graphics.VCENTER | Graphics.HCENTER);
             }
 
-            for(x = -((cameraX >> 3) % 192); x < viewWidth; x += 192) {
+            for (int x = -((cameraX >> 3) % 192); x < viewWidth; x += 192) {
                 g.drawImage(layers[2], x, layer2Y, 0);
             }
-
         } else {
             g.setColor(skyColor);
             g.fillRect(0, 0, viewWidth, viewHeight);
             if (!lowGraphics) {
-                g.drawImage(sun, sunX, sunY, 3);
+                g.drawImage(sun, sunX, sunY, Graphics.VCENTER | Graphics.HCENTER);
 
-                for(x = 0; x < 2; ++x) {
-                    g.drawImage(cloud, cloudX[x], cloudY[x], 3);
+                for (int x = 0; x < 2; ++x) {
+                    g.drawImage(cloud, cloudX[x], cloudY[x], Graphics.VCENTER | Graphics.HCENTER);
                 }
-
             }
         }
     }

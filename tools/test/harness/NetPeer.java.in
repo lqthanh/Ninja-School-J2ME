@@ -1,0 +1,326 @@
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+/**
+ * Test-only (tools/test): the co-op server (Ninja-School-SV jar, NS_SV) run as a child process, and
+ * fake network players ("peers") that speak the server protocol over real sockets from inside the
+ * emulator JVM. Driven by TestHook commands:
+ *
+ *   server start NAME [new] [key=value...]   start the server in OUT/NAME (server.properties from the
+ *                                            key=values; save=FILE copies OUT/FILE as the session
+ *                                            save); waits until it listens
+ *   server stop                              stop it
+ *   peer connect I PORT NAME                 peer I connects and says hello
+ *   peer key I KEY FRAMES                    peer I holds key index KEY (Input.KEY_*) for FRAMES bundles
+ *   peer answer I FILE                       peer I answers snapshot requests with OUT/FILE
+ *   peer bye I / peer drop I                 leave politely / close the socket
+ *
+ * A peer sends one input message per bundle once its game has "started" (S_NEW_GAME or S_SNAPSHOT),
+ * like a real client. Its counters are readable in COND as NetPeer.field[I].
+ * "log~TEXT" (and "log!~TEXT") in COND test the server log; '_' in TEXT stands for a space.
+ */
+public final class NetPeer {
+    static final int N = 4;
+    public static int[] welcomed = new int[N];
+    public static int[] slot = new int[N];
+    public static int[] code = new int[N];
+    public static int[] started = new int[N];
+    public static int[] snapshots = new int[N];
+    public static int[] requests = new int[N];
+    public static int[] answered = new int[N];
+    public static int[] bundles = new int[N];
+    public static int[] lastFrame = new int[N];
+    public static int[] joined = new int[N];
+    public static int[] rejected = new int[N];
+    public static int[] closed = new int[N];
+
+    private static final Peer[] peers = new Peer[N];
+    private static Process server;
+    private static File serverDir;
+    private static String out;
+
+    private NetPeer() {
+    }
+
+    static void init(String outDir) {
+        out = outDir;
+    }
+
+    // ---------------------------------------------------------------- server
+
+    static void server(String[] c) throws Exception {
+        if (c[1].equals("start")) {
+            stopServer();
+            serverDir = new File(out, c[2]);
+            serverDir.mkdirs();
+            boolean fresh = false;
+            StringBuilder props = new StringBuilder();
+            for (int i = 3; i < c.length; ++i) {
+                if (c[i].equals("new")) {
+                    fresh = true;
+                } else if (c[i].startsWith("save=")) {
+                    copy(new File(out, c[i].substring(5)), new File(serverDir, "coop.sav"));
+                } else {
+                    props.append(c[i]).append('\n');
+                }
+            }
+            Writer w = new OutputStreamWriter(new FileOutputStream(new File(serverDir, "server.properties")), "UTF-8");
+            w.write(props.toString());
+            w.close();
+            String jar = System.getenv("NS_SV");
+            if (jar == null) {
+                throw new IllegalStateException("set NS_SV to ninja-sv.jar");
+            }
+            List<String> cmd = new ArrayList<String>(Arrays.asList("timeout", "600", "java", "-jar", jar));
+            if (fresh) {
+                cmd.add("--new");
+                cmd.add("--yes");
+            }
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.directory(serverDir);
+            pb.redirectErrorStream(true);
+            pb.redirectOutput(new File(serverDir, "console.txt"));
+            server = pb.start();
+            for (int i = 0; i < 100 && !log("Server đang chạy"); ++i) {
+                Thread.sleep(100);
+            }
+            if (!log("Server đang chạy")) {
+                throw new IllegalStateException("server did not start: " + read(new File(serverDir, "console.txt")));
+            }
+        } else if (c[1].equals("stop")) {
+            stopServer();
+        } else {
+            throw new IllegalArgumentException("server " + c[1]);
+        }
+    }
+
+    static void stopServer() {
+        if (server != null) {
+            server.destroy();
+            try {
+                server.waitFor();
+            } catch (InterruptedException ignored) {
+            }
+            server = null;
+        }
+    }
+
+    /** Server log contains TEXT. */
+    static boolean log(String text) {
+        if (serverDir == null) {
+            return false;
+        }
+        try {
+            return read(new File(serverDir, "server.log")).contains(text);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String read(File f) throws IOException {
+        if (!f.exists()) {
+            return "";
+        }
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        InputStream in = new FileInputStream(f);
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) {
+            b.write(buf, 0, n);
+        }
+        in.close();
+        return new String(b.toByteArray(), "UTF-8");
+    }
+
+    private static void copy(File from, File to) throws IOException {
+        InputStream in = new FileInputStream(from);
+        OutputStream o = new FileOutputStream(to);
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) {
+            o.write(buf, 0, n);
+        }
+        in.close();
+        o.close();
+    }
+
+    // ---------------------------------------------------------------- peers
+
+    static void peer(String[] c) throws Exception {
+        int i = Integer.parseInt(c[2]);
+        if (c[1].equals("connect")) {
+            peers[i] = new Peer(i, Integer.parseInt(c[3]), c[4]);
+        } else if (c[1].equals("key")) {
+            peers[i].hold(Integer.parseInt(c[3]), Integer.parseInt(c[4]));
+        } else if (c[1].equals("answer")) {
+            peers[i].answer(readBytes(new File(out, c[3])));
+        } else if (c[1].equals("bye")) {
+            peers[i].bye();
+        } else if (c[1].equals("drop")) {
+            peers[i].drop();
+        } else {
+            throw new IllegalArgumentException("peer " + c[1]);
+        }
+    }
+
+    static void closeAll() {
+        for (Peer p : peers) {
+            if (p != null) {
+                p.drop();
+            }
+        }
+    }
+
+    private static byte[] readBytes(File f) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        InputStream in = new FileInputStream(f);
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) {
+            b.write(buf, 0, n);
+        }
+        in.close();
+        return b.toByteArray();
+    }
+
+    private static final class Peer extends Thread {
+        final int id;
+        final Socket socket;
+        final DataInputStream in;
+        final DataOutputStream o;
+        int heldBits;
+        int holdLeft;
+        boolean pressPending;
+        byte[] answer;
+        boolean requestPending;
+
+        Peer(int id, int port, String name) throws IOException {
+            this.id = id;
+            socket = new Socket("127.0.0.1", port);
+            socket.setTcpNoDelay(true);
+            in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+            o = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            DataOutputStream d = new DataOutputStream(b);
+            d.writeInt(2); // core.net.NetLink.VERSION
+            d.writeUTF(name);
+            d.writeInt(0);
+            send(1, b.toByteArray());
+            setDaemon(true);
+            start();
+        }
+
+        synchronized void send(int type, byte[] payload) throws IOException {
+            o.writeInt(payload.length + 1);
+            o.writeByte(type);
+            o.write(payload);
+            o.flush();
+        }
+
+        synchronized void hold(int key, int frames) {
+            heldBits = 1 << key;
+            holdLeft = frames;
+            pressPending = true;
+        }
+
+        synchronized void answer(byte[] data) throws IOException {
+            answer = data;
+            if (requestPending) {
+                requestPending = false;
+                send(4, data);
+                ++answered[id];
+            }
+        }
+
+        void bye() throws IOException {
+            send(6, new byte[0]);
+        }
+
+        void drop() {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+            }
+        }
+
+        public void run() {
+            try {
+                while (true) {
+                    int length = in.readInt();
+                    int type = in.readUnsignedByte();
+                    byte[] p = new byte[length - 1];
+                    in.readFully(p);
+                    DataInputStream d = new DataInputStream(new ByteArrayInputStream(p));
+                    switch (type) {
+                        case 1: // WELCOME
+                            d.readInt();
+                            slot[id] = d.readUnsignedByte();
+                            d.readUnsignedByte();
+                            code[id] = d.readInt();
+                            welcomed[id] = 1;
+                            break;
+                        case 2: // REJECT
+                            rejected[id] = d.readUnsignedByte();
+                            break;
+                        case 3: // BUNDLE
+                            onBundle(d);
+                            break;
+                        case 4: // SNAPSHOT
+                            ++snapshots[id];
+                            started[id] = 1;
+                            break;
+                        case 5: // SNAPSHOT_REQUEST
+                            ++requests[id];
+                            synchronized (this) {
+                                if (answer != null) {
+                                    send(4, answer);
+                                    ++answered[id];
+                                } else {
+                                    requestPending = true;
+                                }
+                            }
+                            break;
+                        case 7: // NEW_GAME
+                            started[id] = 1;
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            } catch (IOException e) {
+                closed[id] = 1;
+            }
+        }
+
+        private void onBundle(DataInputStream d) throws IOException {
+            lastFrame[id] = d.readInt();
+            ++bundles[id];
+            int n = d.readUnsignedByte();
+            for (int k = 0; k < n; ++k) {
+                int type = d.readUnsignedByte();
+                int s = d.readUnsignedByte();
+                d.readInt();
+                if (type == 1 && s == slot[id]) {
+                    joined[id] = 1;
+                }
+            }
+            if (started[id] == 0) {
+                return;
+            }
+            int held;
+            int pressed;
+            synchronized (this) {
+                held = holdLeft > 0 ? heldBits : 0;
+                pressed = pressPending ? heldBits : 0;
+                pressPending = false;
+                if (holdLeft > 0) {
+                    --holdLeft;
+                }
+            }
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            DataOutputStream m = new DataOutputStream(b);
+            m.writeShort(held);
+            m.writeShort(pressed);
+            m.writeByte(0);
+            send(2, b.toByteArray());
+        }
+    }
+}

@@ -1,0 +1,18 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set Player.x 30
+set Player.y 100
+call MapLoader.change 8
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==8 2000
+trace on
+monkey 47 400
+call SaveGame.save
+dump saved.txt
+monkey 53 300
+call SaveGame.load
+dump loaded.txt
+monkey 59 600
+dump end.txt
+exit

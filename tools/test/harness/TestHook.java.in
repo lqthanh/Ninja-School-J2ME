@@ -1,0 +1,800 @@
+import java.io.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+/**
+ * Test-only frame hook, compiled only into the test jar (tools/test/build_test.sh). The build
+ * patches GameCanvas.run to call frame() at the start of every frame, so every scripted action
+ * runs on the game thread between two frames. Game state is read / written by reflection.
+ *
+ * Script (-Dtest.script): one command per line, '#' comments.
+ *   wait N                      wait N counted frames (frames not in LOADING)
+ *   waitfor COND [timeout]      wait until COND holds; on timeout log FAIL (default 600)
+ *   check COND [label]          log PASS/FAIL
+ *   key CODE [hold]             keyPressed now, keyReleased after hold frames (default 1)
+ *   pkey SLOT CODE [hold]       same for co-op player SLOT (through core.net.Loopback: the
+ *                               feed of that slot; SLOT == Coop.me is this machine's keyboard)
+ *   down CODE / up CODE         raw press / release
+ *   set Cls.field[i] VALUE      reflection write (int/boolean/long)
+ *   call Cls.method [args]      static method call (int args; any other arg is a String)
+ *   shot NAME                   X screenshot into out dir
+ *   rmsput NAME FILE            write a RecordStore record from FILE (relative to tools/test)
+ *   rmsget NAME FILE            save a RecordStore record into the out dir
+ *   when COND CODE              press CODE only if COND holds
+ *   pressuntil COND CODE [t]    tap CODE every 4 frames until COND holds
+ *   monkey SEED FRAMES [soft]   seeded random keys (soft: also soft keys)
+ *   fight Cls.field FRAMES      walk towards x = Cls.field and slash
+ *   dump FILE                   full state dump
+ *   trace on|sim|off            per-frame state hashes into trace.txt; sim: only the game simulation
+ *                               (no core.render / core.ui / core.fx class except the dialogue, no
+ *                               field of this machine only), the same on every co-op machine
+ *                               whatever its screen, slot and open menus
+ *   mark NAME                   remember every simulation field (as "trace sim" sees them)
+ *   same NAME [-Cls.f ...] [label]  log PASS if every simulation field (but the -Cls.f ones) equals
+ *                               mark NAME, else FAIL with the fields that differ
+ *   include FILE                (read time) splice another script, path relative to this one
+ *   snapfile FILE               write Snapshot.capture() into the out dir
+ *   server ... / peer ...       co-op server process and fake network players (NetPeer)
+ *   netdrop                     this machine loses its connection (socket closed, no BYE to the server)
+ *   signal NAME                 two-emulator runs (run_duo.sh): tell the other machine (COND sig~NAME)
+ *   log TEXT / exit
+ * COND: Cls.field[i] (==|!=|<|>|<=|>=) VALUE, joined with && ; log~TEXT / log!~TEXT: the server
+ * log has / has not TEXT ('_' = space); sig~NAME: the other machine of a run_duo.sh run sent signal NAME.
+ * Network play: every state hash this machine sends to the server is also written to hashes.txt
+ * ("port frame hash"), so run_duo.sh can compare the two machines frame by frame.
+ * While tracing, every counted frame appends "frame state ALL:hash Class:hash ..." to trace.txt.
+ * The hashes do not depend on field names or order, so renaming / moving fields keeps them.
+ */
+public final class TestHook {
+    private static List<String[]> script;
+    private static int pc;
+    private static int waitLeft;
+    private static int waitTimeout;
+    private static int pressCode;
+    private static String waitCond;
+    private static long frame;
+    private static PrintWriter log;
+    private static PrintWriter trace;
+    private static boolean traceSimOnly;
+    private static String out;
+    private static List<Class> classes;
+    private static int[] releaseAt = new int[0];
+    private static List<int[]> pendingRelease = new ArrayList<int[]>();
+    /** {slot, code, frames left} of co-op player keys to release. */
+    private static List<int[]> pendingSlotRelease = new ArrayList<int[]>();
+    private static long lastFrameWall = System.currentTimeMillis();
+    private static int monkeyLeft;
+    private static long monkeySeed;
+    private static boolean monkeySoft;
+    private static String fightTarget;
+    private static int failures;
+    private static final Set<String> NO_TRACE = new HashSet<String>(Arrays.asList(
+            "PlayTime", "LoadingScreen", "TestHook", "Sound", "LogoScreen", "SetupPrompt", "App", "MainMenu",
+            // network play screens (UI only, constant texts)
+            "NetForm", "NetScreen"));
+
+    /**
+     * Fields written by paint() on the UI thread (racy w.r.t. the game thread) or from the wall clock,
+     * plus fields removed from later builds (kept here so older builds can still be compared).
+     */
+    private static final Set<String> NO_TRACE_FIELDS = new HashSet<String>(Arrays.asList(
+            "Hud.dirty", "TileRenderer.parallaxScreenX", "TileRenderer.parallaxFromCenter", "TileRenderer.parallaxDrawX",
+            "TileRenderer.parallaxScaled",
+            // alias of Input.held / Input.pressed when playing alone (added with co-op)
+            "Input.deviceHeld", "Input.devicePressed",
+            // which images are in HeroSprites.heads (added with co-op snapshots; images of this machine)
+            "HeroSprites.transformHeadShown",
+            // menu text (the main menu got "Chơi mạng" with network play)
+            "GameText.mainMenuItems",
+            // unused, removed in clean-code step 1
+            "GameCanvas.unusedFontLineHeight"));
+
+    /** Left out of "trace sim": drawing / UI / effects of this machine. */
+    private static final String[] NOT_SIM_PACKAGES = {"core.render.", "core.ui.", "core.fx.", "core.net."};
+    /** In "trace sim" although in a package above: the dialogue pages decide when its action runs. */
+    private static final Set<String> SIM_CLASSES = new HashSet<String>(Arrays.asList("core.ui.Dialogue"));
+    /** Left out of "trace sim": fields of this machine only (its slot, its screen). */
+    private static final Set<String> NOT_SIM_FIELDS = new HashSet<String>(Arrays.asList(
+            "Coop.me", "Coop.spectated", "LogicView.savedCameraX", "LogicView.savedCameraY",
+            "LogicView.savedViewWidth", "LogicView.savedViewHeight", "PlayerSlots.current",
+            "Dialogue.boxX", "CoopFeed.link", "CoopFeed.bundle", "CoopFeed.sent"));
+
+    public static int seed() {
+        return 123;
+    }
+
+    public static int frameMs() {
+        return Integer.getInteger("test.frameMs", 0).intValue();
+    }
+
+    public static void frame() {
+        try {
+            if (script == null) {
+                try {
+                    init();
+                } catch (Throwable t) {
+                    System.out.println("TestHook init failed: " + t);
+                    Runtime.getRuntime().halt(3);
+                }
+            }
+            lastFrameWall = System.currentTimeMillis();
+            logHash();
+            dumpSim();
+            int state = getInt("GameState.current");
+            if (state == getInt("GameState.LOADING")) {
+                return;
+            }
+            ++frame;
+            for (Iterator<int[]> it = pendingRelease.iterator(); it.hasNext(); ) {
+                int[] r = it.next();
+                if (--r[1] <= 0) {
+                    GameCanvasAccess.release(r[0]);
+                    it.remove();
+                }
+            }
+            for (Iterator<int[]> it = pendingSlotRelease.iterator(); it.hasNext(); ) {
+                int[] r = it.next();
+                if (--r[2] <= 0) {
+                    slotKey("keyUp", r[0], r[1]);
+                    it.remove();
+                }
+            }
+            if (monkeyLeft > 0) {
+                if (fightTarget != null) {
+                    fight();
+                } else {
+                    monkey();
+                }
+            }
+            if (trace != null) {
+                traceFrame(state);
+            }
+            run();
+        } catch (Throwable t) {
+            fail("hook exception " + t);
+            if (failures > 20) {
+                finish();
+            }
+            for (StackTraceElement e : t.getStackTrace()) {
+                log("    at " + e);
+            }
+        }
+    }
+
+    private static void run() throws Exception {
+        if (monkeyLeft > 0) {
+            return;
+        }
+        if (waitLeft > 0) {
+            --waitLeft;
+            return;
+        }
+        if (waitCond != null) {
+            if (cond(waitCond)) {
+                log("ok  waitfor " + waitCond + " (frame " + frame + ")");
+                waitCond = null;
+                pressCode = 0;
+            } else if (pressCode != 0 && waitTimeout % 4 == 0 && --waitTimeout > 0) {
+                GameCanvasAccess.press(pressCode);
+                pendingRelease.add(new int[]{pressCode, 1});
+                return;
+            } else if (--waitTimeout <= 0) {
+                fail("timeout waitfor " + waitCond + "   [" + snapshot() + "]");
+                waitCond = null;
+                pressCode = 0;
+            } else {
+                return;
+            }
+        }
+        while (pc < script.size()) {
+            String[] c = script.get(pc++);
+            String op = c[0];
+            if (op.equals("wait")) {
+                waitLeft = Integer.parseInt(c[1]) - 1;
+                return;
+            } else if (op.equals("waitfor")) {
+                waitCond = c[1];
+                waitTimeout = c.length > 2 ? Integer.parseInt(c[2]) : 600;
+                if (cond(waitCond)) {
+                    log("ok  waitfor " + waitCond + " (frame " + frame + ")");
+                    waitCond = null;
+                    continue;
+                }
+                return;
+            } else if (op.equals("check")) {
+                boolean ok = cond(c[1]);
+                String label = c.length > 2 ? join(c, 2) : "";
+                if (ok) {
+                    log("PASS " + c[1] + " " + label);
+                } else {
+                    fail(c[1] + " " + label + "   [" + snapshot() + "]");
+                }
+            } else if (op.equals("key")) {
+                int code = Integer.parseInt(c[1]);
+                GameCanvasAccess.press(code);
+                pendingRelease.add(new int[]{code, c.length > 2 ? Integer.parseInt(c[2]) : 1});
+            } else if (op.equals("pkey")) { // pkey SLOT CODE [hold] : key of co-op player SLOT
+                int slot = Integer.parseInt(c[1]);
+                int code = Integer.parseInt(c[2]);
+                slotKey("keyDown", slot, code);
+                pendingSlotRelease.add(new int[]{slot, code, c.length > 3 ? Integer.parseInt(c[3]) : 1});
+            } else if (op.equals("when")) { // when COND CODE : press key only if COND holds
+                if (cond(c[1])) {
+                    int code = Integer.parseInt(c[2]);
+                    GameCanvasAccess.press(code);
+                    pendingRelease.add(new int[]{code, 1});
+                    log("when " + c[1] + " -> key " + code);
+                }
+            } else if (op.equals("pressuntil")) { // pressuntil COND CODE [timeout] : tap key every 4 frames
+                waitCond = c[1];
+                pressCode = Integer.parseInt(c[2]);
+                waitTimeout = c.length > 3 ? Integer.parseInt(c[3]) : 600;
+                return;
+            } else if (op.equals("down")) {
+                GameCanvasAccess.press(Integer.parseInt(c[1]));
+            } else if (op.equals("up")) {
+                GameCanvasAccess.release(Integer.parseInt(c[1]));
+            } else if (op.equals("set")) {
+                set(c[1], c[2]);
+            } else if (op.equals("call")) {
+                call(c);
+            } else if (op.equals("fight")) { // fight Cls.x FRAMES : walk to the target and slash
+                fightTarget = c[1];
+                monkeyLeft = Integer.parseInt(c[2]);
+                return;
+            } else if (op.equals("monkey")) {
+                monkeySeed = Long.parseLong(c[1]);
+                monkeyLeft = Integer.parseInt(c[2]);
+                monkeySoft = c.length > 3 && c[3].equals("soft");
+                return;
+            } else if (op.equals("shot")) {
+                shot(c[1]);
+            } else if (op.equals("rmsput")) {
+                byte[] b = readFile(c[2]);
+                callStatic("Save.saveRecord", new Class[]{String.class, byte[].class}, new Object[]{c[1], b});
+            } else if (op.equals("rmsget")) {
+                byte[] b = (byte[]) callStatic("Save.loadRecord", new Class[]{String.class}, new Object[]{c[1]});
+                FileOutputStream f = new FileOutputStream(new File(out, c[2]));
+                f.write(b);
+                f.close();
+            } else if (op.equals("dump")) {
+                PrintWriter w = new PrintWriter(new FileWriter(new File(out, c[1])));
+                for (Class k : classes) {
+                    for (Field f : fields(k)) {
+                        w.println(k.getSimpleName() + "." + f.getName() + " = " + str(f.get(null)));
+                    }
+                }
+                w.close();
+            } else if (op.equals("trace")) {
+                if (c[1].equals("on") || c[1].equals("sim")) {
+                    traceSimOnly = c[1].equals("sim");
+                    trace = new PrintWriter(new BufferedWriter(new FileWriter(new File(out, "trace.txt"))));
+                } else if (trace != null) {
+                    trace.close();
+                    trace = null;
+                }
+            } else if (op.equals("mark")) {
+                marks.put(c[1], simFields());
+            } else if (op.equals("same")) {
+                Map<String, String> was = marks.get(c[1]);
+                Map<String, String> now = simFields();
+                List<String> diff = new ArrayList<String>();
+                Set<String> skip = new HashSet<String>();
+                int from = 2;
+                while (from < c.length && c[from].startsWith("-")) {
+                    skip.add(c[from++].substring(1));
+                }
+                for (String k : now.keySet()) {
+                    if (!skip.contains(k) && !now.get(k).equals(was.get(k))) {
+                        String a = String.valueOf(was.get(k));
+                        String b = now.get(k);
+                        diff.add(k + ": " + (a.length() > 80 ? a.substring(0, 80) + "..." : a) + " / "
+                                + (b.length() > 80 ? b.substring(0, 80) + "..." : b));
+                    }
+                }
+                String label = "same as " + c[1] + (c.length > from ? " " + join(c, from) : "");
+                if (diff.isEmpty()) {
+                    log("PASS " + label + " (" + now.size() + " fields)");
+                } else {
+                    fail(label + ": " + diff.size() + " fields differ " + diff);
+                }
+            } else if (op.equals("snapfile")) {
+                byte[] b = (byte[]) callStatic("Snapshot.capture", new Class[0], new Object[0]);
+                FileOutputStream f = new FileOutputStream(new File(out, c[1]));
+                f.write(b);
+                f.close();
+            } else if (op.equals("server")) {
+                NetPeer.server(c);
+            } else if (op.equals("peer")) {
+                NetPeer.peer(c);
+            } else if (op.equals("signal")) {
+                duoDir().mkdirs();
+                new FileOutputStream(new File(duoDir(), "signal_" + c[1])).close();
+            } else if (op.equals("netdrop")) { // máy này mất kết nối: đóng socket, không báo server
+                Field f = cls("NetSession").getDeclaredField("link");
+                f.setAccessible(true);
+                Object l = f.get(null);
+                Method m = l.getClass().getDeclaredMethod("closeStreams");
+                m.setAccessible(true);
+                m.invoke(l);
+            } else if (op.equals("log")) {
+                log("# " + join(c, 1));
+            } else if (op.equals("exit")) {
+                finish();
+            } else {
+                fail("unknown command " + op);
+            }
+        }
+        finish();
+    }
+
+    // ---------------------------------------------------------------- state access
+
+    private static Class cls(String simple) throws Exception {
+        if (simple.equals("NetPeer")) {
+            return NetPeer.class;
+        }
+        for (Class k : classes) {
+            if (k.getSimpleName().equals(simple)) {
+                return k;
+            }
+        }
+        throw new IllegalArgumentException("no class " + simple);
+    }
+
+    /** "Cls.field" or "Cls.field[i]" -> value. */
+    private static Object get(String ref) throws Exception {
+        int dot = ref.indexOf('.');
+        String name = ref.substring(dot + 1);
+        int idx = -1;
+        if (name.endsWith("]")) {
+            idx = Integer.parseInt(name.substring(name.indexOf('[') + 1, name.length() - 1));
+            name = name.substring(0, name.indexOf('['));
+        }
+        Field f = cls(ref.substring(0, dot)).getDeclaredField(name);
+        f.setAccessible(true);
+        Object v = f.get(null);
+        return idx < 0 ? v : Array.get(v, idx);
+    }
+
+    private static int getInt(String ref) throws Exception {
+        Object v = get(ref);
+        return v instanceof Boolean ? (((Boolean) v).booleanValue() ? 1 : 0) : ((Number) v).intValue();
+    }
+
+    private static void set(String ref, String value) throws Exception {
+        int dot = ref.indexOf('.');
+        String name = ref.substring(dot + 1);
+        int idx = -1;
+        if (name.endsWith("]")) {
+            idx = Integer.parseInt(name.substring(name.indexOf('[') + 1, name.length() - 1));
+            name = name.substring(0, name.indexOf('['));
+        }
+        Field f = cls(ref.substring(0, dot)).getDeclaredField(name);
+        f.setAccessible(true);
+        Class t = idx < 0 ? f.getType() : f.getType().getComponentType();
+        if (Character.isUpperCase(value.charAt(0))) { // "Cls.field+N" / "Cls.field-N"
+            int k = Math.max(value.lastIndexOf('+'), value.lastIndexOf('-'));
+            int base = getInt(k > 0 ? value.substring(0, k) : value);
+            value = String.valueOf(k > 0 ? base + Integer.parseInt(value.substring(k).replace("+", "")) : base);
+        }
+        Object v = t == boolean.class ? (Object) Boolean.valueOf(value) : t == long.class ? (Object) Long.valueOf(value)
+                : t == byte.class ? (Object) Byte.valueOf(value) : (Object) Integer.valueOf(value);
+        if (idx < 0) {
+            f.set(null, v);
+        } else {
+            Array.set(f.get(null), idx, v);
+        }
+    }
+
+    private static Object callStatic(String ref, Class[] types, Object[] args) throws Exception {
+        int dot = ref.indexOf('.');
+        Method m = cls(ref.substring(0, dot)).getDeclaredMethod(ref.substring(dot + 1), types);
+        m.setAccessible(true);
+        return m.invoke(null, args);
+    }
+
+    private static void slotKey(String method, int slot, int code) throws Exception {
+        Class[] types = {int.class, int.class};
+        Object[] args = {Integer.valueOf(slot), Integer.valueOf(code)};
+        String owner = "Loopback";
+        try {
+            cls(owner);
+        } catch (IllegalArgumentException e) {
+            owner = "PlayerSlots"; // bản build trước bước 2c
+        }
+        callStatic(owner + "." + method, types, args);
+    }
+
+    private static void call(String[] c) throws Exception {
+        int n = c.length - 2;
+        Class[] types = new Class[n];
+        Object[] args = new Object[n];
+        for (int i = 0; i < n; ++i) {
+            try {
+                args[i] = Integer.valueOf(c[i + 2]);
+                types[i] = int.class;
+            } catch (NumberFormatException e) {
+                args[i] = c[i + 2];
+                types[i] = String.class;
+            }
+        }
+        callStatic(c[1], types, args);
+    }
+
+    /** Shared directory of a run_duo.sh run (signals). */
+    private static File duoDir() {
+        String d = System.getenv("NS_DUO");
+        return new File(d != null ? d : out);
+    }
+
+    private static int loggedHashFrame = -1;
+    private static PrintWriter hashLog;
+
+    private static boolean noHashLog;
+
+    /** Writes the state hash NetSession sent last, once per hash (builds without it: nothing). */
+    private static void logHash() throws Exception {
+        if (noHashLog) {
+            return;
+        }
+        int f;
+        try {
+            f = getInt("NetSession.hashedFrame");
+            getInt("NetSession.lastHash");
+        } catch (Exception e) {
+            noHashLog = true;
+            return;
+        }
+        if (f <= 0 || f == loggedHashFrame) {
+            loggedHashFrame = f;
+            return;
+        }
+        loggedHashFrame = f;
+        if (hashLog == null) {
+            hashLog = new PrintWriter(new FileWriter(new File(out, "hashes.txt")), true);
+        }
+        hashLog.println(getInt("NetSession.port") + " " + (f - 1) + " " + Integer.toHexString(getInt("NetSession.lastHash")));
+    }
+
+    private static int dumpedSimFrame = -1;
+
+    /**
+     * Two-emulator runs: at every 50th co-op frame, all simulation fields into sim_PORT_FRAME.txt, so
+     * run_duo.sh can name the fields that differ when the hashes do.
+     */
+    private static void dumpSim() throws Exception {
+        if (System.getenv("NS_DUO") == null || noHashLog || getInt("NetSession.state") != getInt("NetSession.PLAYING")) {
+            return;
+        }
+        int f = getInt("CoopFeed.frame");
+        if (f <= 0 || f % 50 != 0 || f == dumpedSimFrame) {
+            return;
+        }
+        dumpedSimFrame = f;
+        PrintWriter w = new PrintWriter(new FileWriter(new File(out, "sim_" + getInt("NetSession.port") + "_" + f + ".txt")));
+        for (Map.Entry<String, String> e : simFields().entrySet()) {
+            w.println(e.getKey() + " = " + e.getValue());
+        }
+        w.close();
+    }
+
+    private static boolean cond(String expr) throws Exception {
+        for (String part : expr.split("&&")) {
+            if (part.startsWith("sig~")) {
+                if (!new File(duoDir(), "signal_" + part.substring(4)).exists()) {
+                    return false;
+                }
+                continue;
+            }
+            if (part.startsWith("log~") || part.startsWith("log!~")) {
+                boolean has = NetPeer.log(part.substring(part.indexOf('~') + 1).replace('_', ' '));
+                if (has != part.startsWith("log~")) {
+                    return false;
+                }
+                continue;
+            }
+            String[] ops = {"==", "!=", "<=", ">=", "<", ">"};
+            boolean done = false;
+            for (String op : ops) {
+                int i = part.indexOf(op);
+                if (i < 0) {
+                    continue;
+                }
+                int l = getInt(part.substring(0, i).trim());
+                String rs = part.substring(i + op.length()).trim();
+                int r = rs.equals("true") ? 1 : rs.equals("false") ? 0
+                        : Character.isUpperCase(rs.charAt(0)) ? getInt(rs) : Integer.parseInt(rs);
+                boolean ok = op.equals("==") ? l == r : op.equals("!=") ? l != r : op.equals("<=") ? l <= r
+                        : op.equals(">=") ? l >= r : op.equals("<") ? l < r : l > r;
+                if (!ok) {
+                    return false;
+                }
+                done = true;
+                break;
+            }
+            if (!done) {
+                throw new IllegalArgumentException("bad cond " + part);
+            }
+        }
+        return true;
+    }
+
+    private static String snapshot() {
+        String[] refs = {"GameState.current", "GameMap.id", "Player.x", "Player.y", "Player.action", "Player.motorbike",
+                "Cutscene.playing", "Dialogue.visible", "MapEvent.active", "MapEvent.current", "MapEvent.step", "PlayerStats.hp", "FinalBoss.state", "FinalBoss.x", "FinalBoss.y"};
+        StringBuilder b = new StringBuilder();
+        for (String r : refs) {
+            try {
+                b.append(r).append('=').append(str(get(r))).append(' ');
+            } catch (Exception e) {
+                b.append(r).append("=? ");
+            }
+        }
+        return b.toString().trim();
+    }
+
+    // ---------------------------------------------------------------- trace
+
+    private static List<Field> fields(Class k) {
+        List<Field> r = new ArrayList<Field>();
+        for (Field f : k.getDeclaredFields()) {
+            int m = f.getModifiers();
+            if (!Modifier.isStatic(m) || (Modifier.isFinal(m) && f.getType().isPrimitive())) {
+                continue;
+            }
+            Class t = f.getType();
+            while (t.isArray()) {
+                t = t.getComponentType();
+            }
+            if ((t.isPrimitive() || t == String.class) && !NO_TRACE.contains(k.getSimpleName())
+                    && !NO_TRACE_FIELDS.contains(k.getSimpleName() + "." + f.getName())) {
+                f.setAccessible(true);
+                r.add(f);
+            }
+        }
+        Collections.sort(r, new Comparator<Field>() {
+            public int compare(Field a, Field b) {
+                return a.getName().compareTo(b.getName());
+            }
+        });
+        return r;
+    }
+
+    private static Map<String, Map<String, String>> marks = new HashMap<String, Map<String, String>>();
+
+    /** Every simulation field ("trace sim") -> its value as text. */
+    private static Map<String, String> simFields() throws Exception {
+        Map<String, String> r = new TreeMap<String, String>();
+        for (Class k : classes) {
+            if (NO_TRACE.contains(k.getSimpleName()) || !isSim(k)) {
+                continue;
+            }
+            for (Field f : fields(k)) {
+                String key = k.getSimpleName() + "." + f.getName();
+                if (!NOT_SIM_FIELDS.contains(key)) {
+                    r.put(key, str(f.get(null)));
+                }
+            }
+        }
+        return r;
+    }
+
+    private static Map<Class, List<Field>> fieldCache = new HashMap<Class, List<Field>>();
+
+    private static void traceFrame(int state) throws Exception {
+        StringBuilder b = new StringBuilder();
+        b.append(frame).append(' ').append(state);
+        int total = 0;
+        for (Class k : classes) {
+            if (NO_TRACE.contains(k.getSimpleName()) || traceSimOnly && !isSim(k)) {
+                continue;
+            }
+            List<Field> fs = fieldCache.get(k);
+            if (fs == null) {
+                fieldCache.put(k, fs = fields(k));
+            }
+            if (fs.isEmpty()) {
+                continue;
+            }
+            // order-independent and name-independent: renaming / moving a field keeps the hash,
+            // a field that always holds its default value (0 / false / null) contributes nothing
+            int h = 0;
+            for (Field f : fs) {
+                if (traceSimOnly && NOT_SIM_FIELDS.contains(k.getSimpleName() + "." + f.getName())) {
+                    continue;
+                }
+                h += hash(f.get(null)) * 0x9E3779B1;
+            }
+            total += h;
+            b.append(' ').append(k.getSimpleName()).append(':').append(Integer.toHexString(h));
+        }
+        trace.println(frame + " " + state + " ALL:" + Integer.toHexString(total) + b.substring(b.indexOf(" ", b.indexOf(" ") + 1)));
+    }
+
+    private static boolean isSim(Class k) {
+        if (SIM_CLASSES.contains(k.getName())) {
+            return true;
+        }
+        for (String p : NOT_SIM_PACKAGES) {
+            if (k.getName().startsWith(p)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int hash(Object v) {
+        if (v == null) {
+            return 0;
+        }
+        if (v.getClass().isArray()) {
+            int h = 1, n = Array.getLength(v);
+            for (int i = 0; i < n; ++i) {
+                h = h * 31 + hash(Array.get(v, i));
+            }
+            return h;
+        }
+        if (v instanceof Boolean) {
+            return ((Boolean) v).booleanValue() ? 1 : 0;
+        }
+        return v.hashCode();
+    }
+
+    private static String str(Object v) {
+        if (v == null) {
+            return "null";
+        }
+        if (v.getClass().isArray()) {
+            StringBuilder b = new StringBuilder("[");
+            int n = Array.getLength(v);
+            for (int i = 0; i < n; ++i) {
+                b.append(i > 0 ? "," : "").append(str(Array.get(v, i)));
+            }
+            return b.append(']').toString();
+        }
+        return String.valueOf(v);
+    }
+
+    // ---------------------------------------------------------------- misc
+
+    private static void monkey() throws Exception {
+        int[] codes = {-1, -2, -3, -4, -5, -5, -5, 55, 57, 42, 35, 48, 49, 51};
+        int[] uiCodes = {-1, -2, -3, -4, -5, -6, -6, -7, -6, -7, -1, -2, -3, -4, -5, -5, -5, 55, 57, 42, 35, 48, 49, 51};
+        monkeySeed = (monkeySeed * 1103515245L + 12345L) & 0x7fffffffL;
+        int r = (int) (monkeySeed >> 8);
+        int state = getInt("GameState.current");
+        if (state == getInt("GameState.MESSAGE") && r % 16 == 1) { // dismiss notices (death, level up...)
+            GameCanvasAccess.press(-6);
+            pendingRelease.add(new int[]{-6, 1});
+        } else if (r % 4 == 0) {
+            int[] set = monkeySoft ? uiCodes : codes;
+            int code = set[(r >> 3) % set.length];
+            GameCanvasAccess.press(code);
+            pendingRelease.add(new int[]{code, 1 + (r >> 7) % 12});
+        }
+        --monkeyLeft;
+    }
+
+    private static void fight() throws Exception {
+        int state = getInt("GameState.current");
+        int code;
+        if (state == getInt("GameState.MESSAGE")) {
+            code = frame % 8 == 0 ? -6 : 0;
+        } else {
+            int dx = getInt(fightTarget) - getInt("Player.x");
+            int facing = getInt("Player.facing");
+            if (Math.abs(dx) > 28 && frame % 2 == 0) {
+                code = dx > 0 ? -4 : -3;
+            } else if ((dx > 0 ? 1 : -1) != facing && frame % 2 == 0) {
+                code = dx > 0 ? -4 : -3;
+            } else {
+                code = frame % 3 == 0 ? -5 : frame % 41 == 0 ? -1 : 0;
+            }
+        }
+        if (code != 0) {
+            GameCanvasAccess.press(code);
+            pendingRelease.add(new int[]{code, 1});
+        }
+        if (--monkeyLeft == 0) {
+            fightTarget = null;
+        }
+    }
+
+    private static void shot(String name) throws Exception {
+        Process p = Runtime.getRuntime().exec(new String[]{"import", "-window", "root", "-crop", "260x380+0+0",
+                new File(out, name + ".png").getPath()});
+        p.waitFor();
+    }
+
+    private static byte[] readFile(String path) throws IOException {
+        File f = new File(path);
+        if (!f.isAbsolute()) { // relative to tools/test
+            String root = System.getProperty("test.root"); // the 2-argument form breaks under MicroEmulator
+            f = new File(root == null ? "." : root, path);
+        }
+        byte[] b = new byte[(int) f.length()];
+        DataInputStream in = new DataInputStream(new FileInputStream(f));
+        in.readFully(b);
+        in.close();
+        return b;
+    }
+
+    private static String join(String[] a, int from) {
+        StringBuilder b = new StringBuilder();
+        for (int i = from; i < a.length; ++i) {
+            b.append(i > from ? " " : "").append(a[i]);
+        }
+        return b.toString();
+    }
+
+    private static void log(String s) {
+        log.println("[" + frame + "] " + s);
+        log.flush();
+    }
+
+    private static void fail(String s) {
+        ++failures;
+        log("FAIL " + s);
+    }
+
+    private static void finish() {
+        NetPeer.closeAll();
+        NetPeer.stopServer();
+        log("END failures=" + failures + " frames=" + frame);
+        if (trace != null) {
+            trace.close();
+        }
+        log.close();
+        Runtime.getRuntime().halt(0);
+    }
+
+    private static void readScript(File file) throws IOException {
+        BufferedReader r = new BufferedReader(new FileReader(file));
+        for (String l; (l = r.readLine()) != null; ) {
+            l = l.trim();
+            if (l.startsWith("include ")) {
+                readScript(new File(file.getParentFile(), l.substring(8).trim()));
+            } else if (l.length() > 0 && !l.startsWith("#")) {
+                script.add(l.split("\\s+"));
+            }
+        }
+        r.close();
+    }
+
+    private static void init() throws Exception {
+        out = System.getProperty("test.out");
+        NetPeer.init(out);
+        log = new PrintWriter(new FileWriter(new File(out, "log.txt")));
+        script = new ArrayList<String[]>();
+        readScript(new File(System.getProperty("test.script")));
+        BufferedReader r;
+        classes = new ArrayList<Class>();
+        ClassLoader cl = TestHook.class.getClassLoader();
+        r = new BufferedReader(new FileReader(System.getProperty("test.classes")));
+        for (String l; (l = r.readLine()) != null; ) {
+            classes.add(Class.forName(l.trim(), true, cl));
+        }
+        r.close();
+        Thread watchdog = new Thread() {
+            public void run() {
+                long limit = Long.getLong("test.timeoutMs", 300000L).longValue();
+                long start = System.currentTimeMillis();
+                while (true) {
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                    }
+                    long now = System.currentTimeMillis();
+                    if (now - lastFrameWall > 20000 || now - start > limit) {
+                        fail(now - start > limit ? "wall-clock timeout" : "game thread stopped (no frame for 20s)");
+                        finish();
+                    }
+                }
+            }
+        };
+        watchdog.setDaemon(true);
+        watchdog.start();
+        log("START");
+    }
+}

@@ -63,16 +63,19 @@ public final class Input {
     // #endregion
     // =====================================================================================
 
-    public static final boolean[] held = new boolean[KEY_COUNT];
-    public static final boolean[] pressed = new boolean[KEY_COUNT];
+    /** Phím của bàn phím máy này. */
+    public static final boolean[] deviceHeld = new boolean[KEY_COUNT];
+    public static final boolean[] devicePressed = new boolean[KEY_COUNT];
+
+    /**
+     * Phím của nhân vật đang được xử lý. Chơi đơn: luôn là phím của bàn phím máy này; chơi nhiều
+     * người: đổi theo nhân vật (core.coop.PlayerSlots).
+     */
+    public static boolean[] held = deviceHeld;
+    public static boolean[] pressed = devicePressed;
 
     /** Máy dùng bộ mã phím Motorola; mã phím được đổi về chuẩn Nokia trước khi xử lý. */
     public static boolean motorolaKeys;
-
-    /** Vừa nhả tay khỏi màn hình cảm ứng, chưa được xử lý. */
-    public static boolean pointerReleased;
-    public static int pointerX;
-    public static int pointerY;
 
     private Input() {
     }
@@ -117,12 +120,22 @@ public final class Input {
         }
     }
 
-    /** Nhấn phím: đánh dấu phím đang giữ và vừa được nhấn. */
+    /** Nhấn phím trên bàn phím máy này. */
     public static void keyDown(int code) {
+        keyDown(deviceHeld, devicePressed, code);
+    }
+
+    /** Nhả phím trên bàn phím máy này. */
+    public static void keyUp(int code) {
+        keyUp(deviceHeld, devicePressed, code);
+    }
+
+    /** Nhấn phím: đánh dấu phím đang giữ và vừa được nhấn trong bộ phím (keysHeld, keysPressed). */
+    public static void keyDown(boolean[] keysHeld, boolean[] keysPressed, int code) {
         int key = keyIndex(code);
         if (key >= 0) {
-            held[key] = true;
-            pressed[key] = true;
+            keysHeld[key] = true;
+            keysPressed[key] = true;
         }
     }
 
@@ -130,12 +143,12 @@ public final class Input {
      * Nhả phím: bỏ trạng thái đang giữ. Riêng 4 phím mũi tên cũng xóa luôn trạng thái
      * vừa nhấn (giống bản gốc).
      */
-    public static void keyUp(int code) {
+    public static void keyUp(boolean[] keysHeld, boolean[] keysPressed, int code) {
         int key = keyIndex(code);
         if (key >= 0) {
-            held[key] = false;
+            keysHeld[key] = false;
             if (code >= CODE_RIGHT && code <= CODE_UP) {
-                pressed[key] = false;
+                keysPressed[key] = false;
             }
         }
     }

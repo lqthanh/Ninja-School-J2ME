@@ -1,0 +1,43 @@
+# Co-op step 1a: 4 players on map 1, each moved by its own keys; the local player (slot 0) only by
+# the real keyboard. The menu key (left soft key) of the other players is ignored: the menu is local to each machine (2b).
+waitfor GameState.current==GameState.SETUP_PROMPT 2000
+rmsput ninjasave saves/training_edit.sav
+rmsput saved saves/one.bin
+include ../menu.txt
+set MainMenu.selected 1
+key -5
+waitfor GameState.current==GameState.PLAYING&&GameMap.id==1 2000
+wait 20
+call Coop.start 4
+check Coop.active==true co-op started
+check PlayerSlots.count==4 four players
+check PlayerSlots.x[3]==Player.x all players start at the local player
+wait 5
+pkey 1 -4 8
+pkey 2 -3 8
+wait 20
+check PlayerSlots.x[1]>PlayerSlots.x[0] player 1 walked right
+check PlayerSlots.x[2]<PlayerSlots.x[0] player 2 walked left
+check PlayerSlots.x[3]==PlayerSlots.x[0] player 3 did not move
+check Player.x==PlayerSlots.x[0] the loaded player is the local one
+pkey 3 -1 3
+wait 4
+check PlayerSlots.y[3]<PlayerSlots.y[0] player 3 jumped
+wait 40
+key -4 8
+wait 20
+check Player.x>PlayerSlots.x[3] the real keyboard moves only the local player
+pkey 1 -6 3
+wait 5
+check GameState.current==GameState.PLAYING&&CoopUi.screen==0 soft key of player 1 does not open the menu
+key -6
+wait 3
+check CoopUi.screen==GameState.GAME_MENU&&GameState.current==GameState.PLAYING soft key of the local player opens its menu, the game goes on
+key -7
+wait 5
+check CoopUi.screen==0 menu closed
+shot four
+call Coop.stop
+check Coop.active==false back to playing alone
+check PlayerSlots.count==0 slots cleared
+exit

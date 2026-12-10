@@ -1,0 +1,22 @@
+# template saves written by the game itself: village (map 2) and training ground (map 1)
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set Player.motorbike -1
+set Player.x 200
+set Player.y 100
+call MapLoader.change 2
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==2 2000
+wait 40
+call SaveGame.save
+rmsget ninjasave village.sav
+set Player.x 300
+set Player.y 100
+call MapLoader.change 1
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==1 2000
+wait 40
+call SaveGame.save
+rmsget ninjasave training.sav
+dump end.txt
+exit

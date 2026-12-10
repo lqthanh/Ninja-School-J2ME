@@ -1,0 +1,20 @@
+include ../to_map.txt
+call PlayerStats.setMaxHpMp 3000 3000
+set PlayerStats.attack 60
+set Inventory.money 5000
+set Story.riverMonsterDefeated false
+set Skills.runOnWater true
+set Skills.dive true
+set Player.x 24
+set Player.y 72
+set Player.checkpointX 24
+set Player.checkpointY 72
+set Player.motorbike -1
+call MapLoader.change 97
+waitfor GameState.current!=GameState.LOADING&&GameMap.id==97 2000
+set RiverMonster.hp 30
+trace on
+fight RiverMonster.x 1500
+monkey 29 3000
+dump end.txt
+exit

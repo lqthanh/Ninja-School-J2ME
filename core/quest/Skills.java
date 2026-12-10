@@ -1,5 +1,7 @@
 package core.quest;
 
+import core.coop.Snapshot;
+
 /** Kỹ năng nhân vật đã học (phần thưởng nhiệm vụ, được lưu trong save). */
 public final class Skills {
     /** Khinh công (cô Ayumi, nhiệm vụ 0): nhảy cao hơn. */
@@ -32,5 +34,23 @@ public final class Skills {
     public static boolean hide;
 
     private Skills() {
+    }
+
+    /** Trạng thái mô phỏng trong snapshot ({@link Snapshot}): cùng một danh sách để ghi và đọc. */
+    public static void snapshot(Snapshot s) {
+        lightness = s.b(lightness);
+        doubleJump = s.b(doubleJump);
+        tripleJump = s.b(tripleJump);
+        darts = s.b(darts);
+        dartsLevel2 = s.b(dartsLevel2);
+        burrow = s.b(burrow);
+        motorbikeLicense = s.b(motorbikeLicense);
+        doubleStrength = s.b(doubleStrength);
+        dive = s.b(dive);
+        runOnWater = s.b(runOnWater);
+        standOnWater = s.b(standOnWater);
+        transform = s.b(transform);
+        sprint = s.b(sprint);
+        hide = s.b(hide);
     }
 }

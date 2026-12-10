@@ -42,7 +42,8 @@ public final class Npc {
         for (int i = 0; i < DOG_FRAME_COUNT; i++) {
             try {
                 result[i] = Image.createImage(Enum.PATH_NPC + "dog" + i + Enum.EXTENSION_PNG);
-            } catch (Exception ex) {
+            } catch (Exception ignored) {
+                // Không nạp được ảnh thì để null (giữ như bản gốc).
             }
         }
 
